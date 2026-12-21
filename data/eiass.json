@@ -1,11 +1,22 @@
 {
- "updated": "2026-12-21 09:35",
+ "updated": "2026-12-21 11:58",
  "query": "태양광",
  "lookbackDays": 30,
- "siteTotal": 10394,
+ "siteTotal": 10395,
  "source": "환경영향평가정보지원시스템 소규모환경영향평가 사업조회",
  "sourceUrl": "https://www.eiass.go.kr/biz/base/info/perList.do?menu=biz&biz_gubn=M",
  "items": [
+  {
+   "id": "JN20260126_106666",
+   "perCd": "JN20260126",
+   "seq": "106666",
+   "title": "신안군 지도읍 탄동리 1214번지 일원 태양광 발전시설 조성사업",
+   "receipt": "2026-12-21",
+   "done": "",
+   "status": "본협의(진행)",
+   "firstSeen": "2026-12-21",
+   "operator": "(유)광빈 외 3(대표 임광빈)"
+  },
   {
    "id": "WJ20260265_106736",
    "perCd": "WJ20260265",
