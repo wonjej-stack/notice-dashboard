@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-21 18:57",
+ "updated": "2026-12-21 20:21",
  "query": "태양광",
  "lookbackDays": 30,
  "siteTotal": 10401,
@@ -14,8 +14,8 @@
    "receipt": "2026-12-21",
    "done": "",
    "status": "본협의(진행)",
-   "firstSeen": "2026-12-21",
-   "operator": "글로리솔라 외 2"
+   "operator": "글로리솔라 외 2",
+   "firstSeen": "2026-12-21"
   },
   {
    "id": "WJ20260264_106735",
@@ -25,8 +25,8 @@
    "receipt": "2026-12-21",
    "done": "",
    "status": "본협의(진행)",
-   "firstSeen": "2026-12-21",
-   "operator": "김희망 외 5인"
+   "operator": "김희망 외 5인",
+   "firstSeen": "2026-12-21"
   },
   {
    "id": "JN20260127_106719",
