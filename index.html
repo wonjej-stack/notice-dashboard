@@ -189,6 +189,7 @@
   .p4-tbl.p4-noheri .p4-heri { display: none !important; }      /* 국가유산보호구역에 걸린 지번이 없으면 열을 숨긴다 */
   .p4-tbl th.p4-area-h { text-align: center; border-bottom: 1px solid var(--line); }
   .p4-tbl th.p4-area-s { font-size: 12px; font-weight: 500; }
+  .p4-tbl th .p4-unit { font-size: 12px; font-weight: 500; }
   .p4-tbl tr.click { cursor: pointer; }
   .p4-tbl .dash { color: var(--muted); font-size: 12px; }
   .lchip { display: inline-block; font-size: 12px; border-radius: 999px; padding: 0 8px; margin: 0 4px 3px 0; background: var(--done-soft); color: var(--done); white-space: nowrap; }
@@ -303,7 +304,7 @@
       </div>
       <div class="scroll p4-res" id="p4-res" hidden>
         <table class="tbl p4-tbl">
-          <thead><tr><th scope="col" rowspan="2">지번</th><th scope="col" rowspan="2">지목</th><th scope="colgroup" colspan="2" class="p4-area-h">면적</th><th scope="col" rowspan="2">소유구분</th><th scope="col" rowspan="2">공시지가</th><th scope="col" rowspan="2">예상농지보전부담금</th><th scope="col" rowspan="2">용도지역·지구</th><th scope="col" rowspan="2">다른 법령 등에 따른 지역·지구 등</th><th scope="col" rowspan="2">생태자연도</th><th scope="col" rowspan="2" class="p4-heri">국가유산보호구역</th></tr><tr><th scope="col" class="p4-area-s">제곱미터</th><th scope="col" class="p4-area-s">평</th></tr></thead>
+          <thead><tr><th scope="col" rowspan="2">지번</th><th scope="col" rowspan="2">지목</th><th scope="colgroup" colspan="2" class="p4-area-h">면적</th><th scope="col" rowspan="2">소유구분</th><th scope="col" rowspan="2">공시지가<br><span class="p4-unit">(원/㎡)</span></th><th scope="col" rowspan="2">예상농지보전부담금</th><th scope="col" rowspan="2">용도지역·지구</th><th scope="col" rowspan="2">다른 법령 등에 따른 지역·지구 등</th><th scope="col" rowspan="2">생태자연도</th><th scope="col" rowspan="2" class="p4-heri">국가유산보호구역</th></tr><tr><th scope="col" class="p4-area-s">제곱미터</th><th scope="col" class="p4-area-s">평</th></tr></thead>
           <tbody id="p4-tb"></tbody>
         </table>
         <div class="sm p4-note">면적, 지목, 소유구분은 토지대장 자료입니다. 예상농지보전부담금은 지목이 전·답·과수원인 필지에 한해 공시지가 × 면적 × 비율(농업진흥지역 안 30%, 밖 20%, ㎡당 5만원 상한)로 계산한 참고값이며 감면·면제와 부과기준일은 반영하지 않습니다. 생태자연도는 국립생태원 생태자연도 도형을 필지와 겹쳐 본 참고값이며, 필지에 여러 등급이 걸치면 비율로 나타냅니다. 참고용이며 중요한 판단은 원자료로 확인해 주세요. 출처: 국립생태원 생태자연도 서비스(공공데이터포털)</div>
