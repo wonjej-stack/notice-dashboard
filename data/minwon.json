@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-21 14:59",
+ "updated": "2026-12-21 15:41",
  "keyword": "전기사업허가",
  "lookbackDays": 30,
  "provinces": [
@@ -4952,7 +4952,7 @@
      }
     }
    ],
-   "lastOk": "2026-12-21 14:59",
+   "lastOk": "2026-12-21 15:41",
    "error": ""
   },
   {
@@ -6988,7 +6988,7 @@
      }
     }
    ],
-   "lastOk": "2026-12-21 14:59",
+   "lastOk": "2026-12-21 15:41",
    "error": ""
   },
   {
@@ -11980,7 +11980,7 @@
      }
     }
    ],
-   "lastOk": "2026-12-21 14:59",
+   "lastOk": "2026-12-21 15:41",
    "error": ""
   },
   {
@@ -20552,7 +20552,7 @@
      }
     }
    ],
-   "lastOk": "2026-12-21 14:59",
+   "lastOk": "2026-12-21 15:41",
    "error": ""
   },
   {
@@ -21708,7 +21708,7 @@
      }
     }
    ],
-   "lastOk": "2026-12-21 14:59",
+   "lastOk": "2026-12-21 15:41",
    "error": ""
   },
   {
@@ -21718,7 +21718,7 @@
    "action": "https://sido.jeonnam.go.kr/citynet/jsp/svp/mwMinwonOpen.do",
    "page": "https://www.jeonnam-gwangju.go.kr/contentsView.do?pageId=jngj88",
    "status": "fail",
-   "error": "사이트에 접속하지 못했습니다: HTTPSConnectionPool(host='sido.jeonnam.go.kr', port=443): Max retries exceeded with url: /citynet/jsp/svp/mwMinwonOpen.do (Caused by ConnectTimeoutError(<HTTPSConnection(host='sido.jeonnam.go.kr', port=443) at 0x7f915131fe30>, 'Connection to sido.jeonnam.go.kr timed out. (connect ti",
+   "error": "인증서 확인에 실패했습니다. (INSECURE_SSL 설명은 README 참고)",
    "items": [
     {
      "id": "202661300000006569",
@@ -29728,7 +29728,7 @@
      }
     }
    ],
-   "lastOk": "2026-12-21 14:59",
+   "lastOk": "2026-12-21 15:41",
    "error": ""
   },
   {
@@ -32940,7 +32940,7 @@
      }
     }
    ],
-   "lastOk": "2026-12-21 14:59",
+   "lastOk": "2026-12-21 15:41",
    "error": ""
   }
  ]
