@@ -692,7 +692,7 @@
     var CITEREF = /「[^」]*」\s*(?:별표\s*\d+(?:\s*의\s*\d+)?\s*|제\s*\d+\s*조(?:\s*의\s*\d+)?(?:\s*제\s*\d+\s*[항호])*(?:\s*[가-하]목)?(?:\s*(?:및|또는|,)\s*(?:같은\s*[조항]\s*)?제\s*\d+\s*[조항호](?:\s*제\s*\d+\s*[항호])*)*\s*)(?:에\s*따른|에\s*따라|에\s*의한|에서\s*정한)\s*/g;
     var CITE = /\((?=[^)]*(?:법|령|규칙|제\s*\d+\s*조|별표))[^)]*\)|「[^」]*」/g;
     var ENUM = /^\s*(?:[①-⑳㉑-㉟㉠-㉻]|\d+(?:\s*의\s*\d+)?\s*[.)]|[가-힣]\s*[.)]|\(\s*[\d가-힣]+\s*\))\s*/;
-    function nonTerm(t) { return /(?:되|며|고|서|여|면|는|은|를|을|에|로|과|와|및|또는|,|:|·)\s*$/.test(t); }
+    function nonTerm(t) { return /(?:부터|되|며|고|서|여|면|는|은|를|을|에|로|과|와|및|또는|,|:|·)\s*$/.test(t); }
     var AMEND = /<\s*(?:전문개정|개정|신설|삭제|본조신설|종전)[^>]*>/g;      // <개정 2023.11.10.> 같은 개정 표시
     function tidy(s) {
       s = s.replace(AMEND, function (m) { return " \u2039" + m.slice(1, -1).trim().replace(/\./g, "\u2024") + "\u203a "; });      // <개정 날짜>는 지우지 않고 표시(마침표는 문장 구분과 헷갈리지 않게 잠시 바꿔 둔다)
@@ -817,7 +817,56 @@
           for (var ki = 0; ki < KNOWN.length; ki++) { KNOWN[ki][1].lastIndex = 0; if (KNOWN[ki][1].test(st.term)) { defs.push({ cat: KNOWN[ki][0], ci: ki, text: t, src: src }); return; } }
         });
       }
+      var DVAL = /^\s*(\d[\d,.]*)\s*(미터|킬로미터|㎞|km|m)(?![a-z0-9²㎡])/;
+      function lbOf(name) {      // 표·목록의 대상 이름 → 항목
+        var best = null;
+        KNOWN.forEach(function (c, ci) { c[1].lastIndex = 0; var mm = c[1].exec(name); if (mm && (!best || mm.index < best.at)) best = { name: c[0], ci: ci, pos: 0, at: mm.index }; });
+        return best || { name: name.replace(/\s*\([^)]*\)/g, "").replace(/\s*등$/, "").slice(0, 14), ci: 50, pos: 0 };
+      }
+      function twoColTable(lines, src) {      // ‘구분 | 태양에너지 설비 | 풍력에너지 설비’ 표가 한 칸씩 줄로 풀린 것(삼척시 별표 29): 태양 칸의 거리만 읽는다
+        var SH = /^\s*태양[가-힣\s·ㆍ]{0,14}(?:설비|시설)\s*$/, WH = /^\s*풍력[가-힣\s·ㆍ]{0,14}(?:설비|시설)\s*$/;
+        for (var i = 0; i + 1 < lines.length; i++) {
+          var sol = SH.test(lines[i]) && WH.test(lines[i + 1]) ? 0 : WH.test(lines[i]) && SH.test(lines[i + 1]) ? 1 : -1;
+          if (sol < 0) continue;
+          var j = i + 2, got = 0, labels = [];
+          if (/^\s*비\s*고\s*$/.test(lines[j] || "")) j++;
+          while (j < lines.length) {
+            var t = lines[j].trim();
+            if (/^[*※]/.test(t)) break;
+            if (DVAL.test(t)) {
+              if (!labels.length || !DVAL.test(lines[j + 1] || "")) break;
+              var name = labels.join(" "), val = lines[j + sol].trim(), m = DVAL.exec(val);
+              var rr = add(lbOf(name), 0, name + ": " + val, m[1] + unitOf(m[2]), src); rr.keep = true;
+              got++; labels = []; j += 2; continue;
+            }
+            labels.push(t); if (labels.length > 3) break; j++;
+          }
+          if (!got) continue;
+          var foot = (lines[j] || "").trim();
+          if (/^[*※]/.test(foot) && /거리/.test(foot)) { add({ name: "거리 재는 방법", ci: 89, pos: 0 }, 0, foot.replace(/^[*※\s]+/, ""), "", src).keep = true; j++; }
+          return lines.slice(0, i).concat(lines.slice(j));
+        }
+        return lines;
+      }
+      function subDistList(line, src) {      // ‘○○ 등의 경계로부터 입지하지 아니할 것 가. 관광지 : 500미터 나. 자연취락지구 : 500미터’ (화천군)
+        var re = /(?<=^|[>\s.것])([가나다라마바사아자차])\.\s*([^:：]{2,120}?)\s*[:：]\s*(\d[\d,.]*)\s*(미터|킬로미터|㎞|km|m)(?![a-z0-9²㎡])\s*(?:<[^>]*>\s*)*/g, m, hits = [];
+        while ((m = re.exec(line))) hits.push({ at: m.index, end: re.lastIndex, name: m[2], v: m[3], u: m[4] });
+        if (hits.length < 2) return line;
+        var head = line.slice(0, hits[0].at), tail = head.slice(Math.max(0, head.length - 140));
+        if (!/부터\s*(?:다음[^.]{0,20})?\s*입지(?:하지|할\s*수)\s*(?:아니|않|없)[^.]{0,12}(?:<[^>]*>\s*)*$/.test(tail)) return line;
+        var out = head, last = hits[0].at;
+        hits.forEach(function (h, k) {
+          if (k && h.at !== hits[k - 1].end && h.at - hits[k - 1].end > 2) return;
+          var nm = h.name.replace(CITEREF, "").replace(CITE, "").replace(/^\s*(?:에\s*따른|에\s*의한)\s*/, "").trim();
+          add(lbOf(nm), 0, nm + " 경계로부터 " + h.v + h.u + " 안에는 입지 불가", h.v + unitOf(h.u), src).keep = true;
+          last = h.end;
+        });
+        return out + line.slice(last);
+      }
+      var wideExc = [];      // ‘가∼사의 규정에도 불구하고 …’ 처럼 목록 전체에 걸리는 예외(단양군)
       function feed(lines, src, gate) {
+        lines = twoColTable(lines || [], src).map(function (l) { return subDistList(l, src); });
+        lines.forEach(function (l) { if (/^\s*[가-힣]\s*\.\s*[가-힣]\s*(?:목)?\s*[∼~～\-]\s*[가-힣]\s*(?:목)?\s*(?:의\s*)?(?:규정)?\s*에도\s*불구/.test(l) && !offTopic(l)) wideExc.push(l.replace(/^\s*[가-힣]\s*\.\s*/, "")); });
         (lines || []).forEach(function (raw) { collectDefs(raw, src); });
         var raws = [], skip = [], wl = -1;      // wl: 제외 중인 제목의 번호 깊이(-1이면 제외 중 아님)
         (lines || []).forEach(function (raw) {      // 한 줄에 ①②③ 항이 붙어 있으면 항마다 나눈다. 풍력 등 다른 발전 방식의 항은 통째로 뺀다
@@ -835,8 +884,10 @@
         raws.forEach(function (raw, i) {
           var lv = lvOf(raw);
           if (lv < 2 || !offTopic(raw)) return;
+          if (/^\s*(?:[가-힣]|\d{1,2})\s*[.)]\s*풍력/.test(raw)) return;      // ‘차. 풍력발전시설은 …’ 처럼 풍력 항이 따로 있으면 형제 항목은 풍력 기준이 아니다
           var p = i - 1, e = i + 1;
           while (p >= 0 && !(lvOf(raws[p]) > 0 && lvOf(raws[p]) < lv)) p--;
+          if (p >= 0 && /태양/.test(raws[p])) return;      // 윗 제목이 ‘발전시설(태양광, 풍력)’이면 목록 전체를 버리지 않는다(단양군)
           while (e < raws.length && !(lvOf(raws[e]) > 0 && lvOf(raws[e]) < lv)) e++;
           var blocks = [];
           for (var j = p + 1; j < e; j++) { if (lvOf(raws[j]) === lv) blocks.push([j]); else if (blocks.length) blocks[blocks.length - 1].push(j); }
@@ -861,6 +912,7 @@
           var last = parts.length - 1, k = i + 1, n = 0;
           if (parts[0].charAt(0) === "▦") { addTbl(parts[0].slice(1).trim(), src); return; }      // 문장이 다음 줄로 이어지면(…두되 / …하며) 뒤 줄까지 붙인다
           while (nonTerm(parts[last]) && k < raws.length && n < 2 && (lvOf(raws[k]) > lvOf(raw) || lvOf(raws[k]) === 0)) {
+            if (lvOf(raws[k]) === 0 && /부터\s*$/.test(parts[last])) usedExc[k] = true;      // 이어 붙인 줄은 따로 다시 읽지 않는다
             parts[last] += " " + tidy(raws[k]); k++; n++;
           }
           var wind = false, consumed = [];      // 풍력 등을 소개한 문장 뒤에 ‘다음 각 호’로 이어지는 같은 줄의 항목들도 뺀다(태양광이 다시 나오면 끝)
@@ -940,7 +992,9 @@
       var OTHERFAC = /^\s*(?:폐차장|도축\s*(?:시설|장)|자원\s*순환|고물상|골재|채석|납골|묘지|장사\s*시설|축사|양돈|양계)/;
       for (var oi = rows.length - 1; oi >= 0; oi--) {
         var ot = rows[oi].text || "";
-        if (OTHERFAC.test(ot) && !/태양/.test(ot)) { rows.splice(oi, 1); continue; }      // 같은 표에 들어 있는 다른 시설(폐차장·도축장·자원순환시설 등)의 기준은 태양광 요약에서 뺀다
+        if (/사업\s*설명회|의견서를\s*첨부/.test(ot) && !/입지/.test(ot)) { rows.splice(oi, 1); continue; }      // 주민 설명회 대상 범위는 설치 거리 기준이 아니다(진안군)
+        ot = ot.replace(/^(?:하고|하며)\s*,\s*/, ""); rows[oi].text = ot;
+        if (!rows[oi].keep && OTHERFAC.test(ot) && !/태양/.test(ot)) { rows.splice(oi, 1); continue; }      // 같은 표에 들어 있는 다른 시설(폐차장·도축장·자원순환시설 등)의 기준은 태양광 요약에서 뺀다
         ot = ot.replace(/^<\s*삭\s*제\s*>\s*(?:\([^)]*\)\s*)?(?:\d+\.\s*)?(?:에\s*따른\s*)?/, "").replace(/^[※○〇●▷▶\s]+/, "").replace(/(미터|킬로미터|m|㎞|km)다\.\s*$/, "$1."); rows[oi].text = ot.replace(/^([\s\S]*?)(?:(?<=[)>\]])|\s+)(?:[가나다라마바사아자차카타파하]|\d{1,2})\.\s*$/, function (m, h) { return /\d\.\s*$/.test(h) ? m : h; });      // 줄 끝에 남은 목록 번호(‘가.’ ‘2.’) 제거
       }
       for (var di = rows.length - 1; di >= 0; di--) if (/<\s*삭제[^>]*>\s*\.?\s*$/.test(rows[di].text || "")) rows.splice(di, 1);      // ‘<삭제 2026.11.12.>’ 로 끝나는 줄은 이미 폐지된 조항이므로 보여 주지 않는다
@@ -984,11 +1038,17 @@
           var e = excs[exIx[x]]; if (e.cats.indexOf(r.cat) < 0) e.cats.push(r.cat);
         });
       });
+      wideExc.forEach(function (t) { if (rows.length && moved.indexOf(t) < 0) moved.push(t); });
       moved.forEach(function (t) { if (!(t in exIx)) { exIx[t] = excs.length; excs.push({ t: t, cats: [] }); } });
       rows.sort(function (x, y) { return x.ci - y.ci || (x.cat < y.cat ? -1 : x.cat > y.cat ? 1 : 0) || ((x.def ? 1 : 0) - (y.def ? 1 : 0)) || ((y.adj ? 1 : 0) - (x.adj ? 1 : 0)); });      // 용어 풀이 줄은 같은 항목의 맨 아래로
       rows.excs = excs;
       rows.excs = excs;
       return rows;
+    }
+    function onlyBldgList(law, byl) {      // 태양 말이 전혀 없고 ‘발전시설’이 건축물 목록에만 있는 조례
+      var all = [];
+      (law || []).concat(byl || []).forEach(function (x) { (x.groups || []).forEach(function (g) { all = all.concat(g.lines || []); }); });
+      return all.length > 0 && !all.some(function (l) { return /태양/.test(l); }) && !all.some(function (l) { return /발전\s*시설/.test(l) && /이격|거리|경사도|(?:미터|m)\s*(?:이내|안|이상)/.test(l) && !/건축할\s*수/.test(l); });
     }
     function renderSummary(box, rows) {
       var wrap = el("div", "sum");
@@ -1049,15 +1109,15 @@
     }
     function renderSolar(box, d) {
       box.textContent = "";
-      var head = el("div", "st", "☀ 태양광 설치기준"); head.appendChild(el("small", "", "거리·경사 기준 자동 정리 · 전체 원문은 아래 버튼 · 요약규칙 12/22-e"));
+      var head = el("div", "st", "☀ 태양광 설치기준"); head.appendChild(el("small", "", "거리·경사 기준 자동 정리 · 전체 원문은 아래 버튼 · 요약규칙 12/22-f"));
       box.appendChild(head);
       var law = d.law || [], byl = (d.byl || []).filter(function (b) { return b.groups && b.groups.length; });
       if (!law.length && !byl.length) {
-        box.appendChild(el("div", "sm", "자동 판별 결과, 이 조례의 본문과 별표에서 태양광 관련 규정을 찾지 못했습니다."));
+        box.appendChild(el("div", "sm", d.bylTotal === 0 ? "법제처에서 이 조례의 별표를 받지 못해 본문만 확인했고, 본문에서는 태양광 관련 규정을 찾지 못했습니다. 개정 직후에는 별표가 늦게 등록될 수 있으니 원문에서 확인해 주세요." : "자동 판별 결과, 이 조례의 본문과 별표에서 태양광 관련 규정을 찾지 못했습니다."));
       } else {
         var rows = summarize({ law: law, byl: byl });
         if (rows.length) renderSummary(box, rows);
-        else box.appendChild(el("div", "sm", "거리·경사 기준을 자동으로 정리하지 못했습니다. 아래 ‘전체 발췌’에서 원문을 확인해 주세요."));
+        else box.appendChild(el("div", "sm", onlyBldgList(law, byl) && !d.refMiss && !(d.unread || []).length ? "읽은 본문과 별표에서는 태양광 거리·경사 기준이 확인되지 않았습니다. ‘발전시설’은 용도지역별 건축물 목록에만 나옵니다." : "거리·경사 기준을 자동으로 정리하지 못했습니다. 아래 ‘전체 발췌’에서 원문을 확인해 주세요."));
         if (d.refMiss) box.appendChild(el("div", "sm", "※ 조례 본문이 " + ((d.refNums && d.refNums.length) ? "‘별표 " + d.refNums.slice(0, 3).join("·") + "’" : "별표") + "을(를) 기준으로 가리키지만, 법제처에서 그 별표 파일을 찾지 못해 이 부분은 요약에 포함되지 않았습니다. 법제처 원문에서 확인해 주세요."));
         renderPics(box, d.byl || []);
         var full = el("div", "sfull"); full.hidden = true;
