@@ -1,7 +1,7 @@
 """기상청 단기예보 조회서비스(공공데이터포털)에서 18개 지역 날씨를 받아 data/weather.json 에 저장합니다.
 
 - 인증키는 GitHub Secret(DATA_GO_KR_KEY)으로만 받습니다. 요청 주소에 키가 들어가므로 주소·예외 내용은 출력하지 않습니다.
-- 현재값은 초단기실황, 앞으로 6시간은 초단기예보를 씁니다.
+- 현재값은 초단기실황, 앞으로 6시간은 초단기예보, 그 뒤 시간은 단기예보를 씁니다.
 """
 import json
 import math
@@ -44,9 +44,9 @@ def grid(lat, lon):
     return int(math.floor(ra * math.sin(theta) + 43 + 0.5)), int(math.floor(ro - ra * math.cos(theta) + 136 + 0.5))
 
 
-def call(op, base, nx, ny):
+def call(op, base, nx, ny, rows=100):
     """결과: (code, msg, items)"""
-    params = {"serviceKey": KEY, "pageNo": 1, "numOfRows": 100, "dataType": "JSON",
+    params = {"serviceKey": KEY, "pageNo": 1, "numOfRows": rows, "dataType": "JSON",
               "base_date": base.strftime("%Y%m%d"), "base_time": base.strftime("%H%M"), "nx": nx, "ny": ny}
     for i in range(3):
         try:
@@ -82,6 +82,22 @@ def latest(op, now, minute, delay, nx, ny):
     return None, [], f"{code} {msg}"
 
 
+def village(now, nx, ny):
+    """단기예보(02·05·…·23시 발표)를 받습니다. 아직 안 올라왔으면 3시간 앞의 것을 받습니다."""
+    t = now - timedelta(minutes=15)
+    base = t.replace(minute=0, second=0, microsecond=0)
+    while base.hour % 3 != 2:
+        base -= timedelta(hours=1)
+    for _ in range(2):
+        code, msg, items = call("getVilageFcst", base, nx, ny, 300)
+        if code == "00" and items:
+            return items, ""
+        if code != "03":
+            break
+        base -= timedelta(hours=3)
+    return [], f"{code} {msg}"
+
+
 def num(v):
     try:
         f = float(v)
@@ -110,15 +126,21 @@ def main():
                 break                              # 처음부터 계속 실패하면 더 부르지 않는다
             continue
         cur = {i["category"]: i["obsrValue"] for i in ncst}
+        later, e3 = village(now, nx, ny)
+        if e3:
+            errors.append(e3)
         hours = {}
-        for i in fcst:
+        for i in later:                            # 단기예보를 먼저 깔고
+            cat = "T1H" if i["category"] == "TMP" else i["category"]
+            hours.setdefault((i["fcstDate"], i["fcstTime"]), {})[cat] = i["fcstValue"]
+        for i in fcst:                             # 더 새로운 초단기예보로 덮어쓴다
             hours.setdefault((i["fcstDate"], i["fcstTime"]), {})[i["category"]] = i["fcstValue"]
         regions[name] = {
             "now": {"at": nb.strftime("%Y%m%d%H%M"), "t": num(cur.get("T1H")), "pty": num(cur.get("PTY")),
                     "wsd": num(cur.get("WSD")), "reh": num(cur.get("REH"))} if nb else None,
             "hours": [{"d": d, "h": int(t[:2]), "t": num(v.get("T1H")), "pty": num(v.get("PTY")), "sky": num(v.get("SKY")),
                        "lgt": num(v.get("LGT")), "wsd": num(v.get("WSD")), "reh": num(v.get("REH"))}
-                      for (d, t), v in sorted(hours.items())],
+                      for (d, t), v in sorted(hours.items()) if d + t[:2] >= now.strftime("%Y%m%d%H") and "T1H" in v][:16],
         }
     if len(regions) < len(REGIONS) // 2:
         print(f"::error::기상청 자료를 받지 못했습니다 ({len(regions)}/{len(REGIONS)}곳). {errors[0] if errors else ''}")

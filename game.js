@@ -53,9 +53,10 @@
     '.nm a.smp{color:#fff;text-decoration:none}' +
     '.sc-say{white-space:normal!important;width:max-content;max-width:230px;line-height:1.4}.sc-dog.jump svg{transform:rotate(-20deg);transform-origin:40% 70%}.gm-stat{flex-wrap:wrap;border-radius:14px!important;max-width:100%}.gm-en{width:54px;height:6px;border-radius:9px;background:rgba(255,255,255,.3);overflow:hidden;display:inline-block}.gm-en b{display:block;height:100%;background:#7fe0a0}' +
     '.sc{height:390px}' +
-    '.nm{display:none;background:#141d40;color:#fff;padding:10px max(32px,calc((100% - 1376px)/2)) 14px;gap:22px;flex-wrap:wrap;align-items:center}.nm b{font-size:26px}.nm small{display:block;font-size:12px;color:#b9c4e4}.nm select{font:inherit;font-size:13px;border:0;border-radius:8px;padding:5px 8px}.nm .hr{text-align:center;font-size:12px}.nm .hr b{font-size:15px;display:block}.nm a{color:#b9c4e4}' +
+    '.nm{display:none;background:#141d40;color:#fff;padding:0 max(32px,calc((100% - 1376px)/2)) 12px;gap:8px 24px;flex-wrap:wrap;align-items:center}.nm select{font:inherit;font-size:13px;border:0;border-radius:8px;padding:5px 8px}.nm .now b{font-size:22px}.nm small{font-size:11px;color:#8f9cc4}.nm a{color:#8f9cc4}.nm .now small{margin-left:6px}' +
+    '.nm .hrs{display:grid;grid-auto-flow:column;grid-auto-columns:52px;border-left:1px solid rgba(255,255,255,.18);padding-left:12px}.nm .hr{text-align:center;font-size:11px;color:#b9c4e4;line-height:1.5}.nm .hr b{display:block;font-size:15px;color:#fff}.nm .src{margin-left:auto}' +
     'body.plain .sc,body.plain .sc-smp,body.plain .pup-wrap,body.plain .gm-toast{display:none!important}body.plain .nm{display:flex}' +
-    '@media(max-width:700px){.sc{height:450px}.gm-stat{font-size:11px}.nm{padding:10px 16px 14px;gap:14px}}';
+    '@media(max-width:700px){.sc{height:450px}.gm-stat{font-size:11px}.nm{padding:0 16px 12px;gap:8px 14px}.nm .hrs{grid-auto-flow:row;grid-template-columns:repeat(5,1fr);width:100%;border-left:0;padding-left:0;row-gap:8px}.nm .src{margin-left:0}}';
   document.head.appendChild(st);
 
   /* ---- Fun / Normal ---- */
@@ -66,18 +67,17 @@
   bFun.onclick = function () { setMode("fun"); }; bNm.onclick = function () { setMode("normal"); };
   var nmSel = A.sel.cloneNode(true); nmSel.onchange = function () { A.sel.value = nmSel.value; A.sel.onchange(); drawPlain(); };
   addEventListener("scene-wx", function () { drawPlain(); });
-  function box(label, value) { var d = el("div"); d.appendChild(el("small", "", label)); d.appendChild(el("b", "", value)); return d; }
-  function drawPlain() {
+  function drawPlain() {                     // Normal: 지금 기온·하늘 + 앞으로 10시간만
     if (!plain()) return;
-    var w = A.wx(), s = A.sun(), hm = function (h) { var m = Math.round(h * 60); return ("0" + Math.floor(m / 60)).slice(-2) + ":" + ("0" + m % 60).slice(-2); };
+    var w = A.wx();
     if (nmSel.parentNode !== nm) nm.appendChild(nmSel); while (nm.lastChild !== nmSel) nm.removeChild(nm.lastChild); if (document.activeElement !== nmSel) nmSel.value = A.sel.value;
-    if (!w.ok) { nm.appendChild(el("div", "", w.err ? "날씨를 불러오지 못했어요" : "날씨를 불러오는 중…")); return; }
-    nm.appendChild(box(window.SCENE_DEMO ? "지금 (예시)" : "지금", (w.temp == null ? "" : Math.round(w.temp) + "° ") + A.label[w.type]));
-    nm.appendChild(w.kma ? box("바람 · 습도", w.wind.toFixed(1) + "m/s" + (w.reh == null ? "" : " · " + Math.round(w.reh) + "%")) : box("구름 · 바람", Math.round(w.cloud) + "% · " + w.wind.toFixed(1) + "m/s"));
-    nm.appendChild(box("해 뜸 · 해 짐", hm(s.r) + " · " + hm(s.s)));
-    var sm = el("a", "smp"); sm.href = "#mk-panel"; sm.title = "시세 추이 보기"; sm.appendChild(box("지금 SMP (육지)", A.smpText())); nm.appendChild(sm);
-    (w.hours || []).forEach(function (x) { var d = el("div", "hr"); d.appendChild(el("span", "", x.h + "시")); d.appendChild(el("b", "", Math.round(x.t) + "°")); d.appendChild(el("span", "", A.label[x.k])); nm.appendChild(d); });
-    var src = el("small", "", "날씨: "), a = el("a", "wx-src"); A.setSrc(a); a.target = "_blank"; a.rel = "noopener"; src.appendChild(a); nm.appendChild(src);
+    if (!w.ok) { nm.appendChild(el("span", "", w.err ? "날씨를 불러오지 못했어요" : "날씨를 불러오는 중…")); return; }
+    var short = function (k) { return k === "partly" || k === "mostly" ? "구름" : A.label[k]; };
+    var cur = el("div", "now"); cur.appendChild(el("b", "", (w.temp == null ? "" : Math.round(w.temp) + "° ") + A.label[w.type])); if (window.SCENE_DEMO) cur.appendChild(el("small", "", "예시")); nm.appendChild(cur);
+    var row = el("div", "hrs");
+    (w.hours || []).slice(0, 10).forEach(function (x) { var d = el("div", "hr"); d.appendChild(el("span", "", x.h + "시")); d.appendChild(el("b", "", Math.round(x.t) + "°")); d.appendChild(el("span", "", short(x.k))); row.appendChild(d); });
+    nm.appendChild(row);
+    var src = el("small", "src", "날씨: "), a = el("a", "wx-src"); A.setSrc(a); a.target = "_blank"; a.rel = "noopener"; src.appendChild(a); nm.appendChild(src);
   }
 
   /* ---- 코인 ---- */

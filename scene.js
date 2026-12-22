@@ -8,7 +8,7 @@
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 
   var css = ':root{--accent:#22407a;--accent-soft:#edf1f9}@media(prefers-color-scheme:dark){:root{--accent:#94b0f2;--accent-soft:#1b2542}}' +
-    'header{border-bottom:0;background:#141d40;color:#fff;max-width:none;padding:14px max(32px,calc((100% - 1376px)/2))}header .sub,.mkt .k{color:#b9c4e4}.mkt a,.mkt a:hover,.mkt b{color:#fff}.mkt a:first-child{display:none}.mkt .dn{color:#a9ccff}.mkt .up{color:#ffb3a8}.panel{border-top:2px solid var(--accent)}' +
+    'header{border-bottom:0;background:#141d40;color:#fff;max-width:none;padding:14px max(32px,calc((100% - 1376px)/2))}header .sub,.mkt .k{color:#b9c4e4}.mkt a,.mkt a:hover,.mkt b{color:#fff}body:not(.plain) .mkt a:first-child{display:none}.mkt .dn{color:#a9ccff}.mkt .up{color:#ffb3a8}.panel{border-top:2px solid var(--accent)}' +
     '.sc{position:relative;height:340px;overflow:hidden;background:#2f86c4}.sc canvas{position:absolute;inset:0;width:100%;height:100%;display:block}.sc canvas.sc-front{z-index:6;pointer-events:none}.sc-info{z-index:7}' +
     '.sc-info{position:absolute;left:max(32px,calc((100% - 1376px)/2));right:max(32px,calc((100% - 1376px)/2));top:14px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;color:#fff;text-shadow:0 1px 6px rgba(0,0,20,.55);pointer-events:none}' +
     '.sc-info small{display:block;font-size:12px}.sc-info b{font-size:40px;font-weight:800;letter-spacing:-.03em;line-height:1.1}' +
@@ -54,7 +54,7 @@
     var d = cur.data, n = d.next_1_hours || d.next_6_hours || {};
     wx = { ok: true, type: kind(n.summary && n.summary.symbol_code), cloud: d.instant.details.cloud_area_fraction, wind: d.instant.details.wind_speed, temp: d.instant.details.air_temperature };
     setTimeout(credit, 0);
-    wx.hours = ts.filter(function (x) { return Date.parse(x.time) > now && x.data.next_1_hours; }).slice(0, 8).map(function (x) { return { h: new Date(Date.parse(x.time) + 9 * 36e5).getUTCHours(), t: x.data.instant.details.air_temperature, k: kind(x.data.next_1_hours.summary.symbol_code) }; });
+    wx.hours = ts.filter(function (x) { return Date.parse(x.time) > now && x.data.next_1_hours; }).slice(0, 10).map(function (x) { return { h: new Date(Date.parse(x.time) + 9 * 36e5).getUTCHours(), t: x.data.instant.details.air_temperature, k: kind(x.data.next_1_hours.summary.symbol_code) }; });
     dispatchEvent(new CustomEvent("scene-wx"));
     show();
   }
@@ -208,5 +208,5 @@
 
   window.PUP_COMPACT = true;
   window.sceneApi = { setSrc: setSrc, sc: sc, smpBox: smpBox, head: head, left: left, sel: sel, demo: demo, width: function () { return W; }, height: function () { return H; }, wx: function () { return wx; }, sun: sun, label: WX, region: function () { return REG[sel.value][0]; }, smpText: function () { return smpNow.textContent; }, resize: function () { size(); drawSmp(); } };
-  if (!window.SCENE_DEMO) { ["pup.js", "brain.js", "game.js"].forEach(function (f) { var p = el("script"); p.src = f + "?v=1222f"; p.async = false; document.body.appendChild(p); }); }
+  if (!window.SCENE_DEMO) { ["pup.js", "brain.js", "game.js"].forEach(function (f) { var p = el("script"); p.src = f + "?v=1222g"; p.async = false; document.body.appendChild(p); }); }
 })();
