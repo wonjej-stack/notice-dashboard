@@ -379,6 +379,10 @@ _TAG = re.compile(r"[<\[〈(][^<>\[\]〈〉()]*(?:개정|신설|삭제)[^<>\[\]�
 _TAGDATE = re.compile(r"(20\d\d)\s*\.\s*(\d{1,2})\s*\.\s*(\d{1,2})")
 
 
+# 새 법(재생에너지법 제27조의3)에 맞춘 문구. 별표는 <개정> 날짜 없이 바뀌는 곳이 많아 문구로도 확인한다(예산군)
+_NEWLAW = re.compile(r"기후\s*에너지\s*환경부\s*장관(?:이|의)?\s*(?:정하여\s*)?고시[^.]{0,20}주택|(?:재생\s*에너지[^.]{0,60}|재생에너지법[^.]{0,20})제\s*27\s*조의\s*3")
+
+
 def law918_status(it, sol):
     """법 시행일 이후의 개정 여부. 법에 맞게 고쳤는지를 판단하는 것이 아니라 '태양광 조문에 개정 표시가 있는지'만 알려 준다.
     tag : 태양광·발전시설 거리 조항에 시행일 이후의 개정 표시가 있음 (d=가장 최근 날짜)
@@ -386,21 +390,26 @@ def law918_status(it, sol):
     same: 조례는 시행일 이후 개정됐지만 태양광 조문에는 개정 표시가 없음 (태안군처럼 부서 명칭만 바뀐 경우 등)
     none: 시행일 이후 개정 없음"""
     latest = {"tag": "", "chk": ""}
+    newlaw = False
     for part in list(sol.get("law") or []) + list(sol.get("byl") or []):
         for g in part.get("groups") or []:
             text = " ".join(g.get("lines") or [])
-            if not re.search(r"태양|발전\s*시설", text):
+            if not re.search(r"태양|발전\s*시설", text + " " + str(part.get("ref") if isinstance(part.get("ref"), str) else "")):
                 continue
+            newlaw = newlaw or bool(_NEWLAW.search(text))
             k = "tag" if re.search(r"이격|거리|미터|\dm", text) else "chk"
             if k == "chk" and "태양" not in text:      # 용도지역 건축제한 목록에 '발전시설'만 나오는 조문은 태양광과 무관한 개정이 대부분
                 continue
             for tag in _TAG.findall(text):
                 for y, m, d in _TAGDATE.findall(tag):
                     latest[k] = max(latest[k], "%s-%02d-%02d" % (y, int(m), int(d)))
-    for k in ("tag", "chk"):
-        if latest[k] >= LAW918:
-            return {"k": k, "d": latest[k]}
     enforce = str(it.get("enforce") or "")
+    if latest["tag"] >= LAW918:
+        return {"k": "tag", "d": latest["tag"]}
+    if newlaw and enforce >= LAW918:
+        return {"k": "tag", "d": enforce, "by": "text"}
+    if latest["chk"] >= LAW918:
+        return {"k": "chk", "d": latest["chk"]}
     return {"k": "same" if enforce >= LAW918 else "none", "d": enforce}
 
 
