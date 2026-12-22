@@ -49,7 +49,7 @@
   /* 저장소에 모아 둔 기상청 자료(data/weather.json). 하루 넘게 갱신이 안 되면 보여주지 않는다. */
   function applyKma(j) {
     var g = j.regions && j.regions[REG[sel.value][0]];
-    if (!g || Date.now() - Date.parse(j.updated) > 24 * 36e5) return false;
+    if (!g || Date.now() - Date.parse(g.at || j.updated) > 24 * 36e5) return false;
     var k = new Date(Date.now() + 9 * 36e5).toISOString(), key = +(k.slice(0, 10).replace(/-/g, "") + k.slice(11, 13));
     function at(x) { return +(x.d + ("0" + x.h).slice(-2)); }
     function type(x, sky, lgt) { var p = x.pty || 0; if (lgt > 0) return "thunder"; if (p === 1 || p === 5) return "rain"; if (p === 2 || p === 6) return "sleet"; if (p === 3 || p === 7) return "snow"; return sky === 3 ? "mostly" : sky === 4 ? "cloudy" : "clear"; }
@@ -59,7 +59,7 @@
     var n = g.now, fresh = n && +n.at.slice(0, 10) >= key - 1;      // 실황은 한 시간 전 것까지
     var pick = fresh ? { t: n.t, pty: n.pty, wsd: n.wsd, reh: n.reh } : cur;
     var t = type(pick, cur.sky, cur.lgt);
-    wx = { ok: true, kma: true, at: j.updated, type: t, cloud: cur.sky === 4 ? 95 : cur.sky === 3 ? 70 : 10, wind: pick.wsd || 0, reh: pick.reh, temp: pick.t,
+    wx = { ok: true, kma: true, at: g.at || j.updated, type: t, cloud: cur.sky === 4 ? 95 : cur.sky === 3 ? 70 : 10, wind: pick.wsd || 0, reh: pick.reh, temp: pick.t,
       hours: later.map(function (x) { return { h: x.h, t: x.t, k: type(x, x.sky, x.lgt) }; }),
       days: (g.days || []).filter(function (x) { return x.d > kstDay(Date.now()); }).slice(0, 4) };
     show(); credit(); dispatchEvent(new CustomEvent("scene-wx"));
@@ -191,5 +191,5 @@
 
   window.PUP_COMPACT = true;
   window.sceneApi = { setSrc: setSrc, sc: sc, smpBox: smpBox, head: head, left: left, sel: sel, demo: demo, width: function () { return W; }, height: function () { return H; }, wx: function () { return wx; }, sun: sun, label: WX, region: function () { return REG[sel.value][0]; }, smpText: function () { return smpNow.textContent; }, resize: function () { size(); drawSmp(); } };
-  if (!window.SCENE_DEMO) { ["pup.js", "brain.js", "game.js"].forEach(function (f) { var p = el("script"); p.src = f + "?v=1222m"; p.async = false; document.body.appendChild(p); }); }
+  if (!window.SCENE_DEMO) { ["pup.js", "brain.js", "game.js"].forEach(function (f) { var p = el("script"); p.src = f + "?v=1222n"; p.async = false; document.body.appendChild(p); }); }
 })();

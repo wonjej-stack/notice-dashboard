@@ -20,6 +20,7 @@ BASE = "https://apis.data.go.kr/1360000/VilageFcstInfoService_2.0/"
 KEY = unquote(os.environ.get("DATA_GO_KR_KEY", "").strip())
 OUT = Path(__file__).resolve().parent.parent / "data" / "weather.json"
 KST = timezone(timedelta(hours=9))
+DEADLINE = time.time() + 9 * 60      # 접속이 자꾸 끊겨도 9분 안에는 끝내고 받은 만큼 저장한다
 
 # 화면(scene.js)의 지역 목록과 이름이 같아야 합니다.
 REGIONS = [("서울", 37.57, 126.98), ("부산", 35.18, 129.08), ("대구", 35.87, 128.6), ("인천", 37.46, 126.71), ("광주", 35.16, 126.85),
@@ -50,9 +51,12 @@ def call(op, base, nx, ny, rows=100):
     """결과: (code, msg, items)"""
     params = {"serviceKey": KEY, "pageNo": 1, "numOfRows": rows, "dataType": "JSON",
               "base_date": base.strftime("%Y%m%d"), "base_time": base.strftime("%H%M"), "nx": nx, "ny": ny}
+    last = ("TIME", "시간 초과", [])
     for i in range(3):
+        if time.time() > DEADLINE:
+            break
         try:
-            r = requests.get(BASE + op, params=params, timeout=30)
+            r = requests.get(BASE + op, params=params, timeout=(8, 25))
         except requests.RequestException as ex:
             last = ("NET", type(ex).__name__, [])
             time.sleep(3 * (i + 1))
@@ -161,6 +165,7 @@ def one(now, region, prev):
     for i in fcst:                             # 더 새로운 초단기예보로 덮어쓴다
         hours.setdefault((i["fcstDate"], i["fcstTime"]), {})[i["category"]] = i["fcstValue"]
     data = {
+        "at": now.strftime("%Y-%m-%dT%H:%M:%S+09:00"),     # 이 지역 자료를 받은 시각
         "days": [days[d] for d in sorted(days)][:4],
         "now": {"at": nb.strftime("%Y%m%d%H%M"), "t": num(cur.get("T1H")), "pty": num(cur.get("PTY")),
                 "wsd": num(cur.get("WSD")), "reh": num(cur.get("REH"))} if nb else None,
@@ -197,15 +202,16 @@ def main():
     fresh = len(regions)
     for name, data in before.items():                                # 그래도 안 되면 직전 자료를 둔다
         regions.setdefault(name, data)
-    if fresh < len(REGIONS) // 2:
+    if not fresh:
         print(f"::error::기상청 자료를 받지 못했습니다 ({fresh}/{len(REGIONS)}곳). {errors[0] if errors else ''}")
         sys.exit(1)
-    if old.get("regions") == regions:
+    strip = lambda all_: {k: {x: y for x, y in v.items() if x != "at"} for k, v in all_.items()}
+    if strip(before) == strip(regions) and all(time.time() - datetime.fromisoformat(v.get("at", "2000-01-01T00:00:00+09:00")).timestamp() < 3 * 3600 for v in before.values()):
         print("새 발표 자료 없음")
         return
     OUT.write_text(json.dumps({"updated": now.strftime("%Y-%m-%dT%H:%M:%S+09:00"), "source": "기상청 단기예보 조회서비스",
                                "regions": regions}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    print(f"저장: {len(regions)}곳" + (f", 실패 {len(errors)}건 ({errors[0]})" if errors else ""))
+    print(f"저장: {len(regions)}곳 (새로 받은 곳 {fresh}곳)" + (f", 실패 {len(errors)}건 ({errors[0]})" if errors else ""))
 
 
 if __name__ == "__main__":
