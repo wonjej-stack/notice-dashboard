@@ -72,18 +72,54 @@
     var pick = fresh ? { t: n.t, pty: n.pty, wsd: n.wsd, reh: n.reh } : cur;
     var t = type(pick, cur.sky, cur.lgt);
     wx = { ok: true, kma: true, type: t, cloud: cur.sky === 4 ? 95 : cur.sky === 3 ? 70 : 10, wind: pick.wsd || 0, reh: pick.reh, temp: pick.t,
-      hours: later.map(function (x) { return { h: x.h, t: x.t, k: type(x, x.sky, x.lgt) }; }) };
+      hours: later.map(function (x) { return { h: x.h, t: x.t, k: type(x, x.sky, x.lgt) }; }),
+      days: (g.days || []).filter(function (x) { return x.d > kstDay(Date.now()); }).slice(0, 6) };
     show(); credit(); dispatchEvent(new CustomEvent("scene-wx"));
+    var i = sel.value;
+    if (wx.days.length < 6) getMet(i, function (m) { if (sel.value !== i || !wx.kma) return; fillDays(m); dispatchEvent(new CustomEvent("scene-wx")); });
     return true;
   }
-  function loadMet() {
-    var r = REG[sel.value], key = "wx-cache-" + sel.value, c = null;
+  function getMet(i, ok, fail) {             // 3시간 동안은 다시 묻지 않는다(제공처 이용조건)
+    var r = REG[i], key = "wx2-cache-" + i, c = null;
     try { c = JSON.parse(store(key)); } catch (e) {}
-    if (c && Date.now() - c.at < 3 * 36e5) { apply(c.j); return; }       // 3시간 동안은 다시 묻지 않는다(제공처 이용조건)
+    if (c && Date.now() - c.at < 3 * 36e5) { ok(c.j); return; }
     fetch("https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=" + r[1] + "&lon=" + r[2])
       .then(function (x) { if (!x.ok) throw 0; return x.json(); })
-      .then(function (j) { store(key, JSON.stringify({ at: Date.now(), j: { properties: { timeseries: j.properties.timeseries.slice(0, 24) } } })); apply(j); })
-      .catch(function () { wx.err = true; show(); dispatchEvent(new CustomEvent("scene-wx")); });
+      .then(function (j) {
+        var slim = { properties: { timeseries: j.properties.timeseries.map(function (x) {
+          var o = { time: x.time, data: { instant: { details: x.data.instant.details } } };
+          ["next_1_hours", "next_6_hours"].forEach(function (k) { if (x.data[k]) o.data[k] = { summary: x.data[k].summary }; });
+          return o; }) } };
+        store(key, JSON.stringify({ at: Date.now(), j: slim })); ok(slim);
+      })
+      .catch(function () { if (fail) fail(); });
+  }
+  function kstDay(ms) { return new Date(ms + 9 * 36e5).toISOString().slice(0, 10).replace(/-/g, ""); }
+  function metDays(j) {                      // 내일부터의 일별 최저·최고·하늘
+    var by = {}, today = kstDay(Date.now());
+    j.properties.timeseries.forEach(function (x) {
+      var t = Date.parse(x.time), d = kstDay(t), h = new Date(t + 9 * 36e5).getUTCHours(), g = by[d] = by[d] || { t: [], k: [] };
+      g.t.push(x.data.instant.details.air_temperature);
+      var n = x.data.next_1_hours || x.data.next_6_hours;
+      if (n && h >= 6 && h <= 18) g.k.push(kind(n.summary.symbol_code));
+    });
+    return Object.keys(by).sort().filter(function (d) { return d > today && by[d].k.length >= 2; }).map(function (d) {
+      var g = by[d], count = function (k) { return g.k.filter(function (x) { return x === k; }).length; };
+      var w = g.k.filter(function (k) { return /rain|snow|sleet|thunder/.test(k); })[0];
+      var top = w || g.k.slice().sort(function (a, b) { return count(b) - count(a); })[0];
+      return { d: d, lo: Math.min.apply(null, g.t), hi: Math.max.apply(null, g.t), k: top, met: true };
+    });
+  }
+  function fillDays(j) {                     // 기상청 자료에 없는 뒤쪽 날짜만 채운다 (내일부터 6일)
+    var have = {}, out = (wx.days || []).slice();
+    out.forEach(function (x) { have[x.d] = 1; });
+    metDays(j).forEach(function (x) { if (!have[x.d]) out.push(x); });
+    wx.days = out.sort(function (a, b) { return a.d < b.d ? -1 : 1; }).slice(0, 6);
+  }
+  function loadMet() {
+    var i = sel.value;
+    getMet(i, function (j) { if (sel.value !== i) return; apply(j); fillDays(j); dispatchEvent(new CustomEvent("scene-wx")); },
+      function () { wx.err = true; show(); dispatchEvent(new CustomEvent("scene-wx")); });
   }
   function loadWx() {
     if (window.SCENE_DEMO) { var h0 = new Date(Date.now() + 9 * 36e5).getUTCHours(); wx = { ok: true, type: "partly", cloud: 30, wind: 3, temp: null, hours: [1, 2, 3, 4, 5, 6, 7, 8].map(function (i) { return { h: (h0 + i) % 24, t: [-2, -2, -3, -3, -4, -4, -5, -5][i - 1], k: ["partly", "partly", "cloudy", "cloudy", "snow", "snow", "cloudy", "clear"][i - 1] }; }) }; show(); return; }
@@ -208,5 +244,5 @@
 
   window.PUP_COMPACT = true;
   window.sceneApi = { setSrc: setSrc, sc: sc, smpBox: smpBox, head: head, left: left, sel: sel, demo: demo, width: function () { return W; }, height: function () { return H; }, wx: function () { return wx; }, sun: sun, label: WX, region: function () { return REG[sel.value][0]; }, smpText: function () { return smpNow.textContent; }, resize: function () { size(); drawSmp(); } };
-  if (!window.SCENE_DEMO) { ["pup.js", "brain.js", "game.js"].forEach(function (f) { var p = el("script"); p.src = f + "?v=1222g"; p.async = false; document.body.appendChild(p); }); }
+  if (!window.SCENE_DEMO) { ["pup.js", "brain.js", "game.js"].forEach(function (f) { var p = el("script"); p.src = f + "?v=1222h"; p.async = false; document.body.appendChild(p); }); }
 })();

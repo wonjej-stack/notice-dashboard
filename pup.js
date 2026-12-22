@@ -48,7 +48,7 @@
   function today() { return new Date(Date.now() + 9 * HOUR).toISOString().slice(0, 10); }
   function now() {                       // 시간이 지난 만큼 배고파지고 심심해진다 (0 아래로는 안 내려감)
     var h = (Date.now() - dog.at) / HOUR;
-    return { full: Math.max(0, dog.full - h * 8), joy: Math.max(0, dog.joy - h * 4) };
+    return { full: dog.fed ? Math.max(0, Math.min(100, (dog.fed + 3 * HOUR - Date.now()) / (3 * HOUR) * 100)) : 0, joy: Math.max(0, dog.joy - h * 4) };
   }
   function growDays() { return preview != null ? preview : (Date.now() - dog.born) / DAY + dog.days.length * 0.5; }
   function stage(d) { return d < 3 ? "아기" : d < 10 ? "꼬마" : d < 30 ? "청소년" : "어른"; }
@@ -254,8 +254,8 @@
   function pick(a) { return a[rnd(a.length)]; }
   function idle() {
     var v = now(), h = new Date(Date.now() + 9 * HOUR).getUTCHours();
-    if (window.dogBrain && dog.name && v.full >= 30 && v.joy >= 30) return window.dogBrain.line("idle");
-    if (v.full < 30) return "배고파요 멍… 밥 주세요.";
+    if (window.dogBrain && dog.name && v.full > 0 && v.joy >= 30) return window.dogBrain.line("idle");
+    if (v.full <= 0) return "배고파요 멍… 밥 주세요.";
     if (v.joy < 30) return "심심해요. 산책 가요!";
     if (h >= 8 && h < 17) return pick(["해가 좋아요. 발전 잘 되겠다 멍!", "일하다 눈 아프면 저 보고 쉬어요.", "오늘도 좋은 부지 찾아요 멍."]);
     if (h >= 17 && h < 22) return pick(["해 졌어요. 패널도 퇴근!", "오늘도 고생했어요 멍."]);
@@ -326,7 +326,7 @@
     });
     var btns = el("div", "pup-btns");
     [["feed", "밥 주기", left(dog.fed, 3)], ["walk", "산책", left(dog.walked, 1)], ["pet", "쓰다듬기", 0]].forEach(function (a) {
-      var b = el("button", "", a[1]); b.type = "button"; if (a[2]) { b.disabled = true; b.title = wait(a[2]) + " 뒤에 다시"; b.textContent = a[1] + " ✓"; }
+      var b = el("button", "", a[1]); b.type = "button"; if (a[2]) { b.disabled = true; b.title = a[0] === "feed" ? "아직 배불러요" : "조금 있다가 다시"; b.textContent = a[1] + " ✓"; }
       b.onclick = function () { act(a[0]); }; btns.appendChild(b);
     });
     card.appendChild(btns);
@@ -344,6 +344,7 @@
     feed: function () { if (!dog.name) return 0; var m = left(dog.fed, 3); if (m) return m; act("feed"); return 0; },
     face: function () { var v = side(Math.min(1, growDays() / 30)), h = lastHead, r = h.r * 1.75; return v.replace('viewBox="0 0 160 122"', 'viewBox="' + (h.x - r) + " " + (h.y - r * .8) + " " + r * 2 + " " + r * 2 + '"').replace('overflow="visible"', ""); },
     pet: function () { if (!dog.name) return ""; if (window.dogBrain) window.dogBrain.track("pet"); var v = now(); dog.full = v.full; dog.joy = Math.min(100, v.joy + 4); dog.at = Date.now(); save(dog); render(); return ["멍!", "헤헤 좋아요", "같이 뛰어요!", "왈왈!"][rnd(4)]; },
+    full: function () { return now().full / 100; },
     key: function () { return [dog.br, dog.name, Math.round(Math.min(1, growDays() / 30) * 50)].join("|"); }
   };
   render();
