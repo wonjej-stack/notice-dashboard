@@ -634,6 +634,7 @@
       var m = /([가-힣A-Za-z0-9·ㆍ]+(?:\s[가-힣A-Za-z0-9·ㆍ]+)?)\s*(?:의\s*)?(?:경계\s*)?(?:으로부터|로부터|부터|에서)\s*(?:직선\s*)?(?:거리\s*)?(?:가\s*)?$/.exec(pre);
       if (!m) return "";
       var t = m[1].replace(/(?:직선|이상|이하|이내|인|및|또는)$/, "").trim().replace(/의$/, "");
+      t = t.replace(/^[가나다라마바사]\s+(?=[가-힣])/, "");      // ‘나 주거지역’ 의 ‘나’는 목 번호
       var w = t.split(/\s+/);
       if (w.length === 2 && /[은는이가을를]$/.test(w[0])) t = w[1];
       t = t.replace(/\s*(?:부지|토지|대지)?\s*경계(?:선)?(?:으로|로)?$/, "").replace(/의$/, "").replace(/\s*부지$/, "");
@@ -656,8 +657,13 @@
       return /인접[가-힣]*\s*(?:토지|대지|부지)\s*(?:으로|로)?\s*부터[^.;]{0,14}$/.test(t);
     }
     function snapW(cl, p) { if (p <= 0) return 0; if (cl.charAt(p - 1) === " ") return p; var sp = cl.lastIndexOf(" ", p); return sp >= 0 ? sp + 1 : 0; }      // 글자 한가운데가 아니라 낱말 시작에서 끊기게
+    function stripParens(t) {      // (…) 안을 뺀 글과, 뺀 글의 각 글자가 원래 글 어디였는지의 대응표
+      var out = "", map = [], d = 0, i, ch;
+      for (i = 0; i < t.length; i++) { ch = t.charAt(i); if (ch === "(") { d++; continue; } if (ch === ")") { if (d > 0) { d--; continue; } } if (d === 0) { out += ch; map.push(i); } }
+      return { s: out, map: map };
+    }
     function labelFor(cl, idx) {
-      var pre = cl.slice(Math.max(0, idx - 100), idx).replace(/\([^)]*\)/g, "").slice(-60), base = idx - pre.length, best = null;
+      var sm = stripParens(cl.slice(0, idx)), pre = sm.s.slice(-60), poff = sm.s.length - pre.length, best = null;      // 괄호 속 풀이를 뺀 앞글에서 대상을 찾는다(괄호가 길어도 그 앞의 ‘도로나 주거지역’을 놓치지 않게)
       if (isAdj(pre)) {
         var post = cl.slice(idx, idx + 150).replace(/\([^)]*\)/g, ""), pm = /(?:미터|m|㎞|km)\s*(?:의\s*)?(?:범위\s*)?(?:안|이\s*내|이상|이하|밖|까지의?\s*범위|내)[에의]?\s*([^.;]{0,80})/.exec(post) || /(?:미터|m)에\s+([^.;]{0,80})/.exec(post), pt = pm ? pm[1] : "";
         if (pt && /입지|설치|위치|거주|소재|존재|있|없|형성|포함|산재/.test(pt)) {      // ‘부지 경계로부터 200미터 안에 주택이 입지하지 아니할 것’ — 거리 뒤에 오는 대상으로 이름을 정한다
@@ -671,7 +677,7 @@
           if (pf) return pf;
         }
         var ai = cl.lastIndexOf("인접", idx); return { name: "발전시설 설치기준", ci: 90, pos: ai >= 0 && idx - ai < 50 ? ai : snapW(cl, Math.max(0, idx - 40)), adj: true }; }
-      KNOWN.forEach(function (c, ci) { c[1].lastIndex = 0; var m; while ((m = c[1].exec(pre))) { if (!best || m.index >= best.pos - base) best = { name: c[0], ci: ci, pos: base + m.index }; } });
+      KNOWN.forEach(function (c, ci) { c[1].lastIndex = 0; var m; while ((m = c[1].exec(pre))) { var op = sm.map[poff + m.index]; if (!best || op >= best.pos) best = { name: c[0], ci: ci, pos: op }; } });
       if (!best) {      // "국가지정문화유산: …500미터 이내에…" 처럼 앞머리(제목:)가 무엇인지 말해 주는 경우
         var cc = cl.indexOf(":");
         if (cc > 0 && cc < 40 && cc < idx) { var hd = cl.slice(0, cc); KNOWN.forEach(function (c, ci) { c[1].lastIndex = 0; var mm = c[1].exec(hd); if (mm && (!best || mm.index < best.pos - 0)) best = { name: c[0], ci: ci, pos: 0 }; }); }
@@ -884,6 +890,8 @@
               DIST.lastIndex = 0;
               while ((m = DIST.exec(cl))) {
                 var end = m.index + m[0].length;
+                var pOpen = cl.lastIndexOf("(", m.index), pClose = cl.lastIndexOf(")", m.index);
+                if (pOpen > pClose && /말한다|이\s*항에서|산정|합산|연접|연결되는|호\s*수/.test(cl.slice(pOpen, m.index + 30))) continue;      // 괄호 속 용어 풀이(‘주택 간의 거리는 50m 이내를 말한다’)의 숫자는 기준이 아니다(영동군)
                 var before = cl.slice(Math.max(0, m.index - 36), m.index), after = cl.slice(end, end + 40);
                 if (/높이|지표|지면|지반|바닥|두께|깊이|너비|폭/.test(cl.slice(Math.max(0, m.index - 14), m.index))) continue;   // 높이·폭 등은 제외
                 var near = /이격|거리|떨어|띄/.test(before + after) || /부터/.test(before.slice(-24)) || /^\s*(?:이내|안)에[^.;]{0,70}(?:입지|설치|위치|허가)/.test(cl.slice(end));
@@ -1041,7 +1049,7 @@
     }
     function renderSolar(box, d) {
       box.textContent = "";
-      var head = el("div", "st", "☀ 태양광 설치기준"); head.appendChild(el("small", "", "거리·경사 기준 자동 정리 · 전체 원문은 아래 버튼 · 요약규칙 12/22-d"));
+      var head = el("div", "st", "☀ 태양광 설치기준"); head.appendChild(el("small", "", "거리·경사 기준 자동 정리 · 전체 원문은 아래 버튼 · 요약규칙 12/22-e"));
       box.appendChild(head);
       var law = d.law || [], byl = (d.byl || []).filter(function (b) { return b.groups && b.groups.length; });
       if (!law.length && !byl.length) {
