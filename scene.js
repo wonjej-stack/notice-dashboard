@@ -1,5 +1,5 @@
 /* 새 화면 시험판: 지역 날씨를 따라 바뀌는 들판 + SMP + 뛰노는 강아지
-   날씨 자료: 기상청 단기예보(data/weather.json), 없으면 MET Norway (CC BY 4.0) */
+   날씨 자료: 기상청 단기예보(data/weather.json) */
 (function () {
   var REG = [["서울", 37.57, 126.98], ["부산", 35.18, 129.08], ["대구", 35.87, 128.6], ["인천", 37.46, 126.71], ["광주", 35.16, 126.85], ["대전", 36.35, 127.38], ["울산", 35.54, 129.31], ["세종", 36.48, 127.29],
     ["경기(수원)", 37.26, 127.03], ["강원(춘천)", 37.88, 127.73], ["강원(강릉)", 37.75, 128.88], ["충북(청주)", 36.64, 127.49], ["충남(서산)", 36.78, 126.45], ["전북(전주)", 35.82, 127.15], ["전남(해남)", 34.57, 126.6], ["경북(안동)", 36.57, 128.73], ["경남(창원)", 35.23, 128.68], ["제주", 33.5, 126.53]];
@@ -38,7 +38,6 @@
 
   /* ---- 날씨 ---- */
   var wx = { type: "clear", cloud: 10, wind: 2, temp: null, ok: false };
-  function kind(sym) { sym = String(sym || ""); if (/thunder/.test(sym)) return "thunder"; if (/sleet/.test(sym)) return "sleet"; if (/snow/.test(sym)) return "snow"; if (/rain/.test(sym)) return "rain"; if (/fog/.test(sym)) return "fog"; if (/^cloudy/.test(sym)) return "cloudy"; if (/partly|fair/.test(sym)) return "partly"; return "clear"; }
   function show() {
     var t = demo.value === "clear" || demo.value === "rain" || demo.value === "snow" || demo.value === "cloudy" ? demo.value : wx.type;
     temp.textContent = wx.temp == null ? "" : Math.round(wx.temp) + "°";
@@ -47,20 +46,10 @@
     else if (demo.value) line2.textContent = "미리보기 화면입니다 (실제 날씨 아님)";
     return t;
   }
-  function apply(j) {
-    var ts = j.properties.timeseries, now = Date.now(), cur = ts[0];
-    ts.forEach(function (x) { if (Date.parse(x.time) <= now) cur = x; });
-    var d = cur.data, n = d.next_1_hours || d.next_6_hours || {};
-    wx = { ok: true, type: kind(n.summary && n.summary.symbol_code), cloud: d.instant.details.cloud_area_fraction, wind: d.instant.details.wind_speed, temp: d.instant.details.air_temperature };
-    setTimeout(credit, 0);
-    wx.hours = ts.filter(function (x) { return Date.parse(x.time) > now && x.data.next_1_hours; }).slice(0, 10).map(function (x) { return { h: new Date(Date.parse(x.time) + 9 * 36e5).getUTCHours(), t: x.data.instant.details.air_temperature, k: kind(x.data.next_1_hours.summary.symbol_code) }; });
-    dispatchEvent(new CustomEvent("scene-wx"));
-    show();
-  }
-  /* 1순위: 저장소에 모아 둔 기상청 자료(data/weather.json). 없거나 오래됐으면 MET Norway 를 쓴다. */
+  /* 저장소에 모아 둔 기상청 자료(data/weather.json). 하루 넘게 갱신이 안 되면 보여주지 않는다. */
   function applyKma(j) {
     var g = j.regions && j.regions[REG[sel.value][0]];
-    if (!g || Date.now() - Date.parse(j.updated) > 3 * 36e5) return false;
+    if (!g || Date.now() - Date.parse(j.updated) > 24 * 36e5) return false;
     var k = new Date(Date.now() + 9 * 36e5).toISOString(), key = +(k.slice(0, 10).replace(/-/g, "") + k.slice(11, 13));
     function at(x) { return +(x.d + ("0" + x.h).slice(-2)); }
     function type(x, sky, lgt) { var p = x.pty || 0; if (lgt > 0) return "thunder"; if (p === 1 || p === 5) return "rain"; if (p === 2 || p === 6) return "sleet"; if (p === 3 || p === 7) return "snow"; return sky === 3 ? "mostly" : sky === 4 ? "cloudy" : "clear"; }
@@ -70,70 +59,29 @@
     var n = g.now, fresh = n && +n.at.slice(0, 10) >= key - 1;      // 실황은 한 시간 전 것까지
     var pick = fresh ? { t: n.t, pty: n.pty, wsd: n.wsd, reh: n.reh } : cur;
     var t = type(pick, cur.sky, cur.lgt);
-    wx = { ok: true, kma: true, type: t, cloud: cur.sky === 4 ? 95 : cur.sky === 3 ? 70 : 10, wind: pick.wsd || 0, reh: pick.reh, temp: pick.t,
+    wx = { ok: true, kma: true, at: j.updated, type: t, cloud: cur.sky === 4 ? 95 : cur.sky === 3 ? 70 : 10, wind: pick.wsd || 0, reh: pick.reh, temp: pick.t,
       hours: later.map(function (x) { return { h: x.h, t: x.t, k: type(x, x.sky, x.lgt) }; }),
-      days: (g.days || []).filter(function (x) { return x.d > kstDay(Date.now()); }).slice(0, 6) };
+      days: (g.days || []).filter(function (x) { return x.d > kstDay(Date.now()); }).slice(0, 4) };
     show(); credit(); dispatchEvent(new CustomEvent("scene-wx"));
-    var i = sel.value;
-    if (wx.days.length < 6) getMet(i, function (m) { if (sel.value !== i || !wx.kma) return; fillDays(m); dispatchEvent(new CustomEvent("scene-wx")); });
     return true;
   }
-  function getMet(i, ok, fail) {             // 3시간 동안은 다시 묻지 않는다(제공처 이용조건)
-    var r = REG[i], key = "wx2-cache-" + i, c = null;
-    try { c = JSON.parse(store(key)); } catch (e) {}
-    if (c && Date.now() - c.at < 3 * 36e5) { ok(c.j); return; }
-    fetch("https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=" + r[1] + "&lon=" + r[2])
-      .then(function (x) { if (!x.ok) throw 0; return x.json(); })
-      .then(function (j) {
-        var slim = { properties: { timeseries: j.properties.timeseries.map(function (x) {
-          var o = { time: x.time, data: { instant: { details: x.data.instant.details } } };
-          ["next_1_hours", "next_6_hours"].forEach(function (k) { if (x.data[k]) o.data[k] = { summary: x.data[k].summary }; });
-          return o; }) } };
-        store(key, JSON.stringify({ at: Date.now(), j: slim })); ok(slim);
-      })
-      .catch(function () { if (fail) fail(); });
-  }
   function kstDay(ms) { return new Date(ms + 9 * 36e5).toISOString().slice(0, 10).replace(/-/g, ""); }
-  function metDays(j) {                      // 내일부터의 일별 최저·최고·하늘
-    var by = {}, today = kstDay(Date.now());
-    j.properties.timeseries.forEach(function (x) {
-      var t = Date.parse(x.time), d = kstDay(t), h = new Date(t + 9 * 36e5).getUTCHours(), g = by[d] = by[d] || { t: [], k: [] };
-      g.t.push(x.data.instant.details.air_temperature);
-      var n = x.data.next_1_hours || x.data.next_6_hours;
-      if (n && h >= 6 && h <= 18) g.k.push(kind(n.summary.symbol_code));
-    });
-    return Object.keys(by).sort().filter(function (d) { return d > today && by[d].k.length >= 2; }).map(function (d) {
-      var g = by[d], count = function (k) { return g.k.filter(function (x) { return x === k; }).length; };
-      var w = g.k.filter(function (k) { return /rain|snow|sleet|thunder/.test(k); })[0];
-      var top = w || g.k.slice().sort(function (a, b) { return count(b) - count(a); })[0];
-      return { d: d, lo: Math.min.apply(null, g.t), hi: Math.max.apply(null, g.t), k: top, met: true };
-    });
-  }
-  function fillDays(j) {                     // 기상청 자료에 없는 뒤쪽 날짜만 채운다 (내일부터 6일)
-    var have = {}, out = (wx.days || []).slice();
-    out.forEach(function (x) { have[x.d] = 1; });
-    metDays(j).forEach(function (x) { if (!have[x.d]) out.push(x); });
-    wx.days = out.sort(function (a, b) { return a.d < b.d ? -1 : 1; }).slice(0, 6);
-  }
-  function loadMet() {
-    var i = sel.value;
-    getMet(i, function (j) { if (sel.value !== i) return; apply(j); fillDays(j); dispatchEvent(new CustomEvent("scene-wx")); },
-      function () { wx.err = true; show(); dispatchEvent(new CustomEvent("scene-wx")); });
-  }
+  function noWx() { wx.ok = false; wx.err = true; show(); dispatchEvent(new CustomEvent("scene-wx")); }
   function loadWx() {
     if (window.SCENE_DEMO) { var h0 = new Date(Date.now() + 9 * 36e5).getUTCHours(); wx = { ok: true, type: "partly", cloud: 30, wind: 3, temp: null, hours: [1, 2, 3, 4, 5, 6, 7, 8].map(function (i) { return { h: (h0 + i) % 24, t: [-2, -2, -3, -3, -4, -4, -5, -5][i - 1], k: ["partly", "partly", "cloudy", "cloudy", "snow", "snow", "cloudy", "clear"][i - 1] }; }) }; show(); return; }
     var i = sel.value;
     fetch("data/weather.json", { cache: "no-store" })
       .then(function (r) { if (!r.ok) throw 0; return r.json(); })
-      .then(function (j) { if (sel.value === i && !applyKma(j)) loadMet(); })
-      .catch(function () { if (sel.value === i) loadMet(); });
+      .then(function (j) { if (sel.value === i && !applyKma(j)) noWx(); })
+      .catch(function () { if (sel.value === i) noWx(); });
   }
   function credit() {                        // 화면의 '날씨: ○○' 출처 표시를 지금 쓰는 자료에 맞춘다
     Array.prototype.forEach.call(document.querySelectorAll("a.wx-src"), setSrc);
   }
   function setSrc(a) {
-    a.textContent = wx.kma ? "기상청 단기예보" : "MET Norway (CC BY 4.0)";
-    a.href = wx.kma ? "https://www.data.go.kr/data/15084084/openapi.do" : "https://api.met.no/";
+    var t = wx.at ? Date.parse(wx.at) : 0, old = t && Date.now() - t > 3 * 36e5;   // 3시간 넘은 자료면 받은 시각을 함께 적는다
+    a.textContent = "기상청 단기예보" + (old ? " (" + wx.at.slice(5, 10).replace("-", "/") + " " + wx.at.slice(11, 16) + " 수집)" : "");
+    a.href = "https://www.data.go.kr/data/15084084/openapi.do";
   }
   sel.onchange = function () { store("wx-region", sel.value); wx = { type: "clear", cloud: 10, wind: 2, temp: null, ok: false }; show(); loadWx(); drawSmp(); };
   demo.onchange = show;
@@ -243,5 +191,5 @@
 
   window.PUP_COMPACT = true;
   window.sceneApi = { setSrc: setSrc, sc: sc, smpBox: smpBox, head: head, left: left, sel: sel, demo: demo, width: function () { return W; }, height: function () { return H; }, wx: function () { return wx; }, sun: sun, label: WX, region: function () { return REG[sel.value][0]; }, smpText: function () { return smpNow.textContent; }, resize: function () { size(); drawSmp(); } };
-  if (!window.SCENE_DEMO) { ["pup.js", "brain.js", "game.js"].forEach(function (f) { var p = el("script"); p.src = f + "?v=1222j"; p.async = false; document.body.appendChild(p); }); }
+  if (!window.SCENE_DEMO) { ["pup.js", "brain.js", "game.js"].forEach(function (f) { var p = el("script"); p.src = f + "?v=1222k"; p.async = false; document.body.appendChild(p); }); }
 })();

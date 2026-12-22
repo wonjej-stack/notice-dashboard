@@ -2,7 +2,7 @@
 
 - 인증키는 GitHub Secret(DATA_GO_KR_KEY)으로만 받습니다. 요청 주소에 키가 들어가므로 주소·예외 내용은 출력하지 않습니다.
 - 현재값은 초단기실황, 앞으로 6시간은 초단기예보, 그 뒤 시간과 일별 예보는 단기예보를 씁니다.
-- 그 뒤 날짜는 중기예보를 씁니다. 중기예보 활용신청이 안 돼 있으면 건너뜁니다(화면은 MET Norway 로 채움).
+- 일별 예보는 내일부터 4일치입니다. 새 발표에 마지막 날이 아직 없으면 앞선 발표분을 그대로 둡니다.
 """
 import json
 import math
@@ -100,74 +100,6 @@ def village(now, nx, ny):
     return [], f"{code} {msg}"
 
 
-# 중기예보 구역: (육상예보, 기온 지점)
-MID = {"서울": ("11B00000", "11B10101"), "부산": ("11H20000", "11H20201"), "대구": ("11H10000", "11H10701"),
-       "인천": ("11B00000", "11B20201"), "광주": ("11F20000", "11F20501"), "대전": ("11C20000", "11C20401"),
-       "울산": ("11H20000", "11H20101"), "세종": ("11C20000", "11C20404"), "경기(수원)": ("11B00000", "11B20601"),
-       "강원(춘천)": ("11D10000", "11D10301"), "강원(강릉)": ("11D20000", "11D20501"), "충북(청주)": ("11C10000", "11C10301"),
-       "충남(서산)": ("11C20000", "11C20101"), "전북(전주)": ("11F10000", "11F10201"), "전남(해남)": ("11F20000", "21F20801"),
-       "경북(안동)": ("11H10000", "11H10501"), "경남(창원)": ("11H20000", "11H20301"), "제주": ("11G00000", "11G00201")}
-MIDBASE = "https://apis.data.go.kr/1360000/MidFcstInfoService/"
-mid_off = []                                    # 한 번 거절되면 더 부르지 않는다
-
-
-def mid_call(op, reg, tmfc):
-    try:
-        r = requests.get(MIDBASE + op, params={"serviceKey": KEY, "pageNo": 1, "numOfRows": 10, "dataType": "JSON",
-                                               "regId": reg, "tmFc": tmfc}, timeout=30)
-    except requests.RequestException as ex:
-        return "NET", type(ex).__name__, {}
-    try:
-        j = r.json()["response"]
-        code = str(j["header"]["resultCode"])
-        return code, str(j["header"]["resultMsg"]), j["body"]["items"]["item"][0] if code == "00" else {}
-    except Exception:
-        return "HTTP%d" % r.status_code, r.text.replace(KEY, "***")[:120].replace("\n", " "), {}
-
-
-def word(w):
-    if "비/눈" in w or "눈/비" in w:
-        return "sleet"
-    if "눈" in w:
-        return "snow"
-    if "비" in w or "소나기" in w:
-        return "rain"
-    return "mostly" if "구름" in w else "cloudy" if "흐" in w else "clear"
-
-
-def mid_days(now, name):
-    """중기예보를 {날짜: 값} 으로. 발표는 06시·18시."""
-    if mid_off:
-        return {}
-    t = now - timedelta(minutes=20)
-    base = t.replace(hour=18 if t.hour >= 18 else 6, minute=0, second=0, microsecond=0)
-    if base > t:
-        base = (base - timedelta(days=1)).replace(hour=18)
-    land_id, ta_id = MID[name]
-    for _ in range(2):
-        tmfc = base.strftime("%Y%m%d%H%M")
-        c1, m1, land = mid_call("getMidLandFcst", land_id, tmfc)
-        c2, m2, ta = mid_call("getMidTa", ta_id, tmfc) if c1 == "00" else (c1, m1, {})
-        if c1 == "00" and c2 == "00":
-            out = {}
-            for n in range(3, 11):
-                lo, hi = num(ta.get(f"taMin{n}")), num(ta.get(f"taMax{n}"))
-                w = land.get(f"wf{n}Pm") or land.get(f"wf{n}") or land.get(f"wf{n}Am")
-                am = land.get(f"wf{n}Am") or ""
-                if lo is None or hi is None or not w:
-                    continue
-                if word(am) in ("rain", "snow", "sleet"):
-                    w = am
-                d = (base + timedelta(days=n)).strftime("%Y%m%d")
-                out[d] = {"d": d, "lo": lo, "hi": hi, "k": word(w)}
-            return out
-        if c1 != "03" and c2 != "03":
-            mid_off.append(f"{c1 if c1 != '00' else c2} {m1 if c1 != '00' else m2}")
-            return {}
-        base -= timedelta(hours=12)
-    return {}
-
-
 def daily(now, items):
     """단기예보를 내일부터의 일별 최저·최고·하늘로 묶습니다."""
     by = {}
@@ -203,7 +135,7 @@ def num(v):
         return None
 
 
-def one(now, region):
+def one(now, region, prev):
     """한 지역의 자료를 받습니다. 결과: (이름, 자료 또는 None, 오류들)"""
     name, lat, lon = region
     errors = []
@@ -219,8 +151,9 @@ def one(now, region):
     later, e3 = village(now, nx, ny)
     if e3:
         errors.append(e3)
-    days = mid_days(now, name)
-    days.update(daily(now, later))             # 겹치는 날은 단기예보를 우선
+    today = now.strftime("%Y%m%d")
+    days = {d["d"]: d for d in prev if d["d"] > today}      # 앞선 발표분
+    days.update(daily(now, later))
     hours = {}
     for i in later:                            # 단기예보를 먼저 깔고
         cat = "T1H" if i["category"] == "TMP" else i["category"]
@@ -228,12 +161,12 @@ def one(now, region):
     for i in fcst:                             # 더 새로운 초단기예보로 덮어쓴다
         hours.setdefault((i["fcstDate"], i["fcstTime"]), {})[i["category"]] = i["fcstValue"]
     data = {
-        "days": [days[d] for d in sorted(days)][:7],
+        "days": [days[d] for d in sorted(days)][:4],
         "now": {"at": nb.strftime("%Y%m%d%H%M"), "t": num(cur.get("T1H")), "pty": num(cur.get("PTY")),
                 "wsd": num(cur.get("WSD")), "reh": num(cur.get("REH"))} if nb else None,
         "hours": [{"d": d, "h": int(t[:2]), "t": num(v.get("T1H")), "pty": num(v.get("PTY")), "sky": num(v.get("SKY")),
                    "lgt": num(v.get("LGT")), "wsd": num(v.get("WSD")), "reh": num(v.get("REH"))}
-                  for (d, t), v in sorted(hours.items()) if d + t[:2] >= now.strftime("%Y%m%d%H") and "T1H" in v][:16],
+                  for (d, t), v in sorted(hours.items()) if d + t[:2] >= now.strftime("%Y%m%d%H") and "T1H" in v][:40],
     }
     print(f"{name} {time.time() - started:.0f}초", flush=True)
     return name, data, errors
@@ -250,15 +183,13 @@ def main():
     regions, errors = {}, []
     # 공공데이터포털 응답이 느려 여러 지역을 동시에 받습니다.
     with ThreadPoolExecutor(max_workers=6) as pool:
-        for name, data, errs in pool.map(lambda r: one(now, r), REGIONS):
+        for name, data, errs in pool.map(lambda r: one(now, r, old.get("regions", {}).get(r[0], {}).get("days", [])), REGIONS):
             errors += errs
             if data:
                 regions[name] = data
     if len(regions) < len(REGIONS) // 2:
         print(f"::error::기상청 자료를 받지 못했습니다 ({len(regions)}/{len(REGIONS)}곳). {errors[0] if errors else ''}")
         sys.exit(1)
-    if mid_off:
-        print(f"::notice::중기예보는 쓰지 않았습니다 ({mid_off[0]})")
     if old.get("regions") == regions:
         print("새 발표 자료 없음")
         return

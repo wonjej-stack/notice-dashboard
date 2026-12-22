@@ -54,13 +54,13 @@
     '.nm a.smp{color:#fff;text-decoration:none}' +
     '.sc-say{white-space:normal!important;width:max-content;max-width:230px;line-height:1.4}.sc-dog.jump svg{transform:rotate(-20deg);transform-origin:40% 70%}.gm-stat{flex-wrap:wrap;border-radius:14px!important;max-width:100%}.gm-en{width:54px;height:6px;border-radius:9px;background:rgba(255,255,255,.3);overflow:hidden;display:inline-block}.gm-en b{display:block;height:100%;background:#7fe0a0}' +
     '.sc{height:390px}' +
-    '.nm{display:none;position:relative;grid-template-columns:auto minmax(0,10fr) minmax(348px,6.6fr);align-items:center;column-gap:20px;background:#141d40;color:#fff;padding:10px max(32px,calc((100% - 1376px)/2)) 20px;border-top:1px solid rgba(255,255,255,.1)}' +
+    '.nm{display:none;position:relative;grid-template-columns:auto minmax(0,10fr) minmax(232px,4.4fr);align-items:center;column-gap:20px;background:#141d40;color:#fff;padding:10px max(32px,calc((100% - 1376px)/2)) 20px;border-top:1px solid rgba(255,255,255,.1)}' +
     '.nm .now{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:92px}.nm select{field-sizing:content;font:inherit;font-size:12px;color:#c5cdea;background:transparent;border:0;padding:0;margin-left:-3px;cursor:pointer}.nm option{color:#141d40;background:#fff}.nm i{display:flex;font-style:normal}.nm .cur{display:flex;align-items:center;gap:6px;white-space:nowrap}.nm .cur b{font-size:26px;line-height:1.1;letter-spacing:-.02em}.nm .cur span{font-size:12px;color:#c5cdea}.nm .cur i svg{width:28px;height:28px}' +
     '.nm .hrs,.nm .days{display:grid;grid-auto-flow:column;border-left:1px solid rgba(255,255,255,.14);padding-left:12px;min-width:0}.nm .hrs{grid-auto-columns:minmax(30px,1fr);overflow-x:auto;scrollbar-width:none}.nm .days{grid-auto-columns:minmax(0,1fr)}.nm .c{display:flex;flex-direction:column;align-items:center;gap:3px;line-height:1.2}.nm .c span{font-size:11px;color:#9da8d0;white-space:nowrap}.nm .c b{font-size:13px;font-weight:700;white-space:nowrap}.nm .c em{font-style:normal;font-weight:500;color:#8c98c4;margin-left:4px}' +
     '.nm .src{position:absolute;right:max(32px,calc((100% - 1376px)/2));bottom:4px;font-size:10px;color:#6f7aa8}.nm .src a{color:inherit;text-decoration:none}.nm .src a:hover{text-decoration:underline}' +
     '@media(min-width:901px) and (max-width:1150px){header{column-gap:12px}header h1{font-size:21px}.mkt a{padding-left:14px}.mkt b{font-size:17px}}' +
     '@media(max-width:900px){header .mkt{order:2}header .gm-mode{margin-left:auto}}' +
-    '@media(min-width:701px) and (max-width:860px){.nm{grid-template-columns:auto minmax(0,10fr) minmax(210px,6fr);column-gap:12px}.nm .hrs,.nm .days{padding-left:8px}.nm .c b{font-size:12px}.nm .days .c em{display:block;margin:0;text-align:center}}' +
+    '@media(min-width:701px) and (max-width:860px){.nm{grid-template-columns:auto minmax(0,10fr) minmax(160px,4fr);column-gap:12px}.nm .hrs,.nm .days{padding-left:8px}.nm .c b{font-size:12px}.nm .days .c em{display:block;margin:0;text-align:center}}' +
     'body.plain .sc,body.plain .sc-smp,body.plain .pup-wrap,body.plain .gm-toast{display:none!important}body.plain .nm{display:grid}' +
     '@media(max-width:700px){.sc{height:450px}.gm-stat{font-size:11px}.nm{grid-template-columns:minmax(0,1fr);padding:8px 12px 22px;row-gap:10px}.nm .now{flex-direction:row;align-items:center;justify-content:space-between}.nm .hrs,.nm .days{border-left:0;padding-left:0}.nm .hrs{grid-auto-columns:40px}.nm .days{border-top:1px solid rgba(255,255,255,.14);padding-top:8px}.nm .c b{font-size:12px}.nm .c em{margin-left:2px}.nm .src{right:12px}}';
   document.head.appendChild(st);
@@ -105,18 +105,16 @@
     var hrs = el("div", "hrs");
     (w.hours || []).slice(0, 10).forEach(function (x) { var c = cell(x.h + "시", x.k, night(x.h), x.h + "시"); c.appendChild(el("b", "", Math.round(x.t) + "°")); hrs.appendChild(c); });
     nm.appendChild(hrs);
-    var days = el("div", "days"), met = [];
+    var days = el("div", "days");
     var tomorrow = new Date(Date.now() + 9 * 36e5 + 864e5).toISOString().slice(0, 10).replace(/-/g, "");
     (w.days || []).forEach(function (x) {
       var dt = new Date(Date.UTC(+x.d.slice(0, 4), +x.d.slice(4, 6) - 1, +x.d.slice(6))), wd = "일월화수목금토"[dt.getUTCDay()];
       var c = cell(x.d === tomorrow ? "내일" : wd, x.k, false, (dt.getUTCMonth() + 1) + "월 " + dt.getUTCDate() + "일");
       var t = el("b", "", Math.round(x.hi) + "°"); t.appendChild(el("em", "", Math.round(x.lo) + "°")); c.appendChild(t);
-      if (x.met && w.kma) { met.push(wd); c.title += " (MET Norway)"; }
       days.appendChild(c);
     });
     nm.appendChild(days);
     var src = el("small", "src", "날씨 "), a = el("a", "wx-src"); A.setSrc(a); a.target = "_blank"; a.rel = "noopener"; src.appendChild(a);
-    if (met.length) { src.appendChild(document.createTextNode(" · " + met.join("·") + "요일 ")); var m = el("a", "", "MET Norway (CC BY 4.0)"); m.href = "https://api.met.no/"; m.target = "_blank"; m.rel = "noopener"; src.appendChild(m); }
     nm.appendChild(src);
   }
 
