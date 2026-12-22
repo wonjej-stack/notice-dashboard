@@ -800,11 +800,12 @@
       var CIR = "①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳";
     function hangNo(t) { var c = /^\s*([①-⑳])/.exec(t); return c ? CIR.indexOf(c[1]) + 1 : 0; }
     function refNos(t) { var r = [], re = /제\s*(\d+)\s*항/g, m, h = t.slice(0, 70); while ((m = re.exec(h))) r.push(+m[1]); return r; }
-    function excText(t) {
-        t = t.replace(/([가-힣.)])\s*(\d{1,2})\.\s*(?=[가-힣「]|\d+\s*[년월일개호%㎡가-힣])/g, "$1 \u00a7$2\u00a7 ");      // 1. 2. 항목 번호는 정리 과정에서 지워지지 않게 표시해 두었다가 (1) (2)로 되살린다
+    function excText(t, max) {
+        t = t.replace(/([가-힣.)])\s*(\d{1,2})\.\s*(?=[가-힣「\u00ab]|\d{4}\u2024|\d+\s*[년월일개호%㎡가-힣])/g, "$1 \u00a7$2\u00a7 ");      // 1. 2. 항목 번호는 정리 과정에서 지워지지 않게 표시해 두었다가 (1) (2)로 되살린다
         t = tidy(t).replace(/^\s*[①-⑳㉑-㉟]\s*/, "").trim();
         t = t.replace(/\u2039[^\u203a]*\u203a/g, " ").replace(/\[(?:본조신설|제목개정|전문개정|개정|신설|삭제)[^\]]*\]/g, " ").replace(/\s*\u00a7(\d{1,2})\u00a7\s*/g, "\n($1) ").replace(/[ \t]{2,}/g, " ").trim();
-        if (t.length > 560) { var q = t.lastIndexOf(" ", 560); t = t.slice(0, q > 400 ? q : 560) + "…"; }
+        var cap = max || 560;
+        if (t.length > cap) { var q = t.lastIndexOf(" ", cap); t = t.slice(0, q > cap - 160 ? q : cap) + "…"; }
         return t;
       }
       var defs = [];      // 별표의 ‘용어의 정의’(예: “도로”란 …, 이격거리 산정기준은 …)에서 거리와 관련된 풀이 — 이미 요약에 나온 항목(도로 등) 밑에만 붙인다
@@ -908,6 +909,7 @@
           if (usedExc[i]) return;      // 앞 항의 예외로 이미 붙인 ‘제1항에도 불구하고 …’ 항은 따로 기준 줄을 만들지 않는다
           if (gate && !okA[i]) return;
           var parts = segs(tidy(raw));
+          for (var pm2 = parts.length - 1; pm2 > 0; pm2--) if (/^\(\s*\d+\s*호\s*(?:미만|이하|이상)[^()]*\)\s*\.?\s*(?:<[^>]*>\s*)*$/.test(parts[pm2])) parts.splice(pm2 - 1, 2, parts[pm2 - 1] + " " + parts[pm2]);      // ‘…입지하지 아니할 것. (10호 미만인 경우 100미터 …)’ 의 괄호는 앞 기준의 일부다(강진군)
           if (!parts.length) return;
           var last = parts.length - 1, k = i + 1, n = 0;
           if (parts[0].charAt(0) === "▦") { addTbl(parts[0].slice(1).trim(), src); return; }      // 문장이 다음 줄로 이어지면(…두되 / …하며) 뒤 줄까지 붙인다
@@ -959,6 +961,22 @@
               var hn = hangNo(raw);
               for (var xr = i + 1; xr < raws.length && xr <= i + (hn ? 6 : 2) && !skip[xr]; xr++) { var bare = !/불구/.test(raws[xr].slice(0, 40)), rf = bare ? [] : refNos(raws[xr]); if (hn && rf.length && rf.indexOf(hn) < 0) continue; if (EXC.test(raws[xr]) && !offTopic(raws[xr]) && (!bare || (xr === i + 1 && pj === last))) { exs.push(excText(raws[xr])); usedExc[xr] = 1; }      // ‘제1항에도 불구하고’는 그 항 전체의 예외, 그냥 ‘다만’은 바로 앞 기준에만 붙인다
               else if (EXC.test(raws[xr]) && bare) break; else if (lvOf(raws[xr]) > 0 && lvOf(raws[xr]) <= lvOf(raw)) break; }      // 다음 항(②)의 예외
+              if (hn) for (var xw = i + 1; xw < raws.length; xw++) {      // ② 를 건너뛴 ③ ‘제1항에도 불구하고 … 적용받지 아니한다’ (강진군). 그 안의 조건(주민참여형 사업의 마을 500m 등)은 설치기준이 아니라 예외의 조건이다
+                var hw = hangNo(raws[xw]); if (!hw) continue; if (hw <= hn) break;
+                if (skip[xw] || offTopic(raws[xw]) || !/불구/.test(raws[xw].slice(0, 70)) || !EXC.test(raws[xw]) || refNos(raws[xw]).indexOf(hn) < 0 || !/적용\s*(?:(?:받지|하지|되지)\s*(?:아니|않)|(?:을\s*)?제외)/.test(raws[xw])) continue;
+                var whole = raws[xw], tail = [];
+                if (/다음\s*각\s*(?:호|목)/.test(whole)) for (var yk = xw + 1; yk < raws.length && !hangNo(raws[yk]) && lvOf(raws[yk]) !== 1; yk++) { whole += " " + raws[yk]; tail.push(yk); }
+                var clean = function (z) {      // 개정 표시는 빼고, 법령 이름·가.나. 목·날짜는 정리 과정에서 지워지지 않게 잠시 바꿔 둔다
+                  z = z.replace(/<[^<>]*\d{4}\s*\.[^<>]*>|\[[^\[\]]*\d{4}\s*\.[^\[\]]*\]/g, " ");
+                  if ((z.match(/ㆍ/g) || []).length > 20) z = z.replace(/ㆍ/g, " ");      // 띄어쓰기가 ‘ㆍ’로 깨져 온 원문(신안군)
+                  return z.replace(/「([^」]*)」/g, "\u00ab$1\u00bb").replace(/(\d{4})\.\s*(\d{1,2})\.\s*(\d{1,2})\./g, "$1\u2024 $2\u2024 $3\u2024")
+                    .replace(/(^|\s|경우|것|사업|시설)([가나다라마바사])\.(?=\s)/g, "$1 \u00a6$2\u00a6").replace(/\s{2,}/g, " ").replace(/\s+\d{1,2}\.\s*$/, ""); };
+                var wt = excText(clean(whole), 1000).replace(/\u00ab/g, "「").replace(/\u00bb/g, "」").replace(/\u2024/g, ".").replace(/[ \t]*\u00a6(.)\u00a6[ \t]*/g, "\n$1. ");
+                var shortT = excText(raws[xw]);
+                if (exs.indexOf(shortT) >= 0) exs.splice(exs.indexOf(shortT), 1);
+                if (exs.indexOf(wt) < 0) exs.unshift(wt);
+                usedExc[xw] = 1; tail.forEach(function (z) { usedExc[z] = 1; });
+              }
               }
               ents.forEach(function (e, i) {
                 var nx; for (var j = i + 1; j < ents.length; j++) if (ents[j].lb.name !== e.lb.name && ents[j].lb.pos > e.lb.pos) { nx = ents[j].lb.pos; break; }
@@ -993,7 +1011,7 @@
       for (var oi = rows.length - 1; oi >= 0; oi--) {
         var ot = rows[oi].text || "";
         if (/사업\s*설명회|의견서를\s*첨부/.test(ot) && !/입지/.test(ot)) { rows.splice(oi, 1); continue; }      // 주민 설명회 대상 범위는 설치 거리 기준이 아니다(진안군)
-        ot = ot.replace(/^(?:하고|하며)\s*,\s*/, ""); rows[oi].text = ot;
+        ot = ot.replace(/^(?:하고|하며)\s*,\s*/, "").replace(/^의\s*적용을\s*받는\s*/, ""); rows[oi].text = ot;
         if (!rows[oi].keep && OTHERFAC.test(ot) && !/태양/.test(ot)) { rows.splice(oi, 1); continue; }      // 같은 표에 들어 있는 다른 시설(폐차장·도축장·자원순환시설 등)의 기준은 태양광 요약에서 뺀다
         ot = ot.replace(/^<\s*삭\s*제\s*>\s*(?:\([^)]*\)\s*)?(?:\d+\.\s*)?(?:에\s*따른\s*)?/, "").replace(/^[※○〇●▷▶\s]+/, "").replace(/(미터|킬로미터|m|㎞|km)다\.\s*$/, "$1."); rows[oi].text = ot.replace(/^([\s\S]*?)(?:(?<=[)>\]])|\s+)(?:[가나다라마바사아자차카타파하]|\d{1,2})\.\s*$/, function (m, h) { return /\d\.\s*$/.test(h) ? m : h; });      // 줄 끝에 남은 목록 번호(‘가.’ ‘2.’) 제거
       }
@@ -1030,6 +1048,9 @@
         if (nm.length < 2) return;
         if (nm.length > 2) { var pr = ["자연취락지구", "관광지"].filter(function (z) { return nm.indexOf(z) >= 0; }); r.cat = (pr.length === 2 ? pr : nm.slice(0, 2)).join(" 및 ") + " 등"; }      // 대상이 셋 이상이면 대표 둘 + ‘등’(인제군 ‘자연취락지구 및 관광지 등’)
         else r.cat = nm.join(" 및 ");
+      });
+      rows.forEach(function (r) {      // ‘주거밀집지역 및 자연취락지구로부터 500미터 … (10호 미만인 경우 100미터)’ 는 주택 기준이기도 하다(강진군)
+        if (!r.def && r.cat === "자연취락지구" && /주거\s*밀집\s*지역\s*(?:및|,|과|와)\s*자연\s*취락/.test(r.text || "") && /\(\s*\d+\s*호\s*미만/.test(r.text || "")) { r.cat = "주택 및 자연취락지구"; r.ci = 0; }
       });
       var excs = [], exIx = {};      // 예외 조항은 항목마다 붙이지 않고 맨 아래에 한 번씩만 모아 보여 준다. 어느 기준의 예외인지 앞에 밝힌다
       rows.forEach(function (r) {
@@ -1109,7 +1130,7 @@
     }
     function renderSolar(box, d) {
       box.textContent = "";
-      var head = el("div", "st", "☀ 태양광 설치기준"); head.appendChild(el("small", "", "거리·경사 기준 자동 정리 · 전체 원문은 아래 버튼 · 요약규칙 12/22-f"));
+      var head = el("div", "st", "☀ 태양광 설치기준"); head.appendChild(el("small", "", "거리·경사 기준 자동 정리 · 전체 원문은 아래 버튼 · 요약규칙 12/22-g"));
       box.appendChild(head);
       var law = d.law || [], byl = (d.byl || []).filter(function (b) { return b.groups && b.groups.length; });
       if (!law.length && !byl.length) {
