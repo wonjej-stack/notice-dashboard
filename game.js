@@ -54,10 +54,15 @@
     '.nm a.smp{color:#fff;text-decoration:none}' +
     '.sc-say{white-space:normal!important;width:max-content;max-width:230px;line-height:1.4}.sc-dog.jump svg{transform:rotate(-20deg);transform-origin:40% 70%}.gm-stat{flex-wrap:wrap;border-radius:14px!important;max-width:100%}.gm-en{width:54px;height:6px;border-radius:9px;background:rgba(255,255,255,.3);overflow:hidden;display:inline-block}.gm-en b{display:block;height:100%;background:#7fe0a0}' +
     '.sc{height:390px}' +
-    '.nm{display:none;background:#141d40;color:#fff;padding:5px max(32px,calc((100% - 1376px)/2)) 7px;gap:6px 14px;flex-wrap:wrap;align-items:center;border-top:1px solid rgba(255,255,255,.12)}.nm select{font:inherit;font-size:12px;border:0;border-radius:7px;padding:3px 6px}.nm i{display:inline-flex;font-style:normal}.nm .now{display:flex;align-items:center;gap:3px}.nm .now b{font-size:18px}.nm small{font-size:10px;color:#8f9cc4}.nm a{color:#8f9cc4}' +
-    '.nm .hrs,.nm .days{display:flex;border-left:1px solid rgba(255,255,255,.18);padding-left:10px}.nm .hr,.nm .day{text-align:center;line-height:1.35}.nm .hr{width:40px}.nm .day{width:62px}.nm .hr span,.nm .day span{display:block;font-size:10px;color:#9fabd2}.nm .hr b,.nm .day b{display:flex;justify-content:center;align-items:center;gap:2px;font-size:12px;font-weight:700;white-space:nowrap}.nm .met{opacity:.6}.nm .src{margin-left:auto;text-align:right;line-height:1.5}.nm .src a{display:block}' +
-    'body.plain .sc,body.plain .sc-smp,body.plain .pup-wrap,body.plain .gm-toast{display:none!important}body.plain .nm{display:flex}' +
-    '@media(max-width:700px){.sc{height:450px}.gm-stat{font-size:11px}.nm{padding:6px 12px 8px;gap:6px 10px}.nm .hrs,.nm .days{width:100%;border-left:0;padding-left:0}.nm .hrs{overflow-x:auto;scrollbar-width:none}.nm .hr{flex:0 0 40px}.nm .day{flex:1;width:auto}.nm .day b{font-size:11px}.nm .day i svg{width:13px;height:13px}.nm .day span{white-space:nowrap}.nm .src{margin-left:auto}.nm .src a{display:inline;margin-left:6px}}';
+    '.nm{display:none;position:relative;grid-template-columns:auto minmax(0,10fr) minmax(348px,6.6fr);align-items:center;column-gap:20px;background:#141d40;color:#fff;padding:10px max(32px,calc((100% - 1376px)/2)) 20px;border-top:1px solid rgba(255,255,255,.1)}' +
+    '.nm .now{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:92px}.nm select{field-sizing:content;font:inherit;font-size:12px;color:#c5cdea;background:transparent;border:0;padding:0;margin-left:-3px;cursor:pointer}.nm option{color:#141d40;background:#fff}.nm i{display:flex;font-style:normal}.nm .cur{display:flex;align-items:center;gap:6px;white-space:nowrap}.nm .cur b{font-size:26px;line-height:1.1;letter-spacing:-.02em}.nm .cur span{font-size:12px;color:#c5cdea}.nm .cur i svg{width:28px;height:28px}' +
+    '.nm .hrs,.nm .days{display:grid;grid-auto-flow:column;border-left:1px solid rgba(255,255,255,.14);padding-left:12px;min-width:0}.nm .hrs{grid-auto-columns:minmax(30px,1fr);overflow-x:auto;scrollbar-width:none}.nm .days{grid-auto-columns:minmax(0,1fr)}.nm .c{display:flex;flex-direction:column;align-items:center;gap:3px;line-height:1.2}.nm .c span{font-size:11px;color:#9da8d0;white-space:nowrap}.nm .c b{font-size:13px;font-weight:700;white-space:nowrap}.nm .c em{font-style:normal;font-weight:500;color:#8c98c4;margin-left:4px}' +
+    '.nm .src{position:absolute;right:max(32px,calc((100% - 1376px)/2));bottom:4px;font-size:10px;color:#6f7aa8}.nm .src a{color:inherit;text-decoration:none}.nm .src a:hover{text-decoration:underline}' +
+    '@media(min-width:901px) and (max-width:1150px){header{column-gap:12px}header h1{font-size:21px}.mkt a{padding-left:14px}.mkt b{font-size:17px}}' +
+    '@media(max-width:900px){header .mkt{order:2}header .gm-mode{margin-left:auto}}' +
+    '@media(min-width:701px) and (max-width:860px){.nm{grid-template-columns:auto minmax(0,10fr) minmax(210px,6fr);column-gap:12px}.nm .hrs,.nm .days{padding-left:8px}.nm .c b{font-size:12px}.nm .days .c em{display:block;margin:0;text-align:center}}' +
+    'body.plain .sc,body.plain .sc-smp,body.plain .pup-wrap,body.plain .gm-toast{display:none!important}body.plain .nm{display:grid}' +
+    '@media(max-width:700px){.sc{height:450px}.gm-stat{font-size:11px}.nm{grid-template-columns:minmax(0,1fr);padding:8px 12px 22px;row-gap:10px}.nm .now{flex-direction:row;align-items:center;justify-content:space-between}.nm .hrs,.nm .days{border-left:0;padding-left:0}.nm .hrs{grid-auto-columns:40px}.nm .days{border-top:1px solid rgba(255,255,255,.14);padding-top:8px}.nm .c b{font-size:12px}.nm .c em{margin-left:2px}.nm .src{right:12px}}';
   document.head.appendChild(st);
 
   /* ---- Fun / Normal ---- */
@@ -67,42 +72,51 @@
   function setMode(m) { document.body.classList.toggle("plain", m === "normal"); bFun.setAttribute("aria-pressed", m !== "normal"); bNm.setAttribute("aria-pressed", m === "normal"); store("ui-mode", m); drawPlain(); if (m !== "normal") { A.resize(); if (built) build(); } }
   bFun.onclick = function () { setMode("fun"); }; bNm.onclick = function () { setMode("normal"); };
   var nmSel = A.sel.cloneNode(true); nmSel.onchange = function () { A.sel.value = nmSel.value; A.sel.onchange(); drawPlain(); };
+  var nmNow = el("div", "now"); nmNow.appendChild(nmSel);
   addEventListener("scene-wx", function () { drawPlain(); });
-  function icon(k, night) {                  // 작은 날씨 그림
-    var cloud = function (dy, f) { return '<path d="M6 ' + (15 + dy) + 'a3.5 3.5 0 0 1 .4-7 4.6 4.6 0 0 1 8.8 1A3 3 0 0 1 15 ' + (15 + dy) + 'z" fill="' + f + '"/>'; };
-    var sun = function (x, y, r) { return night ? '<path d="M' + (x + r * .4) + ' ' + (y - r) + 'a' + r + ' ' + r + ' 0 1 0 ' + r * .6 + ' ' + r * 1.5 + 'a' + r * .8 + ' ' + r * .8 + ' 0 0 1 -' + r * .6 + ' -' + r * 1.5 + 'z" fill="#f3e9b5"/>' : '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="#ffc83d"/>'; };
-    var drop = '<path d="M7 16l-1 3M11 16l-1 3M15 16l-1 3" stroke="#7fc4ff" stroke-width="1.6" stroke-linecap="round"/>';
-    var flake = '<g fill="#fff"><circle cx="6.5" cy="17.5" r="1.3"/><circle cx="11" cy="18.5" r="1.3"/><circle cx="15" cy="17.5" r="1.3"/></g>';
-    var body = k === "clear" ? sun(10, 10, 5) : k === "partly" || k === "mostly" ? sun(13, 7, 3.8) + cloud(1, "#dfe5f5")
-      : k === "rain" ? cloud(-1, "#aeb8d6") + drop : k === "snow" ? cloud(-1, "#cfd7ee") + flake : k === "sleet" ? cloud(-1, "#bcc5e0") + '<path d="M7 16l-1 3M15 16l-1 3" stroke="#7fc4ff" stroke-width="1.6"/><circle cx="11" cy="18" r="1.3" fill="#fff"/>'
-      : k === "thunder" ? cloud(-1, "#98a2c4") + '<path d="M11 13l-3 5h3l-1 3 4-5h-3l1-3z" fill="#ffc83d"/>' : cloud(0, "#b9c4e4");
-    var i = el("i"); i.innerHTML = '<svg viewBox="0 0 21 21" width="16" height="16" aria-hidden="true">' + body + '</svg>'; return i;
+  function icon(k, night) {                  // 날씨 그림 (한 가지 모양새로: 구름은 바탕색 테두리로 분리)
+    var BG = "#141d40", CL = "M7 19a4 4 0 0 1-.3-8 5.5 5.5 0 0 1 10.6 1.2A3.4 3.4 0 0 1 17 19z";
+    var sun = '<circle cx="12" cy="12" r="5" fill="#ffc94d"/>', moon = '<path d="M14.5 6.5a6 6 0 1 0 4 9.5 5 5 0 0 1-4-9.5z" fill="#f1e6b0"/>';
+    var cloud = function (dy, f) { return '<path d="' + CL + '" transform="translate(0 ' + dy + ')" fill="' + f + '" stroke="' + BG + '" stroke-width="1.6"/>'; };
+    var peek = night ? '<g transform="translate(9.5 -3.2) scale(.66)">' + moon + '</g>' : '<g transform="translate(6.5 -1.5) scale(.72)">' + sun + '</g>';
+    var line = function (d, c) { return '<path d="' + d + '" stroke="' + c + '" stroke-width="1.8" stroke-linecap="round" fill="none"/>'; };
+    var body = k === "clear" ? (night ? moon : sun)
+      : k === "partly" || k === "mostly" ? peek + cloud(0, "#e3e8f6")
+      : k === "rain" ? cloud(-3, "#b4bdd9") + line("M9 18.5l-1 3M13 18.5l-1 3M17 18.5l-1 3", "#83c5ff")
+      : k === "snow" ? cloud(-3, "#d5dbee") + line("M8.5 19.5h.01M12.5 21h.01M16.5 19.5h.01", "#fff")
+      : k === "sleet" ? cloud(-3, "#c2c9e0") + line("M9 18.5l-1 3M17 18.5l-1 3", "#83c5ff") + line("M13 20.5h.01", "#fff")
+      : k === "thunder" ? cloud(-3, "#9aa3c6") + '<path d="M13 14l-3.5 5H12l-1 4 4.5-6H13z" fill="#ffc94d"/>'
+      : k === "fog" ? line("M5 9h14M4 13h16M6 17h12", "#c3cbe4") : cloud(0, "#aab4d4");
+    var i = el("i"); i.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">' + body + '</svg>'; return i;
   }
-  function cell(cls, label, k, value, night) {
-    var d = el("div", cls); d.title = label + " " + (A.label[k] || ""); d.appendChild(el("span", "", label));
-    var line = el("b"); line.appendChild(icon(k, night)); line.appendChild(document.createTextNode(value)); d.appendChild(line); return d;
+  function cell(label, k, night, tip) {
+    var d = el("div", "c"); d.title = tip + " " + (A.label[k] || ""); d.appendChild(el("span", "", label)); d.appendChild(icon(k, night)); return d;
   }
-  function drawPlain() {                     // Normal: 한 줄 — 지금 · 10시간 · 주간
+  function drawPlain() {                     // Normal: 지금 · 10시간 · 주간
     if (!plain()) return;
     var w = A.wx(), sun = A.sun();
-    if (nmSel.parentNode !== nm) nm.appendChild(nmSel); while (nm.lastChild !== nmSel) nm.removeChild(nm.lastChild); if (document.activeElement !== nmSel) nmSel.value = A.sel.value;
-    if (!w.ok) { nm.appendChild(el("span", "", w.err ? "날씨를 불러오지 못했어요" : "날씨를 불러오는 중…")); return; }
+    if (nmNow.parentNode !== nm) { nm.textContent = ""; nm.appendChild(nmNow); }
+    while (nm.lastChild !== nmNow) nm.removeChild(nm.lastChild);
+    while (nmNow.lastChild !== nmSel) nmNow.removeChild(nmNow.lastChild);
+    if (document.activeElement !== nmSel) nmSel.value = A.sel.value;
+    if (!w.ok) { nmNow.appendChild(el("span", "", w.err ? "날씨를 불러오지 못했어요" : "날씨를 불러오는 중…")); return; }
     var night = function (h) { return h < sun.r || h > sun.s; };
-    var cur = el("div", "now"); cur.title = "지금 " + A.label[w.type]; cur.appendChild(icon(w.type, night(sun.h))); cur.appendChild(el("b", "", w.temp == null ? A.label[w.type] : Math.round(w.temp) + "°")); if (window.SCENE_DEMO) cur.appendChild(el("small", "", "예시")); nm.appendChild(cur);
+    var cur = el("div", "cur"); cur.appendChild(icon(w.type, night(sun.h))); if (w.temp != null) cur.appendChild(el("b", "", Math.round(w.temp) + "°")); cur.appendChild(el("span", "", A.label[w.type] + (window.SCENE_DEMO ? " (예시)" : ""))); nmNow.appendChild(cur);
     var hrs = el("div", "hrs");
-    (w.hours || []).slice(0, 10).forEach(function (x) { hrs.appendChild(cell("hr", x.h + "시", x.k, Math.round(x.t) + "°", night(x.h))); });
+    (w.hours || []).slice(0, 10).forEach(function (x) { var c = cell(x.h + "시", x.k, night(x.h), x.h + "시"); c.appendChild(el("b", "", Math.round(x.t) + "°")); hrs.appendChild(c); });
     nm.appendChild(hrs);
-    var days = el("div", "days"), t0 = Date.now() + 9 * 36e5, met = false;
-    var tomorrow = new Date(t0 + 864e5).toISOString().slice(0, 10).replace(/-/g, "");
+    var days = el("div", "days"), met = [];
+    var tomorrow = new Date(Date.now() + 9 * 36e5 + 864e5).toISOString().slice(0, 10).replace(/-/g, "");
     (w.days || []).forEach(function (x) {
-      var dt = new Date(Date.UTC(+x.d.slice(0, 4), +x.d.slice(4, 6) - 1, +x.d.slice(6)));
-      var c = cell("day", x.d === tomorrow ? "내일" : "일월화수목금토"[dt.getUTCDay()] + " " + dt.getUTCDate(), x.k, Math.round(x.lo) + "/" + Math.round(x.hi) + "°", false);
-      if (x.met && w.kma) { c.className += " met"; c.title += " (MET Norway)"; met = true; }
+      var dt = new Date(Date.UTC(+x.d.slice(0, 4), +x.d.slice(4, 6) - 1, +x.d.slice(6))), wd = "일월화수목금토"[dt.getUTCDay()];
+      var c = cell(x.d === tomorrow ? "내일" : wd, x.k, false, (dt.getUTCMonth() + 1) + "월 " + dt.getUTCDate() + "일");
+      var t = el("b", "", Math.round(x.hi) + "°"); t.appendChild(el("em", "", Math.round(x.lo) + "°")); c.appendChild(t);
+      if (x.met && w.kma) { met.push(wd); c.title += " (MET Norway)"; }
       days.appendChild(c);
     });
     nm.appendChild(days);
-    var src = el("small", "src"), a = el("a", "wx-src"); A.setSrc(a); a.target = "_blank"; a.rel = "noopener"; src.appendChild(a);
-    if (met) { var m = el("a", "", "흐린 날짜: MET Norway (CC BY 4.0)"); m.href = "https://api.met.no/"; m.target = "_blank"; m.rel = "noopener"; src.appendChild(m); }
+    var src = el("small", "src", "날씨 "), a = el("a", "wx-src"); A.setSrc(a); a.target = "_blank"; a.rel = "noopener"; src.appendChild(a);
+    if (met.length) { src.appendChild(document.createTextNode(" · " + met.join("·") + "요일 ")); var m = el("a", "", "MET Norway (CC BY 4.0)"); m.href = "https://api.met.no/"; m.target = "_blank"; m.rel = "noopener"; src.appendChild(m); }
     nm.appendChild(src);
   }
 
