@@ -24,8 +24,8 @@
   var PLAY = {
     hurdle: { n: "허들", price: 200, w: 70, h: 56, at: [.20, .07], up: 66, z: 3, art: '<path d="M10 56V10M60 56V10" stroke="#e9e4da" stroke-width="7" stroke-linecap="round"/><path d="M10 22H60" stroke="#e0533d" stroke-width="7"/><path d="M10 36H60" stroke="#f3c23c" stroke-width="5"/>' },
     tunnel: { n: "놀이 터널", price: 300, w: 130, h: 74, at: [.33, .11], z: 5, art: '<path d="M16 74 V42 C16 2 114 2 114 42 V74Z" fill="#3f8fd6"/><path d="M38 74V15M65 74V10M92 74V15" stroke="#f3c23c" stroke-width="9"/><ellipse cx="16" cy="50" rx="11" ry="24" fill="#1d3557"/><ellipse cx="114" cy="50" rx="11" ry="24" fill="#1d3557"/>' },
-    slide: { n: "미끄럼틀", price: 450, w: 160, h: 112, at: [.49, .39], up: 66, z: 3, art: '<path d="M22 112 L40 30 M46 112 L62 30" stroke="#8a5a34" stroke-width="6"/><path d="M28 92H49M32 74H53M36 56H56M38 42H59" stroke="#8a5a34" stroke-width="4"/><path d="M40 30 H70" stroke="#e0533d" stroke-width="10"/><path d="M68 30 C96 40 108 96 154 106" stroke="#f3c23c" stroke-width="13" fill="none" stroke-linecap="round"/><path d="M82 112 L78 44" stroke="#8a5a34" stroke-width="5"/>' },
-    pool: { n: "강아지 풀장", price: 600, w: 130, h: 46, at: [.63, .40], z: 5, art: '<path d="M6 16 H124 L114 46 H16Z" fill="#ec6a8c"/><path d="M10 28H120" stroke="#fff" stroke-width="3" opacity=".6"/><ellipse cx="65" cy="16" rx="60" ry="10" fill="#8fd3f4" stroke="#fff" stroke-width="4"/>' }
+    slide: { n: "미끄럼틀", price: 450, w: 160, h: 112, at: [.47, .39], up: 66, z: 3, art: '<path d="M22 112 L40 30 M46 112 L62 30" stroke="#8a5a34" stroke-width="6"/><path d="M28 92H49M32 74H53M36 56H56M38 42H59" stroke="#8a5a34" stroke-width="4"/><path d="M40 30 H70" stroke="#e0533d" stroke-width="10"/><path d="M68 30 C96 40 108 96 154 106" stroke="#f3c23c" stroke-width="13" fill="none" stroke-linecap="round"/><path d="M82 112 L78 44" stroke="#8a5a34" stroke-width="5"/>' },
+    pool: { n: "강아지 풀장", price: 600, w: 130, h: 46, at: [.585, .40], z: 5, art: '<path d="M6 16 H124 L114 46 H16Z" fill="#ec6a8c"/><path d="M10 28H120" stroke="#fff" stroke-width="3" opacity=".6"/><ellipse cx="65" cy="16" rx="60" ry="10" fill="#8fd3f4" stroke="#fff" stroke-width="4"/>' }
   };
   var TOY = {
     bone: { n: "뼈다귀", price: 60, w: 34, h: 18, at: [.12, .01], art: '<g fill="#f6efdc" stroke="#b9a98a" stroke-width="1"><circle cx="6" cy="6" r="5"/><circle cx="6" cy="13" r="5"/><circle cx="28" cy="6" r="5"/><circle cx="28" cy="13" r="5"/></g><rect x="6" y="6" width="22" height="7" fill="#f6efdc"/>' },
@@ -33,6 +33,12 @@
     disc: { n: "원반", price: 150, w: 40, h: 16, at: [.44, .62], art: '<ellipse cx="20" cy="9" rx="19" ry="6.5" fill="#f3c23c" stroke="#c99a1c" stroke-width="1.5"/><ellipse cx="20" cy="7" rx="9" ry="2.8" fill="#ffe08a"/>' }
   };
   var BOWL = { n: "밥그릇 (누르면 밥 주기)", w: 58, h: 32, art: '<g class="food" style="transform-origin:29px 15px"><g fill="#a86b32" stroke="#6f431c" stroke-width="1"><circle cx="17" cy="13" r="4.5"/><circle cx="25" cy="10" r="5"/><circle cx="34" cy="10" r="5"/><circle cx="42" cy="13" r="4.5"/><circle cx="30" cy="5" r="4.5"/><circle cx="22" cy="15" r="4.5"/><circle cx="31" cy="15" r="4.5"/><circle cx="38" cy="15" r="4"/></g></g><path d="M6 15 H52 L58 32 H0Z" fill="#e0533d"/><path d="M6 15 H52" stroke="#b83c29" stroke-width="3"/><text x="29" y="28" text-anchor="middle" font-size="10" font-weight="700" fill="#fff"></text>' };
+
+  var PUDDLE = { n: "물웅덩이 (누르면 물 마시기)", w: 110, h: 26, art: '<ellipse cx="55" cy="15" rx="53" ry="10.5" fill="#6b5a45" opacity=".55"/><ellipse cx="55" cy="14" rx="47" ry="8.5" fill="#6fb7e3"/><ellipse cx="55" cy="15" rx="36" ry="5.5" fill="#8fd0f2"/><path d="M24 12q9-3 18-2M66 19q8 1 15-2" stroke="#e8f8ff" stroke-width="1.6" fill="none" stroke-linecap="round"/><g fill="none" stroke="#e8f8ff" stroke-width="1.4"><ellipse class="rip" cx="55" cy="14" rx="12" ry="3"/><ellipse class="rip r2" cx="55" cy="14" rx="12" ry="3"/></g><path d="M6 15q-1-8-5-11M8 14q1-9 4-12M103 16q0-9 4-12M105 17q3-6 5-8" stroke="#6f9a55" stroke-width="2" fill="none" stroke-linecap="round"/>' };
+  var CARE = {
+    feeder: { n: "자동 급식기", price: 500, w: 52, h: 80, art: '<path d="M10 8H42L40 50H12Z" fill="#cfe6f2" stroke="#8fa4b5" stroke-width="2"/><path d="M13 24H39L38 49H14Z" fill="#a86b32"/><g fill="#8a5423"><circle cx="19" cy="30" r="3"/><circle cx="31" cy="34" r="3"/><circle cx="24" cy="41" r="3"/></g><rect x="7" y="2" width="38" height="8" rx="3" fill="#e0533d"/><path d="M8 50H44L48 80H4Z" fill="#4a5578"/><circle cx="26" cy="60" r="3.5" fill="#7fe0a0"/>' },
+    fountain: { n: "자동 급수기", price: 350, w: 46, h: 62, art: '<path d="M12 14q0-9 11-9t11 9v26q0 6-6 6H18q-6 0-6-6Z" fill="#d8eefb" stroke="#7fa9c4" stroke-width="2"/><path d="M14 22H32V40q0 4-4 4H18q-4 0-4-4Z" fill="#6fb7e3"/><rect x="17" y="1" width="12" height="6" rx="2" fill="#3f8fd6"/><path d="M18 46H28V54H18Z" fill="#7fa9c4"/><path d="M2 52H44L40 62H6Z" fill="#3f8fd6"/><ellipse cx="23" cy="53" rx="19" ry="3.2" fill="#8fd3f4"/>' }
+  };
 
   /* ---- 스타일 ---- */
   var st = el("style"); st.textContent =
@@ -57,6 +63,7 @@
     '.nm a.smp{color:#fff;text-decoration:none}' +
     '.sc-say{white-space:normal!important;width:max-content;max-width:230px;line-height:1.4}.sc-dog.jump svg{transform:rotate(-20deg);transform-origin:40% 70%}.gm-stat{flex-wrap:wrap;border-radius:14px!important;max-width:100%}.gm-en{width:54px;height:6px;border-radius:9px;background:rgba(255,255,255,.3);overflow:hidden;display:inline-block}.gm-en b{display:block;height:100%;background:#7fe0a0}' +
     '.sc{height:390px}' +
+    '.gm-obj .rip{opacity:0;transform-box:fill-box;transform-origin:center}.gm-obj.ripple .rip{animation:gmrip 1s ease-out infinite}.gm-obj.ripple .rip.r2{animation-delay:.5s}@keyframes gmrip{0%{opacity:.9;transform:scale(.4)}100%{opacity:0;transform:scale(2.6)}}' +
     '.nm{display:none;position:relative;grid-template-columns:auto minmax(0,10fr) minmax(232px,4.4fr);align-items:center;column-gap:20px;background:#141d40;color:#fff;padding:10px max(32px,calc((100% - 1376px)/2)) 20px;border-top:1px solid rgba(255,255,255,.1)}' +
     '.nm .now{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:92px}.nm select{field-sizing:content;font:inherit;font-size:12px;color:#c5cdea;background:transparent;border:0;padding:0;margin-left:-3px;cursor:pointer}.nm option{color:#141d40;background:#fff}.nm i{display:flex;font-style:normal}.nm .cur{display:flex;align-items:center;gap:6px;white-space:nowrap}.nm .cur b{font-size:26px;line-height:1.1;letter-spacing:-.02em}.nm .cur span{font-size:12px;color:#c5cdea}.nm .cur i svg{width:28px;height:28px}' +
     '.nm .hrs,.nm .days{display:grid;grid-auto-flow:column;border-left:1px solid rgba(255,255,255,.14);padding-left:12px;min-width:0}.nm .hrs{grid-auto-columns:minmax(30px,1fr);overflow-x:auto;scrollbar-width:none}.nm .days{grid-auto-columns:minmax(0,1fr)}.nm .c{display:flex;flex-direction:column;align-items:center;gap:3px;line-height:1.2}.nm .c span{font-size:11px;color:#9da8d0;white-space:nowrap}.nm .c b{font-size:13px;font-weight:700;white-space:nowrap}.nm .c em{font-style:normal;font-weight:500;color:#8c98c4;margin-left:4px}' +
@@ -149,12 +156,12 @@
     shade.textContent = ""; var p = el("div", "gm-shop"); p.setAttribute("role", "dialog"); p.setAttribute("aria-label", "상점"); shade.appendChild(p);
     var top = el("div", "gm-top"), close = el("button", "", "닫기"); close.type = "button"; close.onclick = function () { shade.hidden = true; };
     top.appendChild(el("h2", "", "상점 · 가진 코인 " + S.coins)); top.appendChild(close); p.appendChild(top);
-    [["집", HOUSE], ["놀이터", PLAY], ["장난감", TOY]].forEach(function (g) {
+    [["집", HOUSE], ["놀이터", PLAY], ["장난감", TOY], ["급식·급수", CARE]].forEach(function (g) {
       p.appendChild(el("h3", "", g[0])); var grid = el("div", "gm-grid"); p.appendChild(grid);
       Object.keys(g[1]).forEach(function (id) {
         var it = g[1][id], c = el("div", "gm-card"), pic = el("div", "pic"), b = el("button");
         pic.innerHTML = svg(it.w, it.h, it.art, it.night).replace('width="100%" height="100%"', 'width="' + Math.min(110, it.w) + '"');
-        c.appendChild(pic); c.appendChild(el("b", "", it.n)); b.type = "button";
+        c.appendChild(pic); c.appendChild(el("b", "", it.n)); if (g[1] === CARE) { var dc = el("div", "gm-rule", id === "feeder" ? "배고프면 밥을 줘요" : "목마르면 마셔요"); dc.style.margin = "0 0 6px"; c.appendChild(dc); } b.type = "button";
         if (!S.own[id]) { b.textContent = it.price + " 코인으로 사기"; b.className = "buy"; b.disabled = S.coins < it.price; b.onclick = function () { if (S.coins < it.price) return; S.coins -= it.price; S.own[id] = 1; if (g[1] === HOUSE) S.house = id; save(); paint(); build(); shop(); }; }
         else if (g[1] === HOUSE) { b.textContent = S.house === id ? "사는 중" : "이 집으로"; b.disabled = S.house === id; b.onclick = function () { S.house = id; save(); build(); shop(); }; }
         else { b.textContent = "가지고 있음"; b.disabled = true; }
@@ -168,12 +175,14 @@
   var bar = el("div", "gm-bar"), open = el("button"); open.type = "button"; open.appendChild(el("i", "gm-coin")); open.appendChild(coinText); open.onclick = shop; bar.appendChild(open); A.left.appendChild(bar);
 
   var stat = el("div", "gm-stat"), statText = el("span"), statBtn = el("button", "", "밥 주기"); statBtn.type = "button"; statBtn.onclick = function () { feed(); }; stat.hidden = true; var en = el("span", "gm-en"), enB = el("b"); en.appendChild(enB); var enT = el("span"); var hu = el("span", "gm-en"), huB = el("b"); hu.appendChild(huB); var huT = el("span", "", "배부름"); stat.appendChild(statText); stat.appendChild(huT); stat.appendChild(hu); stat.appendChild(enT); stat.appendChild(en); stat.appendChild(statBtn);
+  var wa = el("span", "gm-en"), waB = el("b"); wa.appendChild(waB); var waT = el("span", "", "수분"); stat.insertBefore(waT, enT); stat.insertBefore(wa, enT);
   var statWrap = el("div"); statWrap.appendChild(stat); A.left.appendChild(statWrap);
   var statAt = 0;
   function paintStat() {
     var api = window.pupApi; if (!api || !api.name()) { stat.hidden = true; return; }
     var b = api.body(); stat.hidden = false; statText.textContent = api.name() + " · " + b.stage + " · " + b.kg + "kg · 키 " + b.cm + "cm";
     var v = BR.energy(), pc = Math.round(v.e / v.max * 100); var full = api.full(), hungry = full < .3; huB.style.width = Math.round(full * 100) + "%"; huB.style.background = full < .25 ? "#ffc83d" : "#f2a65a"; huT.textContent = hungry ? "배고픔" : "배부름"; statBtn.classList.toggle("want", hungry); if (objs.bowl) objs.bowl.e.classList.toggle("want", hungry);
+    var wv = api.water(); waB.style.width = Math.round(wv * 100) + "%"; waB.style.background = wv < .3 ? "#ffc83d" : "#6fc3f2"; waT.textContent = wv < .3 ? "목마름" : "수분";
     enT.textContent = v.resting ? "쉬는 중" : "체력"; enB.style.width = pc + "%"; enB.style.background = v.resting || pc < 30 ? "#ffc83d" : "#7fe0a0"; en.title = "체력 " + pc + "%";
     var t = objs.bowl && objs.bowl.e.querySelector("text"); if (t) t.textContent = api.name();
   }
@@ -199,6 +208,9 @@
     var bs = window.pupApi && window.pupApi.grow ? .6 + .4 * window.pupApi.grow() : 1;      // 아기 때는 밥그릇도 작게
     var bw = place("bowl", Object.assign({ s: bs }, BOWL), houseX - h.w * k / 2 - 14 * k, 8); bw.style.bottom = "8px"; bw.style.cursor = "pointer"; bw.onclick = feed; setFood(food);
     var t = bw.querySelector("text"); if (window.pupApi) t.textContent = window.pupApi.name() || "";
+    var pd = place("puddle", PUDDLE, W * (narrow ? .22 : .07), 2); pd.style.bottom = "2px"; pd.style.cursor = "pointer"; pd.onclick = function () { drink("puddle", true); };
+    if (S.own.feeder) { var fd = place("feeder", CARE.feeder, objs.bowl.x, 3); fd.style.bottom = "12px"; fd.style.cursor = "pointer"; fd.onclick = feed; }
+    if (S.own.fountain) { var ft = place("fountain", CARE.fountain, objs.bowl.x - 60 * k, 3); ft.style.bottom = "8px"; ft.style.cursor = "pointer"; ft.onclick = function () { drink("fountain", true); }; }
     q = []; built = true;
   }
 
@@ -210,7 +222,7 @@
   dogBtn.onclick = function () { var w = window.pupApi && window.pupApi.pet(); if (w) speak(BR.line("pet"), x); };
   function go(to, o) { o = o || {}; if (o.y == null) o.y = 0; o.to = Math.max(60, Math.min(A.width() - 60, to)); q.push(o); }
   function plan(what) {
-    var W = A.width(), k = K(), o = objs[what], names = Object.keys(objs).filter(function (i) { return i !== "house" && i !== "bowl"; });
+    var W = A.width(), k = K(), o = objs[what], names = Object.keys(objs).filter(function (i) { return PLAY[i] || TOY[i]; });
     var up;
     if (!what) {
       var ready = names.filter(function (i) { return i !== lastAct && now - (usedAt[i] || 0) > 35000; });
@@ -235,7 +247,19 @@
   }
   var lastAct = "", usedAt = {}, food = 0, byUser = false;
   function setFood(v) { food = v; var f = objs.bowl && objs.bowl.e.querySelector(".food"); if (f) { f.style.transform = "scale(" + (.3 + .7 * v) + "," + v + ")"; f.style.display = v > .02 ? "" : "none"; } }
-  function eating() { return q.some(function (m) { return m.eat != null; }); }
+  function eating() { return q.some(function (m) { return m.eat != null && !m.drink; }); }
+  function drinking() { return q.some(function (m) { return m.drink; }); }
+  function drink(id, byClick) {              // 웅덩이(왼쪽을 보고)나 급수기(오른쪽을 보고)로 가서 마신다
+    var o = objs[id]; if (plain() || !o || !window.pupApi) return;
+    if (byClick) {
+      if (inside) { speak(wet ? "그치면 나갈래요" : BR.line("sleep"), houseX); return; }
+      if (drinking()) return;
+      if (window.pupApi.water() > .9) { speak("지금은 목 안 말라요", x); return; }
+    }
+    release(); q = [];
+    var face = id === "puddle" ? -1 : 1, at = o.x - face * (window.pupApi.mouth() * 1.225 - 6) * dk();
+    go(at - face * 30); go(at, { slow: .5 }); q.push({ eat: 3, left: 3, drink: true, face: face }); q.push({ wait: .8, say: BR.line("drank") });
+  }
   function serve() {                         // 밥을 담으면 밥그릇으로 가서 먹는다
     if (plain() || !objs.bowl || !window.pupApi) return;
     setFood(1); release(); q = [];
@@ -335,9 +359,9 @@
       q.shift(); q.unshift(m.chase === "bone" ? { eat: 2.4, left: 2.4, chew: true } : { wait: 1.4, say: BR.line(m.missed ? "miss" : "catch") }); return false;
     }
     if (m.eat != null) {
-      if (!m.chew) { dir = 1; setFood(Math.max(0, m.left / m.eat)); }
-      if (!m.said) { speak(BR.line("eat"), x); m.said = 1; }
-      m.left -= dt; if (m.left <= 0) { if (!m.chew) setFood(0); q.shift(); } return false;
+      if (m.drink) dir = m.face; else if (!m.chew) { dir = 1; setFood(Math.max(0, m.left / m.eat)); }
+      if (!m.said) { speak(BR.line(m.drink ? "drink" : "eat"), x); m.said = 1; }
+      m.left -= dt; if (m.left <= 0) { if (m.drink) window.pupApi.drink(); else if (!m.chew) setFood(0); q.shift(); } return false;
     }
     if (m.wait != null) { if (!m.said && m.say) { speak(m.say, x); m.said = 1; } m.wait -= dt; if (m.wait <= 0) { q.shift(); if (m.drop) release(); } return false; }
     if (!m.from) { m.from = { x: x, y: y }; m.len = m.dur || Math.max(.25, Math.abs(m.to - x) / (speed * (m.slow || 1))); m.t = 0; if (Math.abs(m.to - x) > 2) dir = m.to > x ? 1 : -1; }
@@ -346,7 +370,7 @@
     if (p >= 1) { y = ty; q.shift(); }
     return true;
   }
-  var lastPlain = 0, begAt = 0, shelter = false, greeted = false, snoreAt = 0, chatAt = 0;
+  var lastPlain = 0, begAt = 0, drinkAt = 0, autoAt = 0, shelter = false, greeted = false, snoreAt = 0, chatAt = 0;
   window.sceneHook = function (ms, dt, type, tw) {
     now = ms; var api = window.pupApi;
     if (ms - statAt > 1000) { statAt = ms; paintStat(); }
@@ -369,15 +393,21 @@
     var moving = false, day = tw > .5;
     if (shelter) { if (!inside) { if (q.length) moving = step(dt, wet ? 300 : 210); else if (Math.abs(x - Math.min(houseX, A.width() - 60)) < 5 || !dt) inside = true; else go(houseX); } }
     else {
+      if (dt && S.own.feeder && !plain() && ms > 2500 && ms > autoAt && api.full() < .3 && !eating() && !drinking()) { autoAt = ms + 60000; api.autoFeed(); }
       if (!q.length) {
-        if (dt && objs.bowl && api.full() < .25 && ms > begAt) { begAt = ms + 30000; go(objs.bowl.x - 40); q.push({ wait: 5, say: BR.line("hungry") }); }
+        var spot = S.own.fountain ? "fountain" : "puddle";
+        if (dt && !plain() && ms > 2500 && ms > drinkAt && api.water() < (S.own.fountain ? .6 : .3)) { drinkAt = ms + 45000; drink(spot); }
+        else if (dt && objs.bowl && api.full() < .25 && ms > begAt) { begAt = ms + 30000; go(objs.bowl.x - 40); q.push({ wait: 5, say: BR.line("hungry") }); }
         else plan();
       }
       moving = step(dt, day ? 170 : 100);
     }
+    if (!dt && drinking()) { q = []; api.drink(); }
     if (!dt && eating()) { q = []; setFood(0); }
     dogBtn.classList.toggle("eat", !!(q[0] && q[0].eat != null));
     if (carry) { carry.x = x + dir * mouthDx(); carry.h = Math.max(0, mouthH() - y - 8 - carry.it.h * K() / 2); carry.r = 0; place2(carry); }
+    if (objs.puddle) objs.puddle.e.classList.toggle("ripple", !!(q[0] && q[0].drink && q[0].face < 0));
+    if (objs.pool) objs.pool.e.style.zIndex = lastAct === "pool" && q.length && !drinking() && !eating() ? 5 : 3;      // 물에 들어갈 때만 풀장이 앞
     dogBtn.classList.toggle("jump", !!(q[0] && q[0].jump));
     dogBtn.hidden = inside;
     var asleep = inside && tired, lying = asleep && !wet;        // 비·눈일 때는 집 안에서 얼굴만 (자면 눈 감은 얼굴)

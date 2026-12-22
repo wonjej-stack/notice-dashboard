@@ -96,15 +96,16 @@
   }
   function left(last, hours) { var ms = last + hours * HOUR - Date.now(); return ms > 0 ? Math.ceil(ms / 6e4) : 0; }
   function feedLeft() { var ms = dog.fed + 3 * HOUR * .3 - Date.now(); return ms > 0 ? Math.ceil(ms / 6e4) : 0; }   // 게이지가 70% 아래면 먹는다
+  function water() { if (!dog.drank) { dog.drank = Date.now() - HOUR; save(dog); } return Math.max(0, Math.min(1, (dog.drank + 2 * HOUR - Date.now()) / (2 * HOUR))); }   // 물은 2시간이면 다 마른다
   function wait(m) { return m >= 60 ? Math.floor(m / 60) + "시간 " + (m % 60) + "분" : m + "분"; }
-  function act(kind) {
+  function act(kind, auto) {      // auto: 자동 급식기가 준 밥(성향 기록·방문일에는 넣지 않는다)
     var v = now(); dog.full = v.full; dog.joy = v.joy; dog.at = Date.now(); mood = "";
     var icon = "❤";
     if (kind === "feed") { dog.full = Math.min(100, dog.full + 45); dog.fed = Date.now(); saying = "냠냠! 잘 먹었어요."; icon = "🍖"; }
     if (kind === "walk") { dog.joy = Math.min(100, dog.joy + 40); dog.walked = Date.now(); saying = "산책 최고! 킁킁."; icon = "🐾"; }
     if (kind === "pet") { dog.joy = Math.min(100, dog.joy + 4); mood = "love"; saying = pick(["헤헤 좋아요.", "멍!", "거기 더 긁어주세요."]); }
-    if (kind !== "pet" && dog.days.indexOf(today()) < 0) dog.days.push(today());
-    var br = window.dogBrain; if (br) { if (kind === "feed") { br.track("feed"); br.add(br.who().max * .25); saying = br.line("full"); } if (kind === "walk") { br.track("walk"); br.spend(8); saying = br.line("walk"); } if (kind === "pet") { br.track("pet"); saying = br.line("pet"); } }
+    if (!auto && kind !== "pet" && dog.days.indexOf(today()) < 0) dog.days.push(today());
+    var br = window.dogBrain; if (br) { if (kind === "feed") { if (!auto) br.track("feed"); br.add(br.who().max * .25); saying = br.line("full"); } if (kind === "walk") { br.track("walk"); br.spend(8); saying = br.line("walk"); } if (kind === "pet") { br.track("pet"); saying = br.line("pet"); } }
     save(dog); render();
     if (kind === "feed") window.dispatchEvent(new CustomEvent("pup-feed"));
     var stageEl = wrap.querySelector(".pup-stage"); if (!stageEl) return; stageEl.classList.add("pup-hop");
@@ -155,7 +156,7 @@
     card.appendChild(el("div", "pup-sub", "몸무게 " + bd.kg + "kg · 키 " + bd.cm + "cm (처음보다 +" + bd.upKg + "kg, +" + bd.upCm + "cm)"));
     card.appendChild(el("p", "pup-say", saying || idle()));
     var sb = el("button", "pup-stage"); sb.type = "button"; sb.title = "쓰다듬기"; sb.innerHTML = svg(g, m); sb.onclick = function () { act("pet"); }; card.appendChild(sb);
-    [["배부름", v.full], ["즐거움", v.joy], ["성장", g * 100]].forEach(function (r) {
+    [["배부름", v.full], ["수분", water() * 100], ["즐거움", v.joy], ["성장", g * 100]].forEach(function (r) {
       var row = el("div", "pup-bar"), i = el("i"), b = el("b"); b.style.width = r[1] + "%"; if (r[0] === "성장") b.style.background = "#d98a1f"; i.appendChild(b); row.appendChild(el("span", "", r[0])); row.appendChild(i); card.appendChild(row);
     });
     var btns = el("div", "pup-btns");
@@ -177,6 +178,9 @@
     mouth: function () { metric(); return lastMouth; },
     mouthY: function () { metric(); return lastMouthY; },
     feed: function () { if (!dog.name) return 0; var m = feedLeft(); if (m) return m; act("feed"); return 0; },
+    autoFeed: function () { if (dog.name && !feedLeft()) act("feed", true); },
+    water: water,
+    drink: function () { dog.drank = Date.now(); save(dog); render(); },
     face: function (nap) { return headSvg(Math.min(1, growDays() / 30), nap); },
     pet: function () { if (!dog.name) return ""; if (window.dogBrain) window.dogBrain.track("pet"); var v = now(); dog.full = v.full; dog.joy = Math.min(100, v.joy + 4); dog.at = Date.now(); save(dog); render(); return ["멍!", "헤헤 좋아요", "같이 뛰어요!", "왈왈!"][rnd(4)]; },
     full: function () { return now().full / 100; },
