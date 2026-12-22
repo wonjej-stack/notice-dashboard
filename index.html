@@ -940,10 +940,18 @@ ul.list a, ul.list button.item { padding:12px 4px; }
         });
       }
       var wideExc = [];      // ‘가∼사의 규정에도 불구하고 …’ 처럼 목록 전체에 걸리는 예외(단양군)
-      function feed(lines, src, gate) {
-        lines = twoColTable(lines || [], src).map(function (l) { return subDistList(l, src); });
+      function joinGrades(ls) {      // 표 한 칸에 ‘국가 지정의 경우 : 500m / 도 지정의 경우 : 300m’처럼 두 줄로 적힌 것은 한 줄로 잇는다(천안시)
+        var out = [];
+        ls.forEach(function (l) {
+          if (out.length && /^\s*(?:시\s*[ㆍ·・]?\s*도|도|시)\s*지정[^:：]{0,12}[:：]\s*\d/.test(l) && /국가\s*지정[^:：]{0,12}[:：]\s*\d[\d,.]*\s*(?:m|미터)/.test(out[out.length - 1])) out[out.length - 1] += ", " + l.trim();
+          else out.push(l);
+        });
+        return out;
+      }
+      function feed(lines, src, gate, noDefs) {
+        lines = twoColTable(joinGrades(lines || []), src).map(function (l) { return subDistList(l, src); });
         lines.forEach(function (l) { if (/^\s*[가-힣]\s*\.\s*[가-힣]\s*(?:목)?\s*[∼~～\-]\s*[가-힣]\s*(?:목)?\s*(?:의\s*)?(?:규정)?\s*에도\s*불구/.test(l) && !offTopic(l)) wideExc.push(l.replace(/^\s*[가-힣]\s*\.\s*/, "")); });
-        (lines || []).forEach(function (raw) { collectDefs(raw, src); });
+        if (!noDefs) (lines || []).forEach(function (raw) { collectDefs(raw, src); });
         var raws = [], skip = [], wl = -1;      // wl: 제외 중인 제목의 번호 깊이(-1이면 제외 중 아님)
         (lines || []).forEach(function (raw) {      // 한 줄에 ①②③ 항이 붙어 있으면 항마다 나눈다. 풍력 등 다른 발전 방식의 항은 통째로 뺀다
           raw = dropOtherBlocks(raw);
@@ -1074,12 +1082,16 @@ ul.list a, ul.list button.item { padding:12px 4px; }
       }
       var solOnly = (d.law || []).some(function (a) { return /태양/.test(a.ref || ""); });      // 태양 전용 조문이 있으면 ‘자원순환 관련 시설 및 발전시설 등’ 같은 여러 시설 겸용 조문은 쓰지 않는다(연천군 제21조의3)
       (d.law || []).forEach(function (a) { if (offTopic(a.ref || "")) return; var at = (a.ref || "") + " " + a.groups.map(function (g) { return (g.lines || []).join(" "); }).join(" "); if (!/태양/.test(at) && /고형\s*연료|화석\s*연료/.test(at.slice(0, 300))) return; if (solOnly && /자원\s*순환|폐기물|공장/.test(a.ref || "") && !/태양/.test(a.ref || "")) return; var gt = !ANCHX.test(a.ref || ""); a.groups.forEach(function (g) { feed(g.lines, shortSrc(a.ref), gt); }); });
+      var SOLWORD = /태양|발전\s*(?:시설|설비)/;
+      function bylText(b) { return (b.name || "") + " " + (b.groups || []).map(function (g) { return (g.ctx || "") + " " + (g.lines || []).join(" "); }).join(" "); }
+      var anySolByl = (d.byl || []).some(function (b) { return SOLWORD.test(bylText(b)); });
       (d.byl || []).forEach(function (b) {
+        var noDefs = anySolByl && !SOLWORD.test(bylText(b));      // 태양광 별표가 따로 있으면, 태양광 말이 전혀 없는 별표(창고·자원순환시설 등)의 용어 풀이는 붙이지 않는다
         (b.groups || []).forEach(function (g) {
           if (g.ctx && offTopic(g.ctx)) return;      // 이 항목이 속한 윗 제목이 풍력 등이면 제외
           if (!b.ref && !(g.lines || []).some(function (l) { return ANCH.test(l) && !offTopic(l) && !bldgCat(l); })) return;      // (건축물 종류만 가리키는 ‘별표 1 제25호의 발전시설’ 줄은 기준 줄로 치지 않는다)
           if (!b.ref && /건축할\s*수\s*(?:있는|없는)\s*건축물/.test(b.name || "") && !(g.lines || []).some(function (l) { return /태양/.test(l); })) return;      // 용도지역별 건축물 목록 별표는 ‘태양광’이라는 말이 직접 나올 때만 본다      // 1차 키워드가 없는(풍력 등만 있는) 항목은 제외. 단, 조례 본문이 태양광 기준으로 지정한 별표(ref)는 그대로 본다
-          feed(g.lines, shortSrc(b.name));
+          feed(g.lines, shortSrc(b.name), false, noDefs);
         });
       });
       defs.forEach(function (df) {
@@ -1253,7 +1265,7 @@ ul.list a, ul.list button.item { padding:12px 4px; }
     }
     function renderSolar(box, d) {
       box.textContent = "";
-      var head = el("div", "st", "☀ 태양광 설치기준"); head.appendChild(el("small", "", "거리·경사 기준 자동 정리 · 전체 원문은 아래 버튼 · 요약규칙 12/23-a"));
+      var head = el("div", "st", "☀ 태양광 설치기준"); head.appendChild(el("small", "", "거리·경사 기준 자동 정리 · 전체 원문은 아래 버튼 · 요약규칙 12/23-b"));
       box.appendChild(head);
       var law = d.law || [], byl = (d.byl || []).filter(function (b) { return b.groups && b.groups.length; });
       if (!law.length && !byl.length) {

@@ -452,6 +452,14 @@ def prune_pics(alr, keep_files):
         pass
 
 
+def _lacks_section(row):
+    """저장된 발췌에 ‘이격거리는 제N호’라고 되어 있는데 그 N호 항목이 빠져 있으면, 그 별표를 한 번 더 읽는다."""
+    if not row or row.get("sec") == solar.SECV:
+        return False
+    nums, found = solar.sec_heads([l for g in row.get("groups") or [] for l in g.get("lines", [])])
+    return bool(nums) and not found
+
+
 def build_solar(sess, items, byl):
     """조례마다 본문·별표에서 '태양광 설치기준' 관련 조·항·호를 원문 그대로 뽑아 data/ordin/solar/<조례>.json 에 둔다.
     별표 파일은 글자만 뽑고 바로 버린다(저장하지 않음). 조례가 개정되면(histNo가 바뀌면) 새로 분석하고, 사라진 조례의 자료는 지운다."""
@@ -482,6 +490,8 @@ def build_solar(sess, items, byl):
             fresh = False                   # 본문이 가리키는 별표가 법제처 목록에 아직 없었다(개정 직후 등) → 다음 수집 때 다시 확인
         if fresh and any(b.get("ok") and (b.get("groups") or b.get("ref")) and b.get("pv") != PICV for b in old.get("byl", [])):
             fresh = False                   # 그림(도식) 꺼내기가 생기기 전에 읽은 별표는 한 번 더 읽는다
+        if fresh and any(_lacks_section(b) for b in old.get("byl", [])):
+            fresh = False                   # 거리 기준 항목이 빠진 별표(천안시)는 다시 읽는다
         if fresh and old.get("lawv") == solar.LAWV and not (old.get("unread") and old.get("tries", 1) < MAX_TRIES):
             continue
         try:
@@ -498,7 +508,7 @@ def build_solar(sess, items, byl):
             return bool(refs) and ("*" in ks or bool(ks & refs))
         prev = {e.get("id"): e for e in (old or {}).get("byl", [])} if (old and old.get("v") == SV and old.get("histNo") == it["histNo"]) else {}
         def reusable(pe, e):
-            return bool(pe and pe.get("ok") and bool(pe.get("ref")) == isref(e) and (pe.get("pv") == PICV or not (pe.get("groups") or pe.get("ref"))))
+            return bool(pe and pe.get("ok") and not _lacks_section(pe) and bool(pe.get("ref")) == isref(e) and (pe.get("pv") == PICV or not (pe.get("groups") or pe.get("ref"))))
         need = [e for e in entries if not reusable(prev.get(e.get("id")), e)]
         if stop or len(need) > budget:
             pending += 1
@@ -521,6 +531,7 @@ def build_solar(sess, items, byl):
                 if isref(e) and not groups and not whole:                                  # 본문이 지정했는데 키워드로 못 찾으면 전체를 가져온다
                     groups, _n = solar.file_groups(data, whole=True)
                 row["groups"], row["ok"] = groups, True
+                row["sec"] = solar.SECV
                 if groups or isref(e):
                     row["pics"], row["picSkip"] = save_pics(alr, e.get("id"), data)      # 이격거리 산정 도식 같은 그림
                     row["pv"] = PICV
@@ -557,7 +568,7 @@ def build_solar(sess, items, byl):
                "law": law,
                "byl": [{"id": r["id"], "name": r["name"], "file": r["file"], "ok": r["ok"], "why": r.get("why"),
                         "ref": bool(r.get("ref")), "groups": r["groups"],
-                        "pics": r.get("pics") or [], "picSkip": r.get("picSkip") or 0, "pv": r.get("pv")} for r in rows],
+                        "pics": r.get("pics") or [], "picSkip": r.get("picSkip") or 0, "pv": r.get("pv"), "sec": r.get("sec")} for r in rows],
                "refMiss": bool(refs) and not any(isref(e) for e in entries),
                "refNums": sorted(refs, key=lambda x: (len(x), x)),
                "bylTotal": len(byl.get(alr, [])), "skipped": len(byl.get(alr, [])) - len(entries),

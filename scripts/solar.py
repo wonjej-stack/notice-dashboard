@@ -34,6 +34,22 @@ MAX_ART_CHARS = 12000      # 조례 본문 조문: 한 줄짜리 긴 조문이 �
 MAX_TOTAL_CHARS = 24000
 
 
+# “태양광 발전시설의 이격거리는 제2호에서 …” 처럼 거리 기준을 번호로 가리키는데, 그 번호의 항목(“2. 공작물에 대한 이격거리 기준”)에는
+# ‘태양광·발전시설’이라는 말이 없어 빠지는 경우가 있다(천안시 별표 27). 그 항목도 함께 가져온다.
+SECV = 1                   # 이 고르기 방식의 버전
+_SEC_REF = re.compile(r"태양광[^.]{0,40}이격\s*거리[^.]{0,20}제\s*(\d{1,2})\s*호")
+
+
+def sec_heads(lines):
+    """가리키는 번호의 ‘N. …이격거리…’ 제목 → (가리킨 번호들, 제목 줄 위치들)"""
+    nums = {m.group(1) for l in lines for m in _SEC_REF.finditer(l)}
+    idx = set()
+    for n in nums:
+        rx = re.compile(r"^\s*%s\s*\.\s*[^.]{0,30}이격\s*거리" % n)
+        idx |= {i for i, l in enumerate(lines) if rx.match(l)}
+    return nums, idx
+
+
 def level_of(line):
     s = line.strip()
     for rx, lv in LEVELS:
@@ -88,6 +104,8 @@ _FOOT = re.compile(r"(?<=[가-힣\)])\s*(?:\d{1,2}\)|[¹²³⁴⁵⁶⁷⁸⁹�
 def _norm(x):
     return re.sub(r"\s+", " ", x).strip()
 
+_FOOTJU = re.compile(r"(?<=[가-힣\)])주\s*\d{1,2}\)\s*[가-하](?![가-힣])")      # ‘자연취락지구주1) 라’ 처럼 ‘주1) 라’꼴 각주(천안시)
+
 
 def table_lines(cells):
     """cells: [{r, c, rs, cs, t:[문단 글자…]}] → 줄 목록 (읽는 순서). 거리 값 칸은 제목과 묶어 한 줄로 만든다."""
@@ -122,7 +140,7 @@ def table_lines(cells):
                 top.append(o)                                    # 위쪽 열 제목 (표 전체를 덮는 표 제목은 제외)
         heads = []
         for o in sorted(left, key=lambda o: o["c"]) + sorted(top, key=lambda o: (o["r"], o["c"])):
-            h = _norm(_FOOT.sub("", o["x"]))
+            h = _norm(_FOOT.sub("", _FOOTJU.sub("", o["x"])))
             if h and h not in heads:
                 heads.append(h)
         head = " ".join(heads)
@@ -287,8 +305,9 @@ def pick_groups(lines, whole=False):
         return [_group(lines, take, None)] if take else []
     used = [False] * n
     groups = []
+    heads = sec_heads(lines)[1]
     for i in range(n):
-        if used[i] or not ANCHOR.search(lines[i]):
+        if used[i] or not (ANCHOR.search(lines[i]) or i in heads):
             continue
         lv = level_of(lines[i])
         base = lv
