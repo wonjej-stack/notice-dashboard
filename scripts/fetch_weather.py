@@ -9,6 +9,7 @@ import math
 import os
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import unquote
@@ -202,6 +203,42 @@ def num(v):
         return None
 
 
+def one(now, region):
+    """한 지역의 자료를 받습니다. 결과: (이름, 자료 또는 None, 오류들)"""
+    name, lat, lon = region
+    errors = []
+    started = time.time()
+    nx, ny = grid(lat, lon)
+    nb, ncst, e1 = latest("getUltraSrtNcst", now, 0, 12, nx, ny)
+    fb, fcst, e2 = latest("getUltraSrtFcst", now, 30, 47, nx, ny)
+    if e1 or e2:
+        errors.append(e1 or e2)
+    if not fcst:
+        return name, None, errors
+    cur = {i["category"]: i["obsrValue"] for i in ncst}
+    later, e3 = village(now, nx, ny)
+    if e3:
+        errors.append(e3)
+    days = mid_days(now, name)
+    days.update(daily(now, later))             # 겹치는 날은 단기예보를 우선
+    hours = {}
+    for i in later:                            # 단기예보를 먼저 깔고
+        cat = "T1H" if i["category"] == "TMP" else i["category"]
+        hours.setdefault((i["fcstDate"], i["fcstTime"]), {})[cat] = i["fcstValue"]
+    for i in fcst:                             # 더 새로운 초단기예보로 덮어쓴다
+        hours.setdefault((i["fcstDate"], i["fcstTime"]), {})[i["category"]] = i["fcstValue"]
+    data = {
+        "days": [days[d] for d in sorted(days)][:7],
+        "now": {"at": nb.strftime("%Y%m%d%H%M"), "t": num(cur.get("T1H")), "pty": num(cur.get("PTY")),
+                "wsd": num(cur.get("WSD")), "reh": num(cur.get("REH"))} if nb else None,
+        "hours": [{"d": d, "h": int(t[:2]), "t": num(v.get("T1H")), "pty": num(v.get("PTY")), "sky": num(v.get("SKY")),
+                   "lgt": num(v.get("LGT")), "wsd": num(v.get("WSD")), "reh": num(v.get("REH"))}
+                  for (d, t), v in sorted(hours.items()) if d + t[:2] >= now.strftime("%Y%m%d%H") and "T1H" in v][:16],
+    }
+    print(f"{name} {time.time() - started:.0f}초", flush=True)
+    return name, data, errors
+
+
 def main():
     if not KEY:
         sys.exit("오류: DATA_GO_KR_KEY 가 없습니다.")
@@ -211,36 +248,12 @@ def main():
     except (OSError, ValueError):
         old = {}
     regions, errors = {}, []
-    for name, lat, lon in REGIONS:
-        nx, ny = grid(lat, lon)
-        nb, ncst, e1 = latest("getUltraSrtNcst", now, 0, 12, nx, ny)
-        fb, fcst, e2 = latest("getUltraSrtFcst", now, 30, 47, nx, ny)
-        if e1 or e2:
-            errors.append(e1 or e2)
-        if not fcst:
-            if len(errors) >= 3 and not regions:
-                break                              # 처음부터 계속 실패하면 더 부르지 않는다
-            continue
-        cur = {i["category"]: i["obsrValue"] for i in ncst}
-        later, e3 = village(now, nx, ny)
-        if e3:
-            errors.append(e3)
-        days = mid_days(now, name)
-        days.update(daily(now, later))             # 겹치는 날은 단기예보를 우선
-        hours = {}
-        for i in later:                            # 단기예보를 먼저 깔고
-            cat = "T1H" if i["category"] == "TMP" else i["category"]
-            hours.setdefault((i["fcstDate"], i["fcstTime"]), {})[cat] = i["fcstValue"]
-        for i in fcst:                             # 더 새로운 초단기예보로 덮어쓴다
-            hours.setdefault((i["fcstDate"], i["fcstTime"]), {})[i["category"]] = i["fcstValue"]
-        regions[name] = {
-            "days": [days[d] for d in sorted(days)][:7],
-            "now": {"at": nb.strftime("%Y%m%d%H%M"), "t": num(cur.get("T1H")), "pty": num(cur.get("PTY")),
-                    "wsd": num(cur.get("WSD")), "reh": num(cur.get("REH"))} if nb else None,
-            "hours": [{"d": d, "h": int(t[:2]), "t": num(v.get("T1H")), "pty": num(v.get("PTY")), "sky": num(v.get("SKY")),
-                       "lgt": num(v.get("LGT")), "wsd": num(v.get("WSD")), "reh": num(v.get("REH"))}
-                      for (d, t), v in sorted(hours.items()) if d + t[:2] >= now.strftime("%Y%m%d%H") and "T1H" in v][:16],
-        }
+    # 공공데이터포털 응답이 느려 여러 지역을 동시에 받습니다.
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        for name, data, errs in pool.map(lambda r: one(now, r), REGIONS):
+            errors += errs
+            if data:
+                regions[name] = data
     if len(regions) < len(REGIONS) // 2:
         print(f"::error::기상청 자료를 받지 못했습니다 ({len(regions)}/{len(REGIONS)}곳). {errors[0] if errors else ''}")
         sys.exit(1)
