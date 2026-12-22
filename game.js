@@ -173,7 +173,7 @@
   function paintStat() {
     var api = window.pupApi; if (!api || !api.name()) { stat.hidden = true; return; }
     var b = api.body(); stat.hidden = false; statText.textContent = api.name() + " · " + b.stage + " · " + b.kg + "kg · 키 " + b.cm + "cm";
-    var v = BR.energy(), pc = Math.round(v.e / v.max * 100); var full = api.full(), hungry = full <= 0; huB.style.width = Math.round(full * 100) + "%"; huB.style.background = full < .25 ? "#ffc83d" : "#f2a65a"; huT.textContent = hungry ? "배고픔" : "배부름"; statBtn.classList.toggle("want", hungry); if (objs.bowl) objs.bowl.e.classList.toggle("want", hungry);
+    var v = BR.energy(), pc = Math.round(v.e / v.max * 100); var full = api.full(), hungry = full < .3; huB.style.width = Math.round(full * 100) + "%"; huB.style.background = full < .25 ? "#ffc83d" : "#f2a65a"; huT.textContent = hungry ? "배고픔" : "배부름"; statBtn.classList.toggle("want", hungry); if (objs.bowl) objs.bowl.e.classList.toggle("want", hungry);
     enT.textContent = v.resting ? "쉬는 중" : "체력"; enB.style.width = pc + "%"; enB.style.background = v.resting || pc < 30 ? "#ffc83d" : "#7fe0a0"; en.title = "체력 " + pc + "%";
     var t = objs.bowl && objs.bowl.e.querySelector("text"); if (t) t.textContent = api.name();
   }
@@ -369,7 +369,7 @@
     if (shelter) { if (!inside) { if (q.length) moving = step(dt, wet ? 300 : 210); else if (Math.abs(x - Math.min(houseX, A.width() - 60)) < 5 || !dt) inside = true; else go(houseX); } }
     else {
       if (!q.length) {
-        if (dt && objs.bowl && api.full() <= 0 && ms > begAt) { begAt = ms + 30000; go(objs.bowl.x - 40); q.push({ wait: 5, say: BR.line("hungry") }); }
+        if (dt && objs.bowl && api.full() < .25 && ms > begAt) { begAt = ms + 30000; go(objs.bowl.x - 40); q.push({ wait: 5, say: BR.line("hungry") }); }
         else plan();
       }
       moving = step(dt, day ? 170 : 100);

@@ -95,6 +95,7 @@
     return pick(["쿨쿨… 늦었어요, 얼른 자요.", "밤에는 발전 쉬는 시간이에요."]);
   }
   function left(last, hours) { var ms = last + hours * HOUR - Date.now(); return ms > 0 ? Math.ceil(ms / 6e4) : 0; }
+  function feedLeft() { var ms = dog.fed + 3 * HOUR * .3 - Date.now(); return ms > 0 ? Math.ceil(ms / 6e4) : 0; }   // 게이지가 70% 아래면 먹는다
   function wait(m) { return m >= 60 ? Math.floor(m / 60) + "시간 " + (m % 60) + "분" : m + "분"; }
   function act(kind) {
     var v = now(); dog.full = v.full; dog.joy = v.joy; dog.at = Date.now(); mood = "";
@@ -158,7 +159,7 @@
       var row = el("div", "pup-bar"), i = el("i"), b = el("b"); b.style.width = r[1] + "%"; if (r[0] === "성장") b.style.background = "#d98a1f"; i.appendChild(b); row.appendChild(el("span", "", r[0])); row.appendChild(i); card.appendChild(row);
     });
     var btns = el("div", "pup-btns");
-    [["feed", "밥 주기", left(dog.fed, 3)], ["walk", "산책", left(dog.walked, 1)], ["pet", "쓰다듬기", 0]].forEach(function (a) {
+    [["feed", "밥 주기", feedLeft()], ["walk", "산책", left(dog.walked, 1)], ["pet", "쓰다듬기", 0]].forEach(function (a) {
       var b = el("button", "", a[1]); b.type = "button"; if (a[2]) { b.disabled = true; b.title = a[0] === "feed" ? "아직 배불러요" : "조금 있다가 다시"; b.textContent = a[1] + " ✓"; }
       b.onclick = function () { act(a[0]); }; btns.appendChild(b);
     });
@@ -174,7 +175,7 @@
     body: body,
     mouth: function () { metric(); return lastMouth; },
     mouthY: function () { metric(); return lastMouthY; },
-    feed: function () { if (!dog.name) return 0; var m = left(dog.fed, 3); if (m) return m; act("feed"); return 0; },
+    feed: function () { if (!dog.name) return 0; var m = feedLeft(); if (m) return m; act("feed"); return 0; },
     face: function (nap) { return headSvg(Math.min(1, growDays() / 30), nap); },
     pet: function () { if (!dog.name) return ""; if (window.dogBrain) window.dogBrain.track("pet"); var v = now(); dog.full = v.full; dog.joy = Math.min(100, v.joy + 4); dog.at = Date.now(); save(dog); render(); return ["멍!", "헤헤 좋아요", "같이 뛰어요!", "왈왈!"][rnd(4)]; },
     full: function () { return now().full / 100; },
