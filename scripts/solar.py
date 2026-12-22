@@ -11,7 +11,7 @@ import zipfile
 import xml.etree.ElementTree as ET
 
 # ① 1차 키워드: 이 말이 들어 있는 조문(별표는 해당 항목)만 '태양광 관련 규정'으로 봅니다.
-LAWV = 4                                 # 조례 본문 발췌 방식 버전 (바꾸면 본문 쪽만 다시 만든다. 별표 파일은 다시 받지 않는다)
+LAWV = 5                                 # 조례 본문 발췌 방식 버전 (바꾸면 본문 쪽만 다시 만든다. 별표 파일은 다시 받지 않는다)
 ANCHOR = re.compile(r"태양광|태양\s*에너지|발전\s*시설")
 # ② 함께 보여 줄 만한 말: ①이 있는 규정 안에서만 눈에 띄게 표시합니다.
 EXTRA = re.compile(r"이격\s*거리|경사도|주거\s*밀집\s*지역|자연\s*취락\s*지구|관광")
@@ -30,6 +30,7 @@ LEVELS = [
 ]
 MAX_GROUP_LINES = 45
 MAX_GROUP_CHARS = 3500
+MAX_ART_CHARS = 12000      # 조례 본문 조문: 한 줄짜리 긴 조문이 통째로 빠지지 않게 넉넉히(장수군 제20조의2)
 MAX_TOTAL_CHARS = 24000
 
 
@@ -393,7 +394,7 @@ def law_groups(blocks):
         lines, total = [], 0
         for l in a["lines"]:
             total += len(l)
-            if total > MAX_GROUP_CHARS or len(lines) >= MAX_GROUP_LINES:
+            if total > MAX_ART_CHARS or len(lines) >= MAX_GROUP_LINES:
                 lines.append("…(이하 생략: 원문에서 확인해 주세요)")
                 break
             lines.append(l)

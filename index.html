@@ -345,7 +345,6 @@
       <div id="p1-ord-head">
         <div class="picker wrap">
           <label for="p1-sido">시·도</label><select id="p1-sido"><option value="">불러오는 중…</option></select>
-          <label for="p1-sgg">시·군·구</label><select id="p1-sgg" disabled><option value="">시·도를 먼저 선택</option></select>
         </div>
         <div class="meta" id="p1-ord-meta" style="margin-top:8px"></div>
       </div>
@@ -353,8 +352,7 @@
     <ul class="list" id="p1-list" hidden></ul>
     <div class="scroll" id="p1-ord-list-view">
       <details class="r918box" id="p1-r918" open hidden></details>
-      <ul class="list flat" id="p1-ord-ul"></ul>
-      <div class="state" id="p1-ord-state">위에서 시·도와 시·군·구를 선택해 주세요.</div>
+      <div class="state" id="p1-ord-state">불러오는 중…</div>
     </div>
     <div class="scroll" id="p1-ord-detail-view" hidden>
       <div class="detail-bar">
@@ -456,12 +454,12 @@
     var n = document.createElement("span"); n.className = "badge-new"; n.textContent = "NEW"; return n;
   }
 
-  /* ---------- 정보창 1: 시행중 조례 (시·도 → 시·군·구 선택) ---------- */
+  /* ---------- 정보창 1: 시행중 조례 (시·도 선택 → 지자체 이름 누르기) ---------- */
   (function () {
     var DIR = demo ? "data/ordin_sample/" : "data/ordin/";
     var $mode = document.getElementById("p1-mode"), $title = document.getElementById("p1-title");
-    var $sido = document.getElementById("p1-sido"), $sgg = document.getElementById("p1-sgg");
-    var $meta = document.getElementById("p1-ord-meta"), $ul = document.getElementById("p1-ord-ul");
+    var $sido = document.getElementById("p1-sido");
+    var $meta = document.getElementById("p1-ord-meta");
     var $state = document.getElementById("p1-ord-state"), $listView = document.getElementById("p1-ord-list-view");
     var $dView = document.getElementById("p1-ord-detail-view"), $dBody = document.getElementById("p1-ord-detail");
     var $dTitle = document.getElementById("p1-ord-dtitle"), $orig = document.getElementById("p1-ord-orig");
@@ -495,10 +493,8 @@
     $mode.value = savedMode === "ord" ? "ord" : "notice";      // 처음에는 지금까지 보던 입법예고 화면
     applyMode($mode.value);
 
-    /* ---- 시·도 / 시·군·구 선택 ---- */
-    function itemsOf(ctpv, sgg) {
-      return (data.items || []).filter(function (it) { return it.ctpv === ctpv && (sgg === undefined || it.sgg === sgg); });
-    }
+    /* ---- 시·도 선택 ---- */
+    function itemsOf(ctpv) { return (data.items || []).filter(function (it) { return it.ctpv === ctpv; }); }
     function fillSido() {
       $sido.textContent = "";
       $sido.appendChild(new Option("시·도 선택", ""));
@@ -507,30 +503,7 @@
         $sido.appendChild(new Option(p.name + (n ? " (" + n + ")" : " (조례 없음)"), p.code));
       });
     }
-    function fillSgg() {
-      $sgg.textContent = "";
-      var code = $sido.value;
-      if (!code) { $sgg.appendChild(new Option("시·도를 먼저 선택", "")); $sgg.disabled = true; return; }
-      var prov = (data.provinces || []).filter(function (p) { return p.code === code; })[0] || { sggs: [] };
-      $sgg.disabled = false;
-      $sgg.appendChild(new Option("시·군·구 선택", ""));
-      var known = {};
-      var main = itemsOf(code, "000").length;
-      if (main) $sgg.appendChild(new Option(prov.name + " 본청 (" + main + ")", "000"));
-      (prov.sggs || []).forEach(function (g) {
-        known[g.code] = true;
-        if (g.code === "000") return;
-        var n = itemsOf(code, g.code).length;
-        $sgg.appendChild(new Option(g.name + (n ? " (" + n + ")" : " (조례 없음)"), g.code));
-      });
-      itemsOf(code).forEach(function (it) {          // 시·군·구 목록에 없는 코드가 있어도 빠뜨리지 않는다
-        if (it.sgg !== "000" && !known[it.sgg]) {
-          known[it.sgg] = true;
-          $sgg.appendChild(new Option(it.org || it.sgg, it.sgg));
-        }
-      });
-    }
-    function showState(text) { $ul.textContent = ""; $state.textContent = text; $state.hidden = false; }
+    function showState(text) { $state.textContent = text; $state.hidden = false; }
 
     /* ---- 재생에너지법(2026.9.18 시행) 이후 조례 개정 여부 ---- */
     var R918 = { tag: "법 시행 후 태양광 조항 개정", chk: "태양광 관련 조문 개정 · 내용 확인 필요", same: "조례는 개정 · 태양광 조항 개정 표시 없음", none: "9.18 후 개정 없음",
@@ -540,60 +513,41 @@
       var head = box.firstChild, ref = head ? head.nextSibling : null;
       if (it && it.r918 && R918[it.r918.k]) { var l = el("div", "r918line"); l.appendChild(pill918(it.r918)); box.insertBefore(l, ref); }
     }
-    function renderOverview() {      // 시·도를 고르면 그 안에서, 고르기 전에는 전국에서 어디가 고쳤고 안 고쳤는지
+    function chip(it, inProv) {      // 지자체 이름 버튼: 누르면 그 조례가 바로 열린다
+      var full = String(it.org || ""), nm = inProv ? full.split(" ").pop() : full.replace(/(특별자치도|특별자치시|통합특별시|특별시|광역시)/, "").replace(/(경상|충청|전라)(남|북)도/, "$1$2").replace(/경기도/, "경기");
+      var b = el("button", "", nm); b.type = "button";
+      if (isNew(it)) { b.appendChild(document.createTextNode(" ")); b.appendChild(badgeNew()); }
+      if (it.state === "예") b.appendChild(document.createTextNode(" (시행예정 개정 있음)"));
+      b.addEventListener("click", function () { $sido.value = it.ctpv; store("p1-sido", it.ctpv); renderList(); openOrd(it); });
+      return b;
+    }
+    function renderOverview() {      // 시·도를 고르면 그 안에서, 고르기 전에는 전국에서 어디가 고쳤고 안 고쳤는지. 여기가 지자체를 고르는 목록이기도 하다
       var $box = document.getElementById("p1-r918"); if (!$box || !data) return;
       var code = $sido.value;
-      var list = (data.items || []).filter(function (it) { return it.solar === 1 && it.r918 && R918[it.r918.k] && (!code || it.ctpv === code); });
+      var list = (data.items || []).filter(function (it) { return !code || it.ctpv === code; });
       $box.hidden = !list.length; if (!list.length) return;
-      var by = { tag: [], chk: [], enf: [], same: [], none: [] };
-      list.forEach(function (it) { by[it.r918.k].push(it); });
+      var by = { tag: [], chk: [], enf: [], same: [], none: [], nosol: [] };
+      list.forEach(function (it) { by[it.solar === 1 && it.r918 && R918[it.r918.k] ? it.r918.k : "nosol"].push(it); });
       $box.textContent = "";
       $box.appendChild(el("summary", "", (code ? $sido.options[$sido.selectedIndex].text.replace(/\s*\(.*\)\s*$/, "") : "전국") + " 법 개정 반영 현황 · 조항 개정 " + by.tag.length + " · 확인 필요 " + (by.chk.length + by.enf.length) + " · 태양광 조항 개정 표시 없음 " + (by.same.length + by.none.length)));
-      ["tag", "chk", "enf", "same", "none"].forEach(function (k) {
+      ["tag", "chk", "enf", "same", "none", "nosol"].forEach(function (k) {
         if (!by[k].length) return;
-        var g = el("div", "g"); g.appendChild(el("span", "pill r918 " + k, R918[k] + " " + by[k].length + "곳")); g.appendChild(document.createElement("br"));
-        by[k].slice().sort(function (a, b) { return String(a.org).localeCompare(String(b.org), "ko"); }).forEach(function (it) {
-          var full = String(it.org || ""), nm = code ? full.split(" ").pop() : full.replace(/(특별자치도|특별자치시|통합특별시|특별시|광역시)/, "").replace(/(경상|충청|전라)(남|북)도/, "$1$2").replace(/경기도/, "경기");
-          var b = el("button", "", nm); b.type = "button";
-          b.addEventListener("click", function () { $sido.value = it.ctpv; fillSgg(); $sgg.value = it.sgg; store("p1-sido", it.ctpv); store("p1-sgg", it.sgg); renderList(); openOrd(it); });
-          g.appendChild(b);
-        });
+        var g = el("div", "g"); g.appendChild(el("span", "pill r918 " + k, (k === "nosol" ? "태양광 설치 규정을 찾지 못한 곳" : R918[k]) + " " + by[k].length + "곳")); g.appendChild(document.createElement("br"));
+        by[k].slice().sort(function (a, b) { return String(a.org).localeCompare(String(b.org), "ko"); }).forEach(function (it) { g.appendChild(chip(it, !!code)); });
         $box.appendChild(g);
       });
-      $box.appendChild(el("div", "n", "태양광 규정이 있는 조례만 셉니다. 태양광 조문의 <개정> 날짜로 자동 판별한 것이며, 법에 맞게 고쳤는지까지 확인한 것은 아닙니다. 시행일이 9.18 이후여도 부서 명칭 등 다른 내용만 바뀐 곳이 있고, 날짜 표시 없이 바뀐 별표는 놓칠 수 있습니다. ‘개정 없음’이라도 이미 기준 안이면 고칠 필요가 없을 수 있고, 시행 전에 미리 고친 곳도 여기에 들어갑니다."));
+      $box.appendChild(el("div", "n", "지자체 이름을 누르면 조례가 열립니다. 개정 여부는 태양광 조문의 <개정> 날짜로 자동 판별한 것이며, 법에 맞게 고쳤는지까지 확인한 것은 아닙니다. 시행일이 9.18 이후여도 부서 명칭 등 다른 내용만 바뀐 곳이 있고, 날짜 표시 없이 바뀐 별표는 놓칠 수 있습니다. ‘개정 없음’이라도 이미 기준 안이면 고칠 필요가 없을 수 있고, 시행 전에 미리 고친 곳도 여기에 들어갑니다."));
     }
 
     function renderList() {
       $dView.hidden = true; $listView.hidden = $mode.value === "notice";
-      var code = $sido.value, g = $sgg.value;
+      var code = $sido.value;
       renderOverview();
-      if (!code) { $meta.textContent = ""; showState("위에서 시·도와 시·군·구를 선택해 주세요."); return; }
-      if (!g) { $meta.textContent = ""; showState("시·군·구를 선택해 주세요."); return; }
-      var items = itemsOf(code, g);
-      var gName = $sgg.options[$sgg.selectedIndex].text.replace(/\s*\(.*\)\s*$/, "");
-      $meta.textContent = $sido.options[$sido.selectedIndex].text.replace(/\s*\(.*\)\s*$/, "") + " " + gName +
-        " · 마지막 확인 " + (data.updated || "-");
-      if (!items.length) { showState("이 지자체에서 수집된 도시계획·군계획 조례가 없습니다. (조례가 없거나 조례명이 다른 경우일 수 있습니다)"); return; }
-      $state.hidden = true; $ul.textContent = "";
-      items.forEach(function (it) {
-        var li = el("li");
-        var b = el("button", "item"); b.type = "button";
-        var t = el("div", "title");
-        if (isNew(it)) t.appendChild(badgeNew());
-        t.appendChild(document.createTextNode(it.name));
-        if (it.state === "예") t.appendChild(el("span", "pill warn", "시행예정 개정 있음"));
-        if (it.solar === 1) t.appendChild(el("span", "pill sol", "☀ 태양광 규정"));
-        if (it.r918 && R918[it.r918.k]) t.appendChild(pill918(it.r918));
-        var r = el("div", "row");
-        [it.kind + " 조례", it.enforce ? "시행 " + dotted(it.enforce) : (it.date ? "제·개정 " + dotted(it.date) : ""), it.revKind, it.dept].forEach(function (x) {
-          if (x) r.appendChild(el("span", "", x));
-        });
-        b.appendChild(t); b.appendChild(r); li.appendChild(b); $ul.appendChild(li);
-        b.addEventListener("click", function () { openOrd(it); });
-      });
+      $meta.textContent = (code ? $sido.options[$sido.selectedIndex].text.replace(/\s*\(.*\)\s*$/, "") + " · " : "") + "마지막 확인 " + ((data && data.updated) || "-");
+      if (code && !(data.items || []).some(function (it) { return it.ctpv === code; })) { showState("이 시·도에서 수집된 도시계획·군계획 조례가 없습니다."); return; }
+      $state.hidden = true;
     }
-    $sido.addEventListener("change", function () { store("p1-sido", $sido.value); store("p1-sgg", ""); fillSgg(); renderList(); });
-    $sgg.addEventListener("change", function () { store("p1-sgg", $sgg.value); renderList(); });
+    $sido.addEventListener("change", function () { store("p1-sido", $sido.value); renderList(); });
 
     /* ---- 본문 (같은 화면 안에서) ---- */
     function origUrl(it) {
@@ -665,7 +619,7 @@
     var KNOWN = [
       ["주택·주거밀집지역", /주거\s*밀집\s*지역|주택|가구\s*수|민가|인가|주거지(?!역)/g],
       ["도로", /도로|주진입로/g],
-      ["자연취락지구", /(?:자연\s*)?취락\s*지(?:구)?(?![가-힣]*역)/g],
+      ["자연취락지구", /(?:자연\s*취락(?:\s*지(?:구)?)?|취락\s*지구)(?![가-힣]*역)/g],
       ["관광지", /관광/g],
       ["하천·호소·해안", /하천|저수지|호소|해안/g],
       ["문화재·보호구역", /문화재|국가유산|보호\s*구역|보호\s*지역|유적|문화유산|세계유산|자연유산/g]
@@ -681,7 +635,7 @@
       t = t.replace(/^[가나다라마바사]\s+(?=[가-힣])/, "");      // ‘나 주거지역’ 의 ‘나’는 목 번호
       var w = t.split(/\s+/);
       if (w.length === 2 && /[은는이가을를]$/.test(w[0])) t = w[1];
-      t = t.replace(/\s*(?:부지|토지|대지)?\s*경계(?:선)?(?:으로|로)?$/, "").replace(/의$/, "").replace(/\s*부지$/, "");
+      t = t.replace(/\s*(?:부지|토지|대지)?\s*경계(?:선)?(?:으로|로)?$/, "").replace(/의$/, "").replace(/\s*부지$/, "").replace(/의$/, "");
       if (/(?:하며|이며|으며|하고|이고|하여|하되|하면|며)$/.test(t.trim())) return "";      // ‘…설치하여야 하며 부지경계로부터’ 의 ‘하며’ 같은 서술어는 이름이 아니다
       if (/^(?:건축\s*)?(?:대지|토지|부지)$|^사업\s*(?:부지|대지|구역|지)?$|^해당|^발전/.test(t.trim())) return "";      // ‘건축대지 경계로부터’ 처럼 자기 자신(설치할 땅)을 가리키는 말은 이름이 아니다
       if (/(?:으로|로)$|경계\s*선$|높이|^선$|발전시설(?:로)?$|^(?:지적(?:선|경계(?:선)?)|토지경계(?:선)?|대지경계(?:선)?|인접\s*토지)$/.test(t.trim())) return "";      // ‘지적선’(땅의 경계선)은 재는 기준선일 뿐 거리를 두어야 할 대상이 아니다      // ‘대지경계 선으로’, ‘높이로 발전시설로’ 같은 낱말 조각은 이름이 아니다
@@ -734,11 +688,13 @@
     }
     /* 문장 전체를 보여 주기 위한 도우미 */
     var CITEREF = /「[^」]*」\s*(?:별표\s*\d+(?:\s*의\s*\d+)?\s*|제\s*\d+\s*조(?:\s*의\s*\d+)?(?:\s*제\s*\d+\s*[항호])*(?:\s*[가-하]목)?(?:\s*(?:및|또는|,)\s*(?:같은\s*[조항]\s*)?제\s*\d+\s*[조항호](?:\s*제\s*\d+\s*[항호])*)*\s*)(?:에\s*따른|에\s*따라|에\s*의한|에서\s*정한)\s*/g;
-    var CITE = /\((?=[^)]*(?:법|령|규칙|제\s*\d+\s*조|별표))[^)]*\)|「[^」]*」/g;
+    var CITE = /\((?=[^)]*(?:법|령|규칙|제\s*\d+\s*조|별표))[^)]*\)|「[^」]*」(?:\s*에\s*(?:따른|의한)(?!다)\s*)?/g;
     var ENUM = /^\s*(?:[①-⑳㉑-㉟㉠-㉻]|\d+(?:\s*의\s*\d+)?\s*[.)]|[가-힣]\s*[.)]|\(\s*[\d가-힣]+\s*\))\s*/;
     function nonTerm(t) { return /(?:부터|되|며|고|서|여|면|는|은|를|을|에|로|과|와|및|또는|,|:|·)\s*$/.test(t); }
     var AMEND = /<\s*(?:전문개정|개정|신설|삭제|본조신설|종전)[^>]*>/g;      // <개정 2023.11.10.> 같은 개정 표시
+    var AMENDP = /\(\s*(?:본조\s*신설|전문\s*개정|개정|신설|삭제)\s*\d{4}\s*\.[^()]*\)|\[\s*(?:본조\s*신설|제목\s*개정|전문\s*개정|개정|신설|삭제)\s*\d{4}\s*\.[^\[\]]*\]/g;      // (개정 2026.11.27) 처럼 괄호로 적는 곳도 있다(완도군)
     function tidy(s) {
+      s = String(s).replace(AMENDP, "");
       s = s.replace(AMEND, function (m) { return " \u2039" + m.slice(1, -1).trim().replace(/\./g, "\u2024") + "\u203a "; });      // <개정 날짜>는 지우지 않고 표시(마침표는 문장 구분과 헷갈리지 않게 잠시 바꿔 둔다)
       s = s.replace(/\s*([①-⑳㉑-㉟])\s*/g, function (m, c, off, str) { return off === 0 ? "" : /[.;\u203a]\s*$/.test(str.slice(0, off)) ? " " : ". "; });      // 문장 중간에 붙은 ②③ 항 번호는 문장 구분으로
       s = s.replace(/([가-힣][.;])\s*[가나다라마바사아자차카타파하]\.(?=\s|$)/g, "$1");      // 문장 끝 바로 뒤에 붙은 다음 항목 글자(…한다.나. / …한다.나.)
@@ -817,6 +773,7 @@
         var ix = line.indexOf(": ");
         if (ix < 0) return;
         var head = line.slice(0, ix), body = line.slice(ix + 2), m;
+        if (/표고|비\s*고\s*$/.test(head)) return;      // ‘○○리 표고(m): 면사무소 기준 110m’ 는 높이 기준의 기준점이지 거리 기준이 아니다(장수군)
         DIST.lastIndex = 0;
         if (!(m = DIST.exec(body))) return;
         var best = null;
@@ -825,29 +782,34 @@
         add(best ? { name: best.name, ci: best.ci, pos: 0 } : { name: nm.length >= 2 && nm.length <= 14 ? nm : "표 기준", ci: 50, pos: 0 }, 0, line, m[1] + unitOf(m[2]), src);
       }
       /* 태양광이 아닌 발전시설(풍력·수력·지열·연료전지 등)의 기준은 제외한다. (‘발전시설’이라는 말만 같아서 딸려 오는 것을 막는다) */
-      var OTHERHEAD = /^\s*\d{1,2}\.\s*[^.]{0,80}?(?:도축|자원\s*순환|폐기물\s*처리|폐차장|고물상)/;      // ‘3. 도축시설은 …’ ‘4. 자원순환 관련 시설 … 개발행위 허가는’ 처럼 다른 시설의 호(보은군)
+      var OTHERHEAD = /^\s*\d{1,2}\.\s*[^.]{0,80}?(?:도축|자원\s*순환|폐기물\s*처리|폐차장|고물상|야적장|고형\s*연료)/;      // ‘3. 도축시설은 …’ ‘4. 자원순환 관련 시설 … 개발행위 허가는’ 처럼 다른 시설의 호(보은군)
       function offTopic(t) { return (NONSOL.test(t) || OTHERHEAD.test(t)) && !/태양\s*광|태양\s*열|태양\s*에너지/.test(t); }
       function dropOtherBlocks(x) {      // 한 줄에 1. 2. 3. 호가 붙어 있을 때, 다른 시설(도축·자원순환 등)의 호는 태양 말이 없으면 통째로 뺀다
-        var re = /([.가-힣)>\]])\s*(\d{1,2})\.(?=\s*[「『“"'(가-힣])/g, m, cuts = [], last = 0;
+        var re = /([.가-힣)>\]])\s*(\d{1,2})\.(?=\s*[「『“"'(<가-힣])/g, m, cuts = [], last = 0;
         while ((m = re.exec(x))) { if (+m[2] === last + 1) { cuts.push(m.index + m[1].length); last = +m[2]; } }
         if (cuts.length < 2) return x;
         var out = x.slice(0, cuts[0]);
         cuts.forEach(function (c, k) {
           var blk = x.slice(c, k + 1 < cuts.length ? cuts[k + 1] : x.length);
-          if (!(OTHERHEAD.test(blk.replace(/^\s+/, "")) && !/태양/.test(blk))) out += blk;
+          var bh = blk.replace(/^\s+/, "");
+          var windHead = /^\d{1,2}\.\s*(?:「[^」]*」\s*(?:제\s*\d+\s*조(?:\s*제\s*\d+\s*[항호])?\s*)?(?:에\s*따라|에\s*따른)?\s*)?풍력/.test(bh);      // ‘4. 「…법」에 따라 풍력을 이용하여 …’ 호 하나 때문에 도로·주택 호까지 버리지 않는다(장수군)
+          if (!((OTHERHEAD.test(bh) || windHead) && !/태양/.test(blk))) out += blk;
         });
         return out;
       }
       var ANCHX = /태양|발전\s*(?:시설|설비)|신?재생\s*에너지/;
       /* '다만 …' / '제1항에도 불구하고 …' 같은 예외 문장 — 거리 기준 바로 뒤에 이어 붙여 보여 준다 */
-      var EXC = /^\s*(?:[①-⑳㉑-㉟]\s*)?(?:[가-힣]{1,8}(?:은|는)\s+)?(?:다만|제\s*\d+\s*항(?:\s*(?:및|또는|,)\s*제\s*\d+\s*항)*\s*(?:의\s*규정)?\s*에도\s*불구)/;
+      var EXC = /^\s*(?:[①-⑳㉑-㉟]\s*)?(?:[가-힣]{1,8}(?:은|는)\s+)?(?:다만|제\s*\d+\s*항(?:\s*(?:및|또는|,|과|와)\s*제\s*\d+\s*항)*\s*(?:의\s*규정)?\s*에도\s*불구)/;
       var CIR = "①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳";
-    function hangNo(t) { var c = /^\s*([①-⑳])/.exec(t); return c ? CIR.indexOf(c[1]) + 1 : 0; }
+    function hangNo(t) { var c = /^(?:\s*(?:\([^()]*\)|<[^<>]*>|\[[^\[\]]*\]))*\s*([①-⑳])/.exec(t); return c ? CIR.indexOf(c[1]) + 1 : 0; }
     function refNos(t) { var r = [], re = /제\s*(\d+)\s*항/g, m, h = t.slice(0, 70); while ((m = re.exec(h))) r.push(+m[1]); return r; }
     function excText(t, max) {
+        t = t.replace(/(^|[\s.>])(?:(?:\d{1,2}|[가나다라마바사])\.\s*)?삭\s*제\s*<\s*\d{4}[^<>]*>/g, "$1");      // 삭제된 호·목은 보여 주지 않는다
         t = t.replace(/([가-힣.)])\s*(\d{1,2})\.\s*(?=[가-힣「\u00ab]|\d{4}\u2024|\d+\s*[년월일개호%㎡가-힣])/g, "$1 \u00a7$2\u00a7 ");      // 1. 2. 항목 번호는 정리 과정에서 지워지지 않게 표시해 두었다가 (1) (2)로 되살린다
         t = tidy(t).replace(/^\s*[①-⑳㉑-㉟]\s*/, "").trim();
+        t = t.replace(/\s+\d{1,2}\.(?=\s*\u00a7)/g, "");      // 삭제된 호의 번호만 남은 것
         t = t.replace(/\u2039[^\u203a]*\u203a/g, " ").replace(/\[(?:본조신설|제목개정|전문개정|개정|신설|삭제)[^\]]*\]/g, " ").replace(/\s*\u00a7(\d{1,2})\u00a7\s*/g, "\n($1) ").replace(/[ \t]{2,}/g, " ").trim();
+        t = t.replace(/(?:\s+(?:\d{1,2}|[가나다라마바사아자차카타파하])\.)+\s*$/, "");      // 끝에 남은 빈 목록 번호(‘가. 다. 3.’)
         var cap = max || 560;
         if (t.length > cap) { var q = t.lastIndexOf(" ", cap); t = t.slice(0, q > cap - 160 ? q : cap) + "…"; }
         return t;
@@ -908,6 +870,15 @@
         });
         return out + line.slice(last);
       }
+      var WAIVE = /다음\s*각\s*(?:호|목)[^.]{0,30}해당하는\s*(?:경우|시설)[^.]{0,40}제\s*\d+\s*조[^.]{0,80}적용하지\s*(?:아니|않)/;
+      var byLaw = [], fence = [];
+      function collectExtra(raw, src) {
+        var one = raw.replace(/<[^<>]*\d{4}\s*\.[^<>]*>|\[[^\[\]]*\d{4}\s*\.[^\[\]]*\]/g, " ").replace(AMENDP, " ");
+        var m = /(?:태양|발전\s*(?:시설|설비))[^.①-⑳]{0,60}이격\s*거리[^.①-⑳]{0,60}(?:대하여는|관하여는|은|는)\s*「?\s*(?:신\s*에너지\s*및\s*)?재생\s*에너지[^」.]{0,40}법」?(?:\s*제\s*\d+\s*조(?:의\s*\d+)?(?:\s*제\s*\d+\s*항)?)?(?:\s*및\s*「[^」]{0,60}조례」)?(?:에서|에)?\s*(?:정하는\s*바에\s*)?따른다/.exec(one);
+        if (m) byLaw.push({ t: m[0] + ".", src: src });
+        var f = /(?:토지에\s*설치하는\s*)?(?:태양광\s*)?(?:발전\s*(?:시설|설비))(?:을|를|은|는)?[^.①-⑳]{0,30}경계[^.①-⑳]{0,40}\d+(?:\.\d+)?\s*(?:미터|m)\s*이상의?[^.①-⑳]{0,30}울타리(?:[^.]|(?<=\d)\.(?=\d))*/.exec(one);
+        if (f && !/권고/.test(raw)) fence.push({ t: f[0].replace(/\s+/g, " ").trim() + ".", src: src });
+      }
       var wideExc = [];      // ‘가∼사의 규정에도 불구하고 …’ 처럼 목록 전체에 걸리는 예외(단양군)
       function feed(lines, src, gate) {
         lines = twoColTable(lines || [], src).map(function (l) { return subDistList(l, src); });
@@ -950,6 +921,9 @@
         var usedExc = [];
         raws.forEach(function (raw, i) {
           if (skip[i]) return;
+          collectExtra(raw, src);
+          if (usedExc[i]) return;
+          if (WAIVE.test(raw) && /태양/.test(raws.join(" "))) { var wx = excText(raw.replace(/\[[^\[\]]*\d{4}\s*\.[^\[\]]*\]/g, " "), 700); if (wideExc.indexOf(wx) < 0) wideExc.push(wx); return; }
           if (usedExc[i]) return;      // 앞 항의 예외로 이미 붙인 ‘제1항에도 불구하고 …’ 항은 따로 기준 줄을 만들지 않는다
           if (gate && !okA[i]) return;
           var parts = segs(tidy(raw));
@@ -973,7 +947,7 @@
               if (!DIST.test(cl)) {
                 var its = [], q = pj + 1;
                 while (q < parts.length && its.length < 5 && !/다음\s*각\s*호/.test(parts[q]) && !offTopic(parts[q]) && (DIST.lastIndex = 0, DIST.test(parts[q]))) { its.push(parts[q].replace(/[.;]$/, "")); consumed[q] = 1; q++; }
-                if (its.length) {
+                if (its.length && !its.some(function (z) { return /(?:아니할|않을|없을)\s*것$|(?:않아야|아니하여야)\s*한다$/.test(z.replace(/\s*<[^<>]*>\s*$/, "").trim()) && /입지|위치|설치/.test(z) && /태양/.test(z); })) {
                   var lb0 = null;
                   KNOWN.forEach(function (c, ci) { c[1].lastIndex = 0; var mm = c[1].exec(cl); if (mm && (!lb0 || mm.index < lb0.pos)) lb0 = { name: c[0], ci: ci, pos: mm.index }; });
                   if (!lb0) { var itx = its.join(" "); KNOWN.forEach(function (c, ci) { c[1].lastIndex = 0; var m3 = c[1].exec(itx); if (m3 && (!lb0 || m3.index < lb0.pos)) lb0 = { name: c[0], ci: ci, pos: 0 }; }); }      // 소개 문장에 대상이 없으면 이어지는 항목의 대상으로 이름을 정한다
@@ -981,6 +955,8 @@
                   add(lb0 ? { name: lb0.name, ci: lb0.ci, pos: 0 } : { name: "발전시설 설치기준", ci: 90, pos: 0 }, 0, cl + " " + its.join(" / "), mv ? mv[1] + unitOf(mv[2]) : "", src);
                   return;
                 }
+                its.forEach(function (z, zi) { consumed[pj + 1 + zi] = 0; });
+                return;
               }
             }
             var m, prev = null, prevIdx = -1, ents = [];
@@ -1011,7 +987,7 @@
                 var whole = raws[xw], tail = [];
                 if (/다음\s*각\s*(?:호|목)/.test(whole)) for (var yk = xw + 1; yk < raws.length && !hangNo(raws[yk]) && lvOf(raws[yk]) !== 1; yk++) { whole += " " + raws[yk]; tail.push(yk); }
                 var clean = function (z) {      // 개정 표시는 빼고, 법령 이름·가.나. 목·날짜는 정리 과정에서 지워지지 않게 잠시 바꿔 둔다
-                  z = z.replace(/<[^<>]*\d{4}\s*\.[^<>]*>|\[[^\[\]]*\d{4}\s*\.[^\[\]]*\]/g, " ");
+                  z = z.replace(/<[^<>]*\d{4}\s*\.[^<>]*>|\[[^\[\]]*\d{4}\s*\.[^\[\]]*\]/g, " "); z = z.replace(AMENDP, " ");
                   if ((z.match(/ㆍ/g) || []).length > 20) z = z.replace(/ㆍ/g, " ");      // 띄어쓰기가 ‘ㆍ’로 깨져 온 원문(신안군)
                   return z.replace(/「([^」]*)」/g, "\u00ab$1\u00bb").replace(/(\d{4})\.\s*(\d{1,2})\.\s*(\d{1,2})\./g, "$1\u2024 $2\u2024 $3\u2024")
                     .replace(/(^|\s|경우|것|사업|시설)([가나다라마바사])\.(?=\s)/g, "$1 \u00a6$2\u00a6").replace(/\s{2,}/g, " ").replace(/\s+\d{1,2}\.\s*$/, ""); };
@@ -1059,6 +1035,18 @@
         if (!rows[oi].keep && OTHERFAC.test(ot) && !/태양/.test(ot)) { rows.splice(oi, 1); continue; }      // 같은 표에 들어 있는 다른 시설(폐차장·도축장·자원순환시설 등)의 기준은 태양광 요약에서 뺀다
         ot = ot.replace(/^<\s*삭\s*제\s*>\s*(?:\([^)]*\)\s*)?(?:\d+\.\s*)?(?:에\s*따른\s*)?/, "").replace(/^[※○〇●▷▶\s]+/, "").replace(/(미터|킬로미터|m|㎞|km)다\.\s*$/, "$1."); rows[oi].text = ot.replace(/^([\s\S]*?)(?:(?<=[)>\]])|\s+)(?:[가나다라마바사아자차카타파하]|\d{1,2})\.\s*$/, function (m, h) { return /\d\.\s*$/.test(h) ? m : h; });      // 줄 끝에 남은 목록 번호(‘가.’ ‘2.’) 제거
       }
+      rows.forEach(function (r) {
+        var t = r.text || "";
+        t = t.replace(/^…?[^<>]{0,40}\d{4}[^<>]{0,20}>\s*/, "");      // 잘려서 남은 개정 표시의 꼬리
+        t = t.replace(/^…?\s*삭\s*제\s*<[^<>]*>\s*/, "").replace(/^…?\s*[가나다라마바사아자차]\.\s*(?:에\s*따른\s*)?/, "").replace(/^에\s*따른\s*/, "");
+        t = t.replace(/\s*<\s*(?:신설|개정|삭제)?[\s\d.]*$/, "");      // 끝에서 잘린 개정 표시
+        t = t.replace(/^[\s\S]*?각\s*호(?:의\s*기준)?(?:와|과)\s*같다\.\s*(?:(?:<[^<>]*>)\s*\.?\s*)*(?=태양[\s\S]*\d\s*(?:미터|m))/, "");      // ‘…입지기준은 다음 각 호와 같다.’ 소개말은 빼고 기준 문장만(아산시)
+        t = t.replace(/[,\s]*(?:이\s*경우\s*)?경사도\s*측정\s*방법은\s*$/, ".");
+        r.text = t;
+        if (r.cat === "지붕 경계면" || (r.ci === 50 && /지붕|옥상/.test(t))) { r.cat = "발전시설 설치기준"; r.ci = 90; r.basis = []; }
+        if (r.ci === 90 && /제\s*27\s*조의\s*3[^.]{0,20}지역의\s*경계/.test(t)) { r.cat = "법 제27조의3 지역"; r.ci = 55; }
+      });
+      for (var zi = rows.length - 1; zi >= 0; zi--) { var zt = rows[zi].text || ""; if ((/절개지|토석\s*채취/.test(zt) && !/태양/.test(zt)) || /^\s*[“"‘']취락지[”"’']\s*(?:이?란)/.test(zt)) rows.splice(zi, 1); }
       for (var di = rows.length - 1; di >= 0; di--) if (/<\s*삭제[^>]*>\s*\.?\s*$/.test(rows[di].text || "")) rows.splice(di, 1);      // ‘<삭제 2026.11.12.>’ 로 끝나는 줄은 이미 폐지된 조항이므로 보여 주지 않는다
       rows.forEach(function (r) {      // 거리를 무엇에서 재는지(기준점) 꼬리표 — 문장에 분명히 나온 것만 붙인다
         var t = r.text || "", b = [];
@@ -1078,6 +1066,13 @@
       rows.forEach(function (r) {      // 완충공간·울타리·차폐수목 같은 설치 방법은 어느 대상 옆에 있든 ‘발전시설 설치기준’이다(예: 이천시 ‘현황도로 경계로부터 5m 이상 이격하여 완충 공간…’)
         if (r.cat !== "발전시설 설치기준" && !r.def && /완충\s*(?:공간|구역|녹지)|울타리|차폐\s*(?:수목|시설|막)|수목\s*식재/.test(r.text || "") && !/입지하지|입지할\s*수\s*없/.test(r.text || "")) { r.cat = "발전시설 설치기준"; r.ci = 90; }
       });
+      byLaw.slice(0, 1).forEach(function (x) { rows.push({ cat: "이격거리", ci: 1, cl: x.t, text: x.t, vals: [], src: x.src, adj: false, basis: [] }); });
+      if (rows.length && !byLaw.length && !rows.some(function (r) { return r.ci < 80; })) {
+        var allTxt = [].concat(d.law || [], d.byl || []).map(function (p) { return (p.groups || []).map(function (g) { return (g.ctx || "") + " " + (g.lines || []).join(" "); }).join(" "); }).join(" ");
+        if (/\(\s*이격\s*거리\s*\)|제\s*\d+\s*호의\s*이격\s*거리\s*기준/.test(allTxt)) rows.push({ cat: "이격거리", ci: 1, cl: "", text: "원문 별표에 이격거리 기준이 있지만 자동으로 읽지 못했습니다. 아래 별표 원문을 확인해 주세요.", vals: [], src: "", adj: false, basis: [] });
+      }
+      if (!rows.some(function (r) { return r.cat === "발전시설 설치기준" && !r.def; })) fence.slice(0, 1).forEach(function (x) { rows.push({ cat: "발전시설 설치기준", ci: 90, cl: x.t, text: x.t, vals: [], src: x.src, adj: false, basis: [] }); });
+      rows.forEach(function (r) { if (r.cat === "경사도") r.text = (r.text || "").replace(/^…?\s*제\s*\d+\s*항(?:\s*제\s*\d+\s*호)?에도\s*불구하고\s*/, ""); });
       var moved = [];      // ‘…완화하여 적용할 수 있다’ 처럼 기준을 느슨하게 해 주는 문장은 기준 항목이 아니라 예외조항이다(영월군·정선군 ‘주민참여형 마을공동사업’)
       for (var mi = rows.length - 1; mi >= 0; mi--) if (rows[mi].cat === "발전시설 설치기준" && !rows[mi].def && /완화(?:하여|해서)?\s*적용|적용하지\s*(?:아니|않)/.test(rows[mi].text || "")) moved.unshift(rows.splice(mi, 1)[0].text);
       var TGT = [["자연취락지구", /자연\s*취락\s*지구|취락\s*지구/], ["경관지구", /경관\s*지구/], ["관광지", /관광\s*지|관광\s*단지/], ["자연공원", /자연\s*공원/], ["공공시설", /공공\s*시설|공공\s*청사|공공\s*기관/], ["학교", /학교/], ["병원", /병원|의료\s*기관/], ["문화재", /문화\s*재|문화\s*유산|국가\s*유산|유적지/]];
@@ -1174,7 +1169,7 @@
     }
     function renderSolar(box, d) {
       box.textContent = "";
-      var head = el("div", "st", "☀ 태양광 설치기준"); head.appendChild(el("small", "", "거리·경사 기준 자동 정리 · 전체 원문은 아래 버튼 · 요약규칙 12/22-k"));
+      var head = el("div", "st", "☀ 태양광 설치기준"); head.appendChild(el("small", "", "거리·경사 기준 자동 정리 · 전체 원문은 아래 버튼 · 요약규칙 12/22-l"));
       box.appendChild(head);
       var law = d.law || [], byl = (d.byl || []).filter(function (b) { return b.groups && b.groups.length; });
       if (!law.length && !byl.length) {
@@ -1278,9 +1273,7 @@
       data = d; fillSido();
       var s1 = load("p1-sido");
       if (s1 && (d.provinces || []).some(function (p) { return p.code === s1; })) {
-        $sido.value = s1; fillSgg();
-        var s2 = load("p1-sgg");
-        if (s2 && Array.prototype.some.call($sgg.options, function (o) { return o.value === s2; })) $sgg.value = s2;
+        $sido.value = s1;
       }
       renderList();
     }).catch(function () {
