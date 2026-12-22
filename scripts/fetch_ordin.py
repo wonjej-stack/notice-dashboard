@@ -374,12 +374,41 @@ def _load_solar(alr):
         return None
 
 
+LAW918 = "2026-09-18"                          # 개정 「재생에너지법」(이격거리 제27조의3) 시행일
+_TAG = re.compile(r"[<\[〈][^<>\[\]〈〉]*(?:개정|신설|삭제)[^<>\[\]〈〉]*[>\]〉]")
+_TAGDATE = re.compile(r"(20\d\d)\s*\.\s*(\d{1,2})\s*\.\s*(\d{1,2})")
+
+
+def law918_status(it, sol):
+    """법 시행일 이후의 개정 여부. tag: 태양광·발전시설 거리 조항에 시행일 이후의 <개정> 표시가 있음(d=가장 최근 날짜),
+    enf: 조례는 시행일 이후 개정됐지만 그 조항의 표시는 확인되지 않음(d=시행일), none: 시행일 이후 개정 없음.
+    법에 맞게 고쳤는지를 판단하는 것이 아니라 개정이 있었는지만 알려 준다."""
+    latest = ""
+    for part in list(sol.get("law") or []) + list(sol.get("byl") or []):
+        for g in part.get("groups") or []:
+            text = " ".join(g.get("lines") or [])
+            if not (re.search(r"태양|발전\s*시설", text) and re.search(r"이격|거리|미터|\dm", text)):
+                continue
+            for tag in _TAG.findall(text):
+                for y, m, d in _TAGDATE.findall(tag):
+                    latest = max(latest, "%s-%02d-%02d" % (y, int(m), int(d)))
+    if latest >= LAW918:
+        return {"k": "tag", "d": latest}
+    enforce = str(it.get("enforce") or "")
+    if enforce >= LAW918:
+        return {"k": "enf", "d": enforce}
+    return {"k": "none", "d": enforce}
+
+
 def mark_solar(items):
-    """저장된 분석 결과를 보고 목록(index.json)에 '태양광 규정 있음(1)/없음(0)' 표시를 붙인다. (분석 전이면 표시 없음)"""
+    """저장된 분석 결과를 보고 목록(index.json)에 '태양광 규정 있음(1)/없음(0)' 표시와 법 시행 후 개정 여부(r918)를 붙인다. (분석 전이면 표시 없음)"""
     for it in items:
         sol = _load_solar(it["alrNo"])
         if sol:
             it["solar"] = 1 if (sol.get("law") or any(r.get("groups") for r in sol.get("byl", []))) else 0
+            it.pop("r918", None)
+            if it["solar"]:
+                it["r918"] = law918_status(it, sol)
 
 
 def save_pics(alr, bid, data):
