@@ -1,11 +1,22 @@
 {
- "updated": "2026-12-22 11:53",
+ "updated": "2026-12-22 14:48",
  "query": "태양광",
  "lookbackDays": 30,
- "siteTotal": 10402,
+ "siteTotal": 10404,
  "source": "환경영향평가정보지원시스템 소규모환경영향평가 사업조회",
  "sourceUrl": "https://www.eiass.go.kr/biz/base/info/perList.do?menu=biz&biz_gubn=M",
  "items": [
+  {
+   "id": "WJ20260269_106770",
+   "perCd": "WJ20260269",
+   "seq": "106770",
+   "title": "음성군 감곡면 단평리 100번지 일원 태양광발전시설 부지조성 사업",
+   "receipt": "2026-12-22",
+   "done": "",
+   "status": "본협의(진행)",
+   "firstSeen": "2026-12-22",
+   "operator": "솔라리온6호 태양광발전소 외 2개사"
+  },
   {
    "id": "JJ20260255_106721",
    "perCd": "JJ20260255",
@@ -14,8 +25,8 @@
    "receipt": "2026-12-22",
    "done": "",
    "status": "본협의(진행)",
-   "firstSeen": "2026-12-22",
-   "operator": "변평조 외 6인"
+   "operator": "변평조 외 6인",
+   "firstSeen": "2026-12-22"
   },
   {
    "id": "WJ20260267_106756",
@@ -861,8 +872,8 @@
    "receipt": "2026-12-02",
    "done": "2026-12-17",
    "status": "본협의(완료)",
-   "firstSeen": "2026-12-22",
-   "operator": "송혜진 외 1인"
+   "operator": "송혜진 외 1인",
+   "firstSeen": "2026-12-22"
   },
   {
    "id": "ND20260311_106458",

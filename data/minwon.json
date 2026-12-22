@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-22 11:53",
+ "updated": "2026-12-22 14:49",
  "keyword": "전기사업허가",
  "lookbackDays": 30,
  "provinces": [
@@ -4952,7 +4952,7 @@
      }
     }
    ],
-   "lastOk": "2026-12-22 11:53",
+   "lastOk": "2026-12-22 14:49",
    "error": ""
   },
   {
@@ -7080,7 +7080,7 @@
      }
     }
    ],
-   "lastOk": "2026-12-22 11:53",
+   "lastOk": "2026-12-22 14:49",
    "error": ""
   },
   {
@@ -12272,7 +12272,7 @@
      }
     }
    ],
-   "lastOk": "2026-12-22 11:53",
+   "lastOk": "2026-12-22 14:49",
    "error": ""
   },
   {
@@ -21216,7 +21216,7 @@
      }
     }
    ],
-   "lastOk": "2026-12-22 11:53",
+   "lastOk": "2026-12-22 14:49",
    "error": ""
   },
   {
@@ -21225,7 +21225,8 @@
    "type": "citynet",
    "action": "http://minwon.jeonbuk.go.kr/citynet/jsp/svp/mwMinwonOpen.do",
    "page": "http://minwon.jeonbuk.go.kr/citynet/jsp/svp/home.jsp",
-   "status": "ok",
+   "status": "fail",
+   "error": "사이트에 접속하지 못했습니다: HTTPConnectionPool(host='minwon.jeonbuk.go.kr', port=80): Max retries exceeded with url: /citynet/jsp/svp/mwMinwonOpen.do (Caused by ConnectTimeoutError(<HTTPConnection(host='minwon.jeonbuk.go.kr', port=80) at 0x7fa4b9a03e00>, 'Connection to minwon.jeonbuk.go.kr timed out. (connect ",
    "items": [
     {
      "id": "202665400000006638",
@@ -22372,8 +22373,7 @@
      }
     }
    ],
-   "lastOk": "2026-12-22 11:53",
-   "error": ""
+   "lastOk": "2026-12-22 11:53"
   },
   {
    "code": "jn",
@@ -22381,7 +22381,8 @@
    "type": "citynet",
    "action": "https://sido.jeonnam.go.kr/citynet/jsp/svp/mwMinwonOpen.do",
    "page": "https://www.jeonnam-gwangju.go.kr/contentsView.do?pageId=jngj88",
-   "status": "ok",
+   "status": "fail",
+   "error": "인증서 확인에 실패했습니다. (INSECURE_SSL 설명은 README 참고)",
    "items": [
     {
      "id": "202661300000006836",
@@ -27548,8 +27549,7 @@
      }
     }
    ],
-   "lastOk": "2026-12-22 11:53",
-   "error": ""
+   "lastOk": "2026-12-22 11:53"
   },
   {
    "code": "gb",
@@ -30484,7 +30484,7 @@
      }
     }
    ],
-   "lastOk": "2026-12-22 11:53",
+   "lastOk": "2026-12-22 14:49",
    "error": ""
   },
   {
@@ -33696,7 +33696,7 @@
      }
     }
    ],
-   "lastOk": "2026-12-22 11:53",
+   "lastOk": "2026-12-22 14:49",
    "error": ""
   }
  ]
