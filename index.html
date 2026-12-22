@@ -92,6 +92,7 @@
   .ordin .o-p { font-size: 13px; line-height: 1.7; white-space: pre-line; word-break: keep-all; margin: 0 0 4px; }
   .ordin .o-p.lv2 { padding-left: 14px; }
   .ordin .o-p.lv3 { padding-left: 28px; }
+  .ordin .o-sub { margin-top: 3px; }
   .ordin .o-p b { font-weight: 700; margin-right: 6px; }
   .ordin .o-p a { color: var(--accent); }
   .o-solar { border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 8px; background: var(--card);
@@ -774,7 +775,19 @@
         add(best ? { name: best.name, ci: best.ci, pos: 0 } : { name: nm.length >= 2 && nm.length <= 14 ? nm : "표 기준", ci: 50, pos: 0 }, 0, line, m[1] + unitOf(m[2]), src);
       }
       /* 태양광이 아닌 발전시설(풍력·수력·지열·연료전지 등)의 기준은 제외한다. (‘발전시설’이라는 말만 같아서 딸려 오는 것을 막는다) */
-      function offTopic(t) { return NONSOL.test(t) && !/태양\s*광|태양\s*열|태양\s*에너지/.test(t); }
+      var OTHERHEAD = /^\s*\d{1,2}\.\s*[^.]{0,80}?(?:도축|자원\s*순환|폐기물\s*처리|폐차장|고물상)/;      // ‘3. 도축시설은 …’ ‘4. 자원순환 관련 시설 … 개발행위 허가는’ 처럼 다른 시설의 호(보은군)
+      function offTopic(t) { return (NONSOL.test(t) || OTHERHEAD.test(t)) && !/태양\s*광|태양\s*열|태양\s*에너지/.test(t); }
+      function dropOtherBlocks(x) {      // 한 줄에 1. 2. 3. 호가 붙어 있을 때, 다른 시설(도축·자원순환 등)의 호는 태양 말이 없으면 통째로 뺀다
+        var re = /([.가-힣)>\]])\s*(\d{1,2})\.(?=\s*[「『“"'(가-힣])/g, m, cuts = [], last = 0;
+        while ((m = re.exec(x))) { if (+m[2] === last + 1) { cuts.push(m.index + m[1].length); last = +m[2]; } }
+        if (cuts.length < 2) return x;
+        var out = x.slice(0, cuts[0]);
+        cuts.forEach(function (c, k) {
+          var blk = x.slice(c, k + 1 < cuts.length ? cuts[k + 1] : x.length);
+          if (!(OTHERHEAD.test(blk.replace(/^\s+/, "")) && !/태양/.test(blk))) out += blk;
+        });
+        return out;
+      }
       var ANCHX = /태양|발전\s*(?:시설|설비)|신?재생\s*에너지/;
       /* '다만 …' / '제1항에도 불구하고 …' 같은 예외 문장 — 거리 기준 바로 뒤에 이어 붙여 보여 준다 */
       var EXC = /^\s*(?:[①-⑳㉑-㉟]\s*)?(?:[가-힣]{1,8}(?:은|는)\s+)?(?:다만|제\s*\d+\s*항(?:\s*(?:및|또는|,)\s*제\s*\d+\s*항)*\s*(?:의\s*규정)?\s*에도\s*불구)/;
@@ -802,6 +815,7 @@
         (lines || []).forEach(function (raw) { collectDefs(raw, src); });
         var raws = [], skip = [], wl = -1;      // wl: 제외 중인 제목의 번호 깊이(-1이면 제외 중 아님)
         (lines || []).forEach(function (raw) {      // 한 줄에 ①②③ 항이 붙어 있으면 항마다 나눈다. 풍력 등 다른 발전 방식의 항은 통째로 뺀다
+          raw = dropOtherBlocks(raw);
           var ps = raw.split(/(?=[②-⑳㉑-㉟])/);
           ps.forEach(function (x) { if (x.trim() && !(ps.length > 1 && offTopic(x))) raws.push(x); });
         });
@@ -1027,7 +1041,7 @@
     }
     function renderSolar(box, d) {
       box.textContent = "";
-      var head = el("div", "st", "☀ 태양광 설치기준"); head.appendChild(el("small", "", "거리·경사 기준 자동 정리 · 전체 원문은 아래 버튼 · 요약규칙 12/22-c"));
+      var head = el("div", "st", "☀ 태양광 설치기준"); head.appendChild(el("small", "", "거리·경사 기준 자동 정리 · 전체 원문은 아래 버튼 · 요약규칙 12/22-d"));
       box.appendChild(head);
       var law = d.law || [], byl = (d.byl || []).filter(function (b) { return b.groups && b.groups.length; });
       if (!law.length && !byl.length) {
@@ -1088,7 +1102,9 @@
         else {
           var p = el("p", "o-p lv" + (b.lv || 1));
           if (b.b) p.appendChild(el("b", "", b.b));
-          p.appendChild(document.createTextNode(b.t || ""));
+          var pcs = splitPara(b.t || "");      // 한 줄에 이어 붙은 ①항·1.호·가.목을 줄바꿈해 보여 준다
+          p.appendChild(document.createTextNode(pcs[0].t));
+          for (var qi = 1; qi < pcs.length; qi++) { var sub = el("div", "o-sub", pcs[qi].t); if (pcs[qi].ind) sub.style.paddingLeft = (pcs[qi].ind + 4) + "px"; p.appendChild(sub); }
           $dBody.appendChild(p);
         }
       });
