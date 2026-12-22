@@ -121,7 +121,7 @@
       });
     });
     p.appendChild(el("p", "gm-rule", "코인 모으기: 하루 첫 방문 30, 30분 뒤 다시 방문 5, 토지 검토 10, 조례·민원 상세 3, 지역 검색·공고·확인 링크 2. 대시보드를 써서 받는 코인은 하루 80까지이며, 코인과 물건은 이 브라우저에만 저장됩니다."));
-    if (window.SCENE_DEMO) { var t = el("button", "", "시험용: 코인 500 받기"); t.type = "button"; t.style.marginTop = "8px"; t.onclick = function () { gain(500, "시험용"); }; p.appendChild(t); }
+    if (window.SCENE_DEMO || /[?&]preview=1(&|$)/.test(location.search)) { var t = el("button", "", "시험용: 코인 500 받기"); t.type = "button"; t.style.marginTop = "8px"; t.onclick = function () { gain(500, "시험용"); }; p.appendChild(t); }
     shade.hidden = false;
   }
   var bar = el("div", "gm-bar"), open = el("button"); open.type = "button"; open.appendChild(el("i", "gm-coin")); open.appendChild(coinText); open.onclick = shop; bar.appendChild(open); A.left.appendChild(bar);

@@ -176,5 +176,5 @@
 
   window.PUP_COMPACT = true;
   window.sceneApi = { sc: sc, smpBox: smpBox, head: head, left: left, sel: sel, demo: demo, width: function () { return W; }, height: function () { return H; }, wx: function () { return wx; }, sun: sun, label: WX, region: function () { return REG[sel.value][0]; }, smpText: function () { return smpNow.textContent; }, resize: function () { size(); drawSmp(); } };
-  if (!window.SCENE_DEMO) { ["pup.js", "brain.js", "game.js"].forEach(function (f) { var p = el("script"); p.src = f + "?v=1222d"; p.async = false; document.body.appendChild(p); }); }
+  if (!window.SCENE_DEMO) { ["pup.js", "brain.js", "game.js"].forEach(function (f) { var p = el("script"); p.src = f + "?v=1222e"; p.async = false; document.body.appendChild(p); }); }
 })();
