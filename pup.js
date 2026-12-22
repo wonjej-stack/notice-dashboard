@@ -163,10 +163,10 @@
     return { breed: traits().name, stage: stage(d), kg: f(kg), cm: cm.toFixed(1), upKg: f(kg - a[0] * .2), upCm: (cm - a[1] * .45).toFixed(1) };
   }
   var lastHead, lastMouth, lastMouthY;
-  function side(g) {                     // 들판을 달리는 옆모습 (오른쪽을 봄)
+  function side(g, nap) {                // 들판의 옆모습 (오른쪽을 봄). nap: 엎드려 눈 감고 자는 모습
     var t = traits(), base = t.base, light = t.light, dark = t.dark, line = "#8f7a63", o = "";
     var s = lerp(0.62, 1, g) * lerp(1, t.size, g), leg = lerp(14, 34, g) * Math.max(t.leg, .45), rx = lerp(30, 38, g) * (t.leg < .6 ? 1.18 : 1), ry = lerp(19, 23, g), hr = lerp(23, 22, g);
-    var floor = 116, by = floor - leg - ry * .7, hx = 72 + rx - 2, hy = by - ry * .75 - hr * .3;
+    var floor = 116, by = floor - (nap ? ry * .86 : leg + ry * .7), hx = 72 + rx - 2, hy = nap ? floor - hr - 3 : by - ry * .75 - hr * .3;
     function a_(tag, a) { var x = "<" + tag; for (var k in a) x += " " + k + '="' + a[k] + '"'; return x + "/>"; }
     function circ(x, y, r, f, st) { o += a_("circle", { cx: x, cy: y, r: r, fill: f, stroke: st || "none", "stroke-width": 1.2 }); }
     function oval(x, y, a, b, f, st, rot) { o += a_("ellipse", { cx: x, cy: y, rx: a, ry: b, fill: f, stroke: st || "none", "stroke-width": 1.2, transform: "rotate(" + (rot || 0) + " " + x + " " + y + ")" }); }
@@ -176,22 +176,25 @@
     var legCol = t.mark === "collie" || t.mark === "husky" ? light : (t.mark === "saddle" ? "#c9914f" : base);
     o += a_("ellipse", { cx: 74, cy: floor + 1, rx: rx + 14, ry: 4, fill: "#000", opacity: ".16" });
     o += '<g transform="translate(74 ' + floor + ') scale(' + s + ') translate(-74 -' + floor + ')">';
-    legAt(72 - rx * .55, "l2", dark); legAt(72 + rx * .45, "l1", dark);
+    if (!nap) { legAt(72 - rx * .55, "l2", dark); legAt(72 + rx * .45, "l1", dark); }
     var tx = 72 - rx + 4, ty = by - 6, tc = t.mark === "saddle" ? "#6d6a72" : base;
     o += '<g class="pup-tail" style="transform-origin:' + tx + 'px ' + ty + 'px">';
+    if (nap) o += '<g transform="rotate(' + (t.tail === "curl" ? -25 : -68) + " " + tx + " " + ty + ')">';   // 꼬리는 바닥에 내려놓는다
     if (t.tail === "curl") { path("M" + tx + " " + ty + " c-24 -6 -20 -34 2 -28 c10 4 6 16 -4 12", "none", line, 12); path("M" + tx + " " + ty + " c-24 -6 -20 -34 2 -28 c10 4 6 16 -4 12", "none", tc, 10); }
     else if (t.tail === "plume") { path("M" + tx + " " + ty + " q-28 -4 -24 -30", "none", line, 19); path("M" + tx + " " + ty + " q-28 -4 -24 -30", "none", tc, 17); }
     else if (t.tail === "puff") { path("M" + tx + " " + ty + " q-14 -6 -18 -22", "none", tc, 6); circ(tx - 19, ty - 25, 9, tc, line); }
     else if (t.tail === "stub") { path("M" + tx + " " + ty + " q-8 -2 -10 -10", "none", tc, 9); }
     else { path("M" + tx + " " + ty + " q-22 -4 -28 -24", "none", line, 10); path("M" + tx + " " + ty + " q-22 -4 -28 -24", "none", tc, 8); }
+    if (nap) o += "</g>";
     o += "</g>";
     if (t.fur === "curly") edge(72, by, rx * .94, ry * .92, 8, 17, base);
     if (t.fur === "fluffy") edge(72, by, rx * .97, ry * .96, 6, 24, base);
     oval(72, by, rx, ry, base, t.fur === "curly" || t.fur === "fluffy" ? "" : line);
     if (t.mark === "saddle" || t.deco === "saddle") path("M" + (72 - rx * .9) + " " + (by - 6) + " Q72 " + (by - ry * 1.45) + " " + (72 + rx * .8) + " " + (by - 8) + " Q72 " + (by + 4) + " " + (72 - rx * .9) + " " + (by - 6) + "Z", t.mark === "saddle" ? "#6d6a72" : "#3a302b");
     oval(72 + 4, by + ry * .42, rx * .68, ry * .46, light);
-    if (t.fur === "long") path("M" + (72 - rx * .9) + " " + by + " Q" + (72 - rx * .7) + " " + (by + ry * 1.7) + " " + (72 - 8) + " " + (by + ry * 1.2) + " Q72 " + (by + ry * 1.9) + " " + (72 + rx * .8) + " " + (by + ry * .9) + " L" + (72 + rx * .9) + " " + by + "Z", base, line);
-    legAt(72 - rx * .38, "l1", legCol); legAt(72 + rx * .62, "l2", legCol);
+    if (t.fur === "long" && !nap) path("M" + (72 - rx * .9) + " " + by + " Q" + (72 - rx * .7) + " " + (by + ry * 1.7) + " " + (72 - 8) + " " + (by + ry * 1.2) + " Q72 " + (by + ry * 1.9) + " " + (72 + rx * .8) + " " + (by + ry * .9) + " L" + (72 + rx * .9) + " " + by + "Z", base, line);
+    if (nap) { oval(72 - rx * .52, floor - ry * .5, rx * .38, ry * .56, base, line); oval(72 - rx * .2, floor - 4, 11, 4.5, legCol, line); }   // 접은 뒷다리
+    else { legAt(72 - rx * .38, "l1", legCol); legAt(72 + rx * .62, "l2", legCol); }
     if (t.mark === "collie" || t.mark === "husky") oval(72 + rx * .72, by + 2, 11, ry * .78, light);
     o += '<g class="pup-head" style="transform-origin:' + (72 + rx * .55) + 'px ' + (by - ry * .35) + 'px">';
     if (t.ear === "up" || t.ear === "bat") { var big = t.ear === "bat"; path("M" + (hx - 4) + " " + (hy - hr * .7) + " L" + (hx - (big ? 16 : 6)) + " " + (hy - hr * (big ? 1.8 : 1.6)) + " L" + (hx - hr * .85) + " " + (hy - hr * .35) + "Z", dark, dark, 6); }
@@ -206,11 +209,14 @@
     oval(mx, my, ml, t.muz === "f" ? 11 : 9, muz, line);
     circ(mx + ml - 3, my - 3, 4.2, "#2a2320");
     path("M" + (mx + ml - 5) + " " + (my + 4) + " q-6 4 -12 1", "none", t.mark === "mask" ? "#e8ddd2" : "#2a2320", 1.8);
-    path("M" + (mx - 2) + " " + (my + 7) + " q3 11 9 2z", "#f07f86");
+    if (!nap) path("M" + (mx - 2) + " " + (my + 7) + " q3 11 9 2z", "#f07f86");
     if (t.deco === "beard") path("M" + (mx - ml) + " " + (my + 4) + " q4 16 " + (ml + 4) + " 14 q6 -6 " + (ml - 4) + " -14z", light, line);
     var ex = hx + hr * .34, ey = hy - 5;
-    if (base === "#35302e" || t.mark === "eyes" || t.mark === "eye" || t.mark === "blaze2") circ(ex, ey, 5.4, "#fff");
-    o += '<g class="pup-eye" style="transform-origin:' + ex + 'px ' + ey + 'px">'; circ(ex, ey, 3.9, "#2a2320"); circ(ex + 1.2, ey - 1.3, 1.3, "#fff"); o += "</g>";
+    if (nap) path("M" + (ex - 4.5) + " " + ey + " q4.5 4.5 9 0", "none", base === "#35302e" || t.mark === "eyes" || t.mark === "eye" || t.mark === "blaze2" ? "#f1e6d8" : "#2a2320", 1.9);   // 감은 눈
+    else {
+      if (base === "#35302e" || t.mark === "eyes" || t.mark === "eye" || t.mark === "blaze2") circ(ex, ey, 5.4, "#fff");
+      o += '<g class="pup-eye" style="transform-origin:' + ex + 'px ' + ey + 'px">'; circ(ex, ey, 3.9, "#2a2320"); circ(ex + 1.2, ey - 1.3, 1.3, "#fff"); o += "</g>";
+    }
     if (t.ear === "drop" || t.ear === "long") { var lg = t.ear === "long"; if (t.fur === "curly") { for (var i = 0; i < 3; i++) circ(hx - hr * .5 - i * 2, hy - 2 + i * 9, 8.5, dark, line); } else oval(hx - hr * .48, hy + (lg ? 10 : 2), 9, lg ? 23 : 17, dark, line, 18); }
     if (t.ear === "fold") path("M" + (hx - 2) + " " + (hy - hr * .82) + " Q" + (hx - hr * 1.3) + " " + (hy - hr * 1.3) + " " + (hx - hr * 1.15) + " " + (hy + 2) + " Q" + (hx - hr * .4) + " " + (hy - 4) + " " + (hx - 2) + " " + (hy - hr * .82) + "Z", dark, line);
     if (t.ear === "hair") path("M" + (hx - 4) + " " + (hy - hr * .85) + " q-24 6 -22 " + hr * 1.4 + " q2 14 14 10 q-2 -20 12 -" + hr * 1.4 + "Z", dark, line);
@@ -218,7 +224,8 @@
     if (t.deco === "top") { edge(hx - 3, hy - hr * .95, 9, 6, 6, 8, base); oval(hx - 3, hy - hr * .95, 11, 8, base); }
     if (t.deco === "bow") { var bx = hx, bb = hy - hr * .92; path("M" + bx + " " + bb + " l-9 -5 v10z M" + bx + " " + bb + " l9 -5 v10z", "#ec6a8c", "#c94a6d"); }
     o += "</g>";
-    if (g >= .33) { path("M" + (hx - hr * .72) + " " + (hy + hr * .62) + " Q" + (hx - 4) + " " + (hy + hr * 1.12) + " " + (hx + hr * .28) + " " + (hy + hr * .94), "none", "#e0533d", 5.5); circ(hx - 2, hy + hr * 1.12, 3.8, "#f3c23c"); }
+    if (g >= .33 && !nap) { path("M" + (hx - hr * .72) + " " + (hy + hr * .62) + " Q" + (hx - 4) + " " + (hy + hr * 1.12) + " " + (hx + hr * .28) + " " + (hy + hr * .94), "none", "#e0533d", 5.5); circ(hx - 2, hy + hr * 1.12, 3.8, "#f3c23c"); }
+    if (nap) { oval(hx + 3, floor - 3.5, 13, 5, legCol, line); oval(hx + 22, floor - 3.5, 10, 4.5, legCol, line); }   // 턱을 괸 앞발
     lastHead = { x: 74 + (hx - 74) * s, y: floor + (hy - floor) * s, r: hr * s };
     lastMouth = 74 + (mx + ml * .5 - 74) * s - 80; lastMouthY = floor + (my + 4 - floor) * s;
     return '<svg viewBox="0 0 160 122" width="100%" height="100%" overflow="visible">' + o + "</g></svg>";
@@ -342,9 +349,10 @@
     mouth: function () { side(Math.min(1, growDays() / 30)); return lastMouth; },
     mouthY: function () { side(Math.min(1, growDays() / 30)); return lastMouthY; },
     feed: function () { if (!dog.name) return 0; var m = left(dog.fed, 3); if (m) return m; act("feed"); return 0; },
-    face: function () { var v = side(Math.min(1, growDays() / 30)), h = lastHead, r = h.r * 1.75; return v.replace('viewBox="0 0 160 122"', 'viewBox="' + (h.x - r) + " " + (h.y - r * .8) + " " + r * 2 + " " + r * 2 + '"').replace('overflow="visible"', ""); },
+    face: function (nap) { var v = side(Math.min(1, growDays() / 30), nap), h = lastHead, r = h.r * 1.75; return v.replace('viewBox="0 0 160 122"', 'viewBox="' + (h.x - r) + " " + (h.y - r * .8) + " " + r * 2 + " " + r * 2 + '"').replace('overflow="visible"', ""); },
     pet: function () { if (!dog.name) return ""; if (window.dogBrain) window.dogBrain.track("pet"); var v = now(); dog.full = v.full; dog.joy = Math.min(100, v.joy + 4); dog.at = Date.now(); save(dog); render(); return ["멍!", "헤헤 좋아요", "같이 뛰어요!", "왈왈!"][rnd(4)]; },
     full: function () { return now().full / 100; },
+    sleep: function () { var v = side(Math.min(1, growDays() / 30), true), h = lastHead; return { svg: v, x: (h.x + h.r * .5) / 160, y: (h.y - h.r * 1.2) / 122 }; },
     key: function () { return [dog.br, dog.name, Math.round(Math.min(1, growDays() / 30) * 50)].join("|"); }
   };
   render();

@@ -37,6 +37,9 @@
   /* ---- 스타일 ---- */
   var st = el("style"); st.textContent =
     '.gm-obj{position:absolute;bottom:14px;border:0;background:none;padding:0}.gm-obj svg{display:block}.gm-obj .dim{filter:brightness(var(--dim,1))}.gm-obj.lit .lamp{fill:#ffd66b}' +
+    '.gm-nap{position:absolute;width:158px;height:121px;bottom:6px;z-index:5;pointer-events:none}.gm-nap[hidden]{display:none}.gm-nap svg{display:block;transform-origin:50% 95%;animation:gmbreathe 3.4s ease-in-out infinite}@keyframes gmbreathe{50%{transform:scaleY(1.04)}}' +
+    '.gm-nap b{position:absolute;color:#fff;font:800 12px sans-serif;text-shadow:0 1px 3px rgba(0,0,0,.6);opacity:0;animation:gmz 3s ease-out infinite}.gm-nap b+b{animation-delay:1s;font-size:15px}.gm-nap b+b+b{animation-delay:2s;font-size:18px}@keyframes gmz{0%{opacity:0;transform:translate(0,0)}25%{opacity:1}100%{opacity:0;transform:translate(14px,-30px)}}' +
+    '@media(max-width:700px){.gm-nap{width:108px;height:83px}}@media(prefers-reduced-motion:reduce){.gm-nap svg,.gm-nap b{animation:none}.gm-nap b{opacity:1}}' +
     '.gm-house{cursor:pointer}.gm-face{position:absolute;pointer-events:none}.gm-face svg{display:block;border-radius:50% 50% 0 0}' +
     '.gm-bar{display:flex;gap:6px;margin-top:8px;pointer-events:auto;text-shadow:none}.gm-bar button,.gm-mode button{font:inherit;font-size:13px;font-weight:700;border:0;cursor:pointer}' +
     '.gm-bar button{background:#fff;color:#16202e;border-radius:999px;padding:6px 12px;display:flex;align-items:center;gap:6px}.gm-coin{width:13px;height:13px;border-radius:50%;background:#f3c23c;box-shadow:inset 0 0 0 2px #c99a1c}' +
@@ -190,6 +193,7 @@
     house = place("house", h, houseX, 4); house.className += " gm-house";
     house.onclick = function () { if (inside) speak(wet ? "그치면 나갈래요" : BR.line("sleep"), houseX); };
     face = el("div", "gm-face"); var fs = 40 * k; face.style.width = fs + "px"; face.style.height = fs + "px"; face.style.left = h.door[0] * k - fs / 2 + "px"; face.style.top = (h.door[1] * k - fs * .5) + "px"; face.hidden = true; house.appendChild(face); inside = false; key = "";
+    if (nap) nap.remove(); nap = el("div", "gm-nap"); nap.hidden = true; sc.appendChild(nap); napKey = "";
     Object.keys(PLAY).forEach(function (id) { if (S.own[id]) place(id, PLAY[id], W * PLAY[id].at[narrow ? 1 : 0] + PLAY[id].w * k / 2, PLAY[id].z); });
     Object.keys(TOY).forEach(function (id) { if (S.own[id]) { var e = place(id, TOY[id], W * TOY[id].at[narrow ? 1 : 0] + 20, 8); e.style.bottom = "8px"; throwable(id, e); } });
     var bw = place("bowl", BOWL, houseX - h.w * k / 2 - 14 * k, 8); bw.style.bottom = "8px"; bw.style.cursor = "pointer"; bw.onclick = feed; setFood(food);
@@ -199,7 +203,7 @@
 
   /* ---- 강아지 움직임 ---- */
   var dogBtn = el("button", "sc-dog"), say = el("div", "sc-say"); dogBtn.type = "button"; say.hidden = true; say.style.zIndex = 9; dogBtn.style.zIndex = 4; sc.appendChild(dogBtn); sc.appendChild(say);
-  var x = 120, y = 0, dir = 1, q = [], key = "", inside = false, wet = false, sayUntil = 0, now = 0;
+  var nap, napKey = "", faceKey = "", x = 120, y = 0, dir = 1, q = [], key = "", inside = false, wet = false, sayUntil = 0, now = 0;
   function speak(text, at) { say.textContent = window.pupApi.name() + ": " + text; say.hidden = false; say.style.transform = "translateX(" + Math.max(6, Math.min(A.width() - 240, at - 50)) + "px)"; sayUntil = now + Math.max(2400, text.length * 140); }
   function ctx() { var w = A.wx(), h = A.sun(); return { temp: w.temp, type: w.type, day: h.h > h.r && h.h < h.s }; }
   dogBtn.onclick = function () { var w = window.pupApi && window.pupApi.pet(); if (w) speak(BR.line("pet"), x); };
@@ -348,7 +352,7 @@
     sc.style.setProperty("--dim", (.45 + .55 * tw).toFixed(2));
     var h = objs.house; if (h) h.e.classList.toggle("lit", tw < .5);
     if (!api || !api.name()) { dogBtn.hidden = true; if (face) face.hidden = true; return; }
-    var k = api.key(); if (k !== key) { key = k; dogBtn.innerHTML = api.side(); dogBtn.title = api.name() + " 쓰다듬기"; if (face) face.innerHTML = api.face(); }
+    var k = api.key(); if (k !== key) { key = k; dogBtn.innerHTML = api.side(); dogBtn.title = api.name() + " 쓰다듬기"; faceKey = ""; }
     wet = type === "rain" || type === "snow" || type === "sleet" || type === "thunder";
     var tired = BR.energy().resting, want = wet || (tired && (shelter || !q.length));   // 하던 놀이는 마치고 쉰다
     if (want !== shelter) {
@@ -362,7 +366,7 @@
     if (!shelter && ms > chatAt && ms > sayUntil && !plain()) { if (chatAt) speak(BR.line("idle", ctx()), x); chatAt = ms + R(22000, 40000); }
     Object.keys(TOY).forEach(function (i) { if (objs[i] && objs[i].free && dt) physics(objs[i], dt); });
     var moving = false, day = tw > .5;
-    if (shelter) { if (!inside) { if (q.length) moving = step(dt, wet ? 300 : 210); else if (Math.abs(x - houseX) < 5 || !dt) inside = true; else go(houseX); } }
+    if (shelter) { if (!inside) { if (q.length) moving = step(dt, wet ? 300 : 210); else if (Math.abs(x - Math.min(houseX, A.width() - 60)) < 5 || !dt) inside = true; else go(houseX); } }
     else {
       if (!q.length) {
         if (dt && objs.bowl && api.full() <= 0 && ms > begAt) { begAt = ms + 30000; go(objs.bowl.x - 40); q.push({ wait: 5, say: BR.line("hungry") }); }
@@ -374,7 +378,15 @@
     dogBtn.classList.toggle("eat", !!(q[0] && q[0].eat != null));
     if (carry) { carry.x = x + dir * mouthDx(); carry.h = Math.max(0, mouthH() - y - 8 - carry.it.h * K() / 2); carry.r = 0; place2(carry); }
     dogBtn.classList.toggle("jump", !!(q[0] && q[0].jump));
-    face.hidden = !inside; dogBtn.hidden = inside;
+    dogBtn.hidden = inside;
+    var asleep = inside && tired, lying = asleep && !wet;        // 비·눈일 때는 집 안에서 얼굴만 (자면 눈 감은 얼굴)
+    face.hidden = !inside || lying;
+    if (!face.hidden && faceKey !== key + asleep) { faceKey = key + asleep; face.innerHTML = api.face(asleep); }
+    nap.hidden = !lying;
+    if (lying) {
+      if (napKey !== key) { napKey = key; var z = api.sleep(); nap.innerHTML = z.svg; [0, 1, 2].forEach(function () { var b = el("b", "", "z"); b.style.left = z.x * 100 + "%"; b.style.top = z.y * 100 + "%"; nap.appendChild(b); }); }
+      nap.style.left = Math.min(houseX - nap.offsetWidth / 2, A.width() - nap.offsetWidth * .9) + "px"; nap.style.filter = "brightness(" + (.7 + .3 * tw) + ")";
+    }
     var w = dogBtn.offsetWidth || 196;
     dogBtn.classList.toggle("run", moving);
     dogBtn.style.transform = "translate(" + (x - w / 2).toFixed(1) + "px," + y.toFixed(1) + "px) scaleX(" + dir + ")";
