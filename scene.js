@@ -8,7 +8,7 @@
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 
   var css = ':root{--accent:#22407a;--accent-soft:#edf1f9}@media(prefers-color-scheme:dark){:root{--accent:#94b0f2;--accent-soft:#1b2542}}' +
-    'header{border-bottom:0;background:#141d40;color:#fff;max-width:none;padding:14px max(32px,calc((100% - 1376px)/2))}header .sub,.mkt .k{color:#b9c4e4}.mkt a,.mkt a:hover,.mkt b{color:#fff}body:not(.plain) .mkt a:first-child{display:none}.mkt .dn{color:#a9ccff}.mkt .up{color:#ffb3a8}.panel{border-top:2px solid var(--accent)}' +
+    'header{border-bottom:0;background:#141d40;color:#fff;max-width:none;padding:14px max(32px,calc((100% - 1376px)/2))}header .sub,.mkt .k{color:#b9c4e4}.mkt a,.mkt a:hover,.mkt b{color:#fff}.mkt .dn{color:#a9ccff}.mkt .up{color:#ffb3a8}.panel{border-top:2px solid var(--accent)}' +
     '.sc{position:relative;height:340px;overflow:hidden;background:#2f86c4}.sc canvas{position:absolute;inset:0;width:100%;height:100%;display:block}.sc canvas.sc-front{z-index:6;pointer-events:none}.sc-info{z-index:7}' +
     '.sc-info{position:absolute;left:max(32px,calc((100% - 1376px)/2));right:max(32px,calc((100% - 1376px)/2));top:14px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;color:#fff;text-shadow:0 1px 6px rgba(0,0,20,.55);pointer-events:none}' +
     '.sc-info small{display:block;font-size:12px}.sc-info b{font-size:40px;font-weight:800;letter-spacing:-.03em;line-height:1.1}' +
@@ -28,7 +28,6 @@
   var smpBox = el("div", "sc-smp"); head.insertAdjacentElement("afterend", sc); sc.insertAdjacentElement("afterend", smpBox);
 
   var smpLabel = el("small", "", "지금 SMP (육지)"), smpNow = el("b", "", "-"), smpAvg = el("small", "", "");
-  left.appendChild(smpLabel); left.appendChild(smpNow); left.appendChild(smpAvg);
   var sel = el("select"); sel.setAttribute("aria-label", "날씨 지역"); REG.forEach(function (r, i) { sel.appendChild(new Option(r[0], i)); });
   var saved = +store("wx-region"); sel.value = REG[saved] ? saved : 0;
   var demo = el("select"); demo.setAttribute("aria-label", "날씨 미리보기"); [["", window.SCENE_DEMO ? "날씨 바꿔보기" : "실제 날씨"], ["clear", "맑음 보기"], ["cloudy", "흐림 보기"], ["rain", "비 보기"], ["snow", "눈 보기"], ["night", "밤 보기"], ["day", "낮 보기"]].forEach(function (d) { demo.appendChild(new Option(d[1], d[0])); });
@@ -171,7 +170,7 @@
     [mx, mn].forEach(function (i) { S("text", { x: X(i + .5), y: Y(a[i]) - 3, "text-anchor": "middle", fill: "#fff", "font-size": 10, "font-weight": 700 }, Math.round(a[i])); });
     [0, 6, 12, 18].forEach(function (h) { S("text", { x: X(h) + 3, y: H - 3, fill: "#b9c4e4", "font-size": 10 }, h + "시"); });
     smpBox.appendChild(svg);
-    var cap = el("div", "cap"); cap.appendChild(el("span", "", "시간대별 SMP · 막대 오늘 / 점선 내일 · 노란 바탕은 해가 떠 있는 시간 (" + REG[sel.value][0] + " " + hm(s.r) + "~" + hm(s.s) + ")"));
+    var cap = el("div", "cap"); cap.appendChild(el("span", "", "지금 " + a[hr].toFixed(1) + "원 · 시간대별 SMP · 막대 오늘 / 점선 내일 · 노란 바탕은 해가 떠 있는 시간 (" + REG[sel.value][0] + " " + hm(s.r) + "~" + hm(s.s) + ")"));
     var src = el("span", "", "날씨: "); var l = el("a", "wx-src"); setSrc(l); l.target = "_blank"; l.rel = "noopener"; src.appendChild(l); cap.appendChild(src); smpBox.appendChild(cap);
   }
   (window.SCENE_SMP ? Promise.resolve({ smp: { days: window.SCENE_SMP } }) : fetch("data/market.json", { cache: "no-store" }).then(function (r) { return r.json(); })).then(function (d) { smp = d.smp.days; drawSmp(); dispatchEvent(new CustomEvent("scene-wx")); }).catch(function () {});
@@ -244,5 +243,5 @@
 
   window.PUP_COMPACT = true;
   window.sceneApi = { setSrc: setSrc, sc: sc, smpBox: smpBox, head: head, left: left, sel: sel, demo: demo, width: function () { return W; }, height: function () { return H; }, wx: function () { return wx; }, sun: sun, label: WX, region: function () { return REG[sel.value][0]; }, smpText: function () { return smpNow.textContent; }, resize: function () { size(); drawSmp(); } };
-  if (!window.SCENE_DEMO) { ["pup.js", "brain.js", "game.js"].forEach(function (f) { var p = el("script"); p.src = f + "?v=1222i"; p.async = false; document.body.appendChild(p); }); }
+  if (!window.SCENE_DEMO) { ["pup.js", "brain.js", "game.js"].forEach(function (f) { var p = el("script"); p.src = f + "?v=1222j"; p.async = false; document.body.appendChild(p); }); }
 })();
