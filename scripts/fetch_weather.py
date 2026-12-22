@@ -187,8 +187,18 @@ def main():
             errors += errs
             if data:
                 regions[name] = data
-    if len(regions) < len(REGIONS) // 2:
-        print(f"::error::기상청 자료를 받지 못했습니다 ({len(regions)}/{len(REGIONS)}곳). {errors[0] if errors else ''}")
+    before = old.get("regions", {})
+    for region in [r for r in REGIONS if r[0] not in regions]:       # 실패한 곳은 잠시 뒤 하나씩 다시
+        time.sleep(5)
+        name, data, errs = one(now, region, before.get(region[0], {}).get("days", []))
+        errors += errs
+        if data:
+            regions[name] = data
+    fresh = len(regions)
+    for name, data in before.items():                                # 그래도 안 되면 직전 자료를 둔다
+        regions.setdefault(name, data)
+    if fresh < len(REGIONS) // 2:
+        print(f"::error::기상청 자료를 받지 못했습니다 ({fresh}/{len(REGIONS)}곳). {errors[0] if errors else ''}")
         sys.exit(1)
     if old.get("regions") == regions:
         print("새 발표 자료 없음")
