@@ -822,7 +822,8 @@ ul.list a, ul.list button.item { padding:12px 4px; }
       }
       /* 태양광이 아닌 발전시설(풍력·수력·지열·연료전지 등)의 기준은 제외한다. (‘발전시설’이라는 말만 같아서 딸려 오는 것을 막는다) */
       var OTHERHEAD = /^\s*\d{1,2}\.\s*[^.]{0,80}?(?:도축|자원\s*순환|폐기물\s*처리|폐차장|고물상|야적장|고형\s*연료)/;      // ‘3. 도축시설은 …’ ‘4. 자원순환 관련 시설 … 개발행위 허가는’ 처럼 다른 시설의 호(보은군)
-      function offTopic(t) { return (NONSOL.test(t) || OTHERHEAD.test(t)) && !/태양\s*광|태양\s*열|태양\s*에너지/.test(t); }
+      var OTHERSEC = /^\s*(?:[가-힣]|\d{1,2})\s*[.)]\s*(?:(?:태양광|재생\s*에너지)\s*)?발전\s*(?:시설물?|설비)\s*(?:이\s*)?외(?![부벽곽])/;      // ‘나. 발전시설물 외 특정 건축물 또는 공작물’ 아래는 공장·묘지 등의 기준이다(무주군)
+      function offTopic(t) { return OTHERSEC.test(t) || ((NONSOL.test(t) || OTHERHEAD.test(t)) && !/태양\s*광|태양\s*열|태양\s*에너지/.test(t)); }
       function dropOtherBlocks(x) {      // 한 줄에 1. 2. 3. 호가 붙어 있을 때, 다른 시설(도축·자원순환 등)의 호는 태양 말이 없으면 통째로 뺀다
         var re = /([.가-힣)>\]])\s*(\d{1,2})\.(?=\s*[「『“"'(<가-힣])/g, m, cuts = [], last = 0;
         while ((m = re.exec(x))) { if (+m[2] === last + 1) { cuts.push(m.index + m[1].length); last = +m[2]; } }
@@ -951,7 +952,7 @@ ul.list a, ul.list button.item { padding:12px 4px; }
         });
         raws.forEach(function (raw, i) {
           var lv = lvOf(raw);
-          if (wl >= 0 && ((lv > 0 && lv <= wl) || (lv <= wl && /태양\s*광/.test(raw)))) wl = -1;      // 같은 깊이 이상의 새 항목이 나오면 제외 끝
+          if (wl >= 0 && ((lv > 0 && lv <= wl) || (lv <= wl && /태양\s*광/.test(raw)) || (wl === 0 && lv > 0 && /태양\s*광/.test(raw)))) wl = -1;      // 같은 깊이 이상의 새 항목이 나오면 제외 끝
           if (wl < 0 && offTopic(raw)) wl = lv;      // 풍력 등 제목이 나오면 그 아래 세부 항목도 함께 제외
           skip[i] = wl >= 0;
         });
@@ -1252,7 +1253,7 @@ ul.list a, ul.list button.item { padding:12px 4px; }
     }
     function renderSolar(box, d) {
       box.textContent = "";
-      var head = el("div", "st", "☀ 태양광 설치기준"); head.appendChild(el("small", "", "거리·경사 기준 자동 정리 · 전체 원문은 아래 버튼 · 요약규칙 12/22-n"));
+      var head = el("div", "st", "☀ 태양광 설치기준"); head.appendChild(el("small", "", "거리·경사 기준 자동 정리 · 전체 원문은 아래 버튼 · 요약규칙 12/23-a"));
       box.appendChild(head);
       var law = d.law || [], byl = (d.byl || []).filter(function (b) { return b.groups && b.groups.length; });
       if (!law.length && !byl.length) {
