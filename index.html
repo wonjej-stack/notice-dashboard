@@ -574,16 +574,37 @@
       }
       if (last < text.length) node.appendChild(document.createTextNode(text.slice(last)));
     }
+    /* 원문 한 줄에 ①②, 1. 2., 가. 나., (1) (2) 가 이어 붙어 있으면 항목마다 줄을 나눈다. 글자는 바꾸지 않고 줄바꿈과 들여쓰기만 한다. */
+    function splitPara(t) {
+      var mk = "\u0001";
+      var x = String(t || "")
+        .replace(/\s*([①-⑳㉑-㉟])/g, mk + "C$1")
+        .replace(/([.가-힣)>\]])\s*(\d{1,2})\.(?=\s*[「『“"'(가-힣])/g, "$1" + mk + "N$2.")
+        .replace(/([.다것음함)>\]])\s*([가나다라마바사아자차])\.(?=\s)/g, "$1" + mk + "K$2.")
+        .replace(/([.다것음함)>\]])\s*(\(\d{1,2}\))(?=\s*[가-힣「“])/g, "$1" + mk + "P$2");
+      if (x.indexOf(mk) < 0) return [{ t: t, ind: 0 }];
+      var out = [], IND = { C: 0, N: 12, K: 24, P: 36 };
+      x.split(mk).forEach(function (seg, i) {
+        if (!seg.trim()) return;
+        var ty = "C"; if (i > 0) { ty = seg.charAt(0); seg = seg.slice(1); }
+        out.push({ t: seg.trim(), ind: IND[ty] || 0 });
+      });
+      return out.length ? out : [{ t: t, ind: 0 }];
+    }
     function renderGroups(box, groups) {
       groups.forEach(function (g) {
         var gd = el("div", "grp");
         if (g.ctx) gd.appendChild(el("div", "ctx", "└ 상위 항목: " + g.ctx));
         var base = 0;
         (g.lines || []).forEach(function (t, i) {
-          var l = el("div", "ln"); var lv = lvOf(t);
+          var lv = lvOf(t);
           if (i === 0) base = lv || 1;
-          if (lv > base) l.style.paddingLeft = Math.min(lv - base, 5) * 12 + "px";
-          hiText(l, t); gd.appendChild(l);
+          var pad = lv > base ? Math.min(lv - base, 5) * 12 : 0;
+          splitPara(t).forEach(function (pc, k) {      // 한 줄에 붙어 있는 ①항·1.호·가.목을 줄바꿈해 읽기 쉽게
+            var l = el("div", "ln"); var pp = pad + (k ? pc.ind : 0);
+            if (pp) l.style.paddingLeft = pp + "px";
+            hiText(l, pc.t); gd.appendChild(l);
+          });
         });
         box.appendChild(gd);
       });
@@ -878,7 +899,8 @@
           });
         });
       }
-      (d.law || []).forEach(function (a) { if (offTopic(a.ref || "")) return; var gt = !ANCHX.test(a.ref || ""); a.groups.forEach(function (g) { feed(g.lines, shortSrc(a.ref), gt); }); });
+      var solOnly = (d.law || []).some(function (a) { return /태양/.test(a.ref || ""); });      // 태양 전용 조문이 있으면 ‘자원순환 관련 시설 및 발전시설 등’ 같은 여러 시설 겸용 조문은 쓰지 않는다(연천군 제21조의3)
+      (d.law || []).forEach(function (a) { if (offTopic(a.ref || "")) return; if (solOnly && /자원\s*순환|폐기물|공장/.test(a.ref || "") && !/태양/.test(a.ref || "")) return; var gt = !ANCHX.test(a.ref || ""); a.groups.forEach(function (g) { feed(g.lines, shortSrc(a.ref), gt); }); });
       (d.byl || []).forEach(function (b) {
         (b.groups || []).forEach(function (g) {
           if (g.ctx && offTopic(g.ctx)) return;      // 이 항목이 속한 윗 제목이 풍력 등이면 제외
@@ -1005,7 +1027,7 @@
     }
     function renderSolar(box, d) {
       box.textContent = "";
-      var head = el("div", "st", "☀ 태양광 설치기준"); head.appendChild(el("small", "", "거리·경사 기준 자동 정리 · 전체 원문은 아래 버튼 · 요약규칙 12/22-b"));
+      var head = el("div", "st", "☀ 태양광 설치기준"); head.appendChild(el("small", "", "거리·경사 기준 자동 정리 · 전체 원문은 아래 버튼 · 요약규칙 12/22-c"));
       box.appendChild(head);
       var law = d.law || [], byl = (d.byl || []).filter(function (b) { return b.groups && b.groups.length; });
       if (!law.length && !byl.length) {
