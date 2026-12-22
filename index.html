@@ -274,6 +274,44 @@
     .tbl td[data-label]::before { content: attr(data-label) " "; color: var(--muted); }
   }
 </style>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css">
+<style>
+/* 디자인 2026-12-22 (시안 B: 밝고 담백하게) — 이 블록을 지우면 이전 모양으로 돌아갑니다 */
+:root { --bg:#fff; --card:#fff; --text:#1a2321; --muted:#66716f; --line:#e6e9e8; --accent:#17695a; --accent-soft:#eaf4f1; }
+@media (prefers-color-scheme: dark) { :root { --bg:#111615; --card:#111615; --text:#e8eeec; --muted:#96a3a0; --line:#27302e; --accent:#63c3ac; --accent-soft:#16302a; } }
+body { font-family:"Pretendard Variable","Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif; font-variant-numeric:tabular-nums; }
+header { max-width:1440px; margin:0 auto; padding:26px 32px 16px; align-items:center; border-bottom:2px solid var(--text); }
+header h1 { font-size:24px; font-weight:800; letter-spacing:-.025em; }
+.mkt a { border:0; border-radius:0; flex-direction:column; gap:0; padding:0 0 0 24px; background:transparent; }
+.mkt b { font-size:19px; letter-spacing:-.02em; }
+.grid { max-width:1440px; margin:0 auto; column-gap:40px; row-gap:36px; padding:24px 32px 40px; }
+.panel { border:0; border-radius:0; border-top:1px solid var(--text); }
+.panel.wide { min-height:0; }
+.panel-head { padding:14px 0 12px; }
+.panel-head h2 { font-size:18px; font-weight:800; letter-spacing:-.025em; }
+.fold .arr { background:transparent; color:var(--muted); font-size:10px; }
+.p4-body, .mk-body { padding-left:0; padding-right:0; }
+ul.list a, ul.list button.item { padding:12px 4px; }
+.tbl th, .tbl td { padding-left:4px; padding-right:12px; }
+.foot { padding:9px 0; font-size:11.5px; }
+.picker, .r918box, .detail, .detail-bar, .state { margin-left:0; margin-right:0; padding-left:0; padding-right:0; }
+.btn { background:var(--card); color:var(--text); border:1px solid var(--line); border-radius:6px; font-weight:600; }
+.btn:hover { border-color:var(--accent); color:var(--accent); }
+.btn.pri, #p4-add { background:var(--accent); border-color:var(--accent); color:#fff; }
+.btn.pri:hover, #p4-add:hover { color:#fff; }
+.p4-links .btn { border:0; padding:2px 14px 2px 0; color:var(--accent); background:transparent; }
+.chip[aria-pressed="true"] { background:var(--accent); border-color:var(--accent); color:#fff; }
+.mk-tile { background:transparent; border-radius:0; border-left:2px solid var(--line); }
+@media (min-width:901px) { .mk-svg text { font-size:5.8px; } .mk-svg .ln { stroke-width:1.1; } }
+@media (max-width:900px) { header { padding:18px 16px 12px; } .grid { padding:16px 16px 32px; } .mkt { margin-left:0; width:100%; } .mkt a { padding:0; margin-right:22px; } }
+.r918box { margin-left:0; margin-right:0; }
+@media (prefers-color-scheme: dark) { .btn.pri, #p4-add, .btn.pri:hover, #p4-add:hover, .chip[aria-pressed="true"] { color:#0c1a16; } }
+@media (max-width:600px) { .tbl tr { padding-left:0; padding-right:0; } .tbl td { padding-left:0; padding-right:10px; } }
+.detail-bar, .detail { padding-left:3px; padding-right:3px; }
+.warn { margin-left:0; margin-right:0; }
+.dn { color:#1d5fc4; }   /* 가격 하락은 파란색 */
+@media (prefers-color-scheme: dark) { .dn { color:#8fc0ff; } }
+</style>
 </head>
 <body>
 <header>
