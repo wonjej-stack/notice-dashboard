@@ -877,7 +877,7 @@
         var m = /(?:태양|발전\s*(?:시설|설비))[^.①-⑳]{0,60}이격\s*거리[^.①-⑳]{0,60}(?:대하여는|관하여는|은|는)\s*「?\s*(?:신\s*에너지\s*및\s*)?재생\s*에너지[^」.]{0,40}법」?(?:\s*제\s*\d+\s*조(?:의\s*\d+)?(?:\s*제\s*\d+\s*항)?)?(?:\s*및\s*「[^」]{0,60}조례」)?(?:에서|에)?\s*(?:정하는\s*바에\s*)?따른다/.exec(one);
         if (m) byLaw.push({ t: m[0] + ".", src: src });
         var f = /(?:토지에\s*설치하는\s*)?(?:태양광\s*)?(?:발전\s*(?:시설|설비))(?:을|를|은|는)?[^.①-⑳]{0,30}경계[^.①-⑳]{0,40}\d+(?:\.\d+)?\s*(?:미터|m)\s*이상의?[^.①-⑳]{0,30}울타리(?:[^.]|(?<=\d)\.(?=\d))*/.exec(one);
-        if (f && !/권고/.test(raw)) fence.push({ t: f[0].replace(/\s+/g, " ").trim() + ".", src: src });
+        if (f && !/권고/.test(raw) && !/(?:않|아니)[^.]{0,8}수\s*있/.test(f[0])) fence.push({ t: f[0].replace(/\s+/g, " ").trim().replace(/(것|다|함)\s*\d{1,2}$/, "$1") + ".", src: src });
       }
       var wideExc = [];      // ‘가∼사의 규정에도 불구하고 …’ 처럼 목록 전체에 걸리는 예외(단양군)
       function feed(lines, src, gate) {
@@ -1012,7 +1012,7 @@
         });
       }
       var solOnly = (d.law || []).some(function (a) { return /태양/.test(a.ref || ""); });      // 태양 전용 조문이 있으면 ‘자원순환 관련 시설 및 발전시설 등’ 같은 여러 시설 겸용 조문은 쓰지 않는다(연천군 제21조의3)
-      (d.law || []).forEach(function (a) { if (offTopic(a.ref || "")) return; if (solOnly && /자원\s*순환|폐기물|공장/.test(a.ref || "") && !/태양/.test(a.ref || "")) return; var gt = !ANCHX.test(a.ref || ""); a.groups.forEach(function (g) { feed(g.lines, shortSrc(a.ref), gt); }); });
+      (d.law || []).forEach(function (a) { if (offTopic(a.ref || "")) return; var at = (a.ref || "") + " " + a.groups.map(function (g) { return (g.lines || []).join(" "); }).join(" "); if (!/태양/.test(at) && /고형\s*연료|화석\s*연료/.test(at.slice(0, 300))) return; if (solOnly && /자원\s*순환|폐기물|공장/.test(a.ref || "") && !/태양/.test(a.ref || "")) return; var gt = !ANCHX.test(a.ref || ""); a.groups.forEach(function (g) { feed(g.lines, shortSrc(a.ref), gt); }); });
       (d.byl || []).forEach(function (b) {
         (b.groups || []).forEach(function (g) {
           if (g.ctx && offTopic(g.ctx)) return;      // 이 항목이 속한 윗 제목이 풍력 등이면 제외
@@ -1067,11 +1067,20 @@
         if (r.cat !== "발전시설 설치기준" && !r.def && /완충\s*(?:공간|구역|녹지)|울타리|차폐\s*(?:수목|시설|막)|수목\s*식재/.test(r.text || "") && !/입지하지|입지할\s*수\s*없/.test(r.text || "")) { r.cat = "발전시설 설치기준"; r.ci = 90; }
       });
       byLaw.slice(0, 1).forEach(function (x) { rows.push({ cat: "이격거리", ci: 1, cl: x.t, text: x.t, vals: [], src: x.src, adj: false, basis: [] }); });
-      if (rows.length && !byLaw.length && !rows.some(function (r) { return r.ci < 80; })) {
+      var noSet = !byLaw.length && !rows.some(function (r) { return r.ci < 80; });
+      var lawTxt = (d.law || []).map(function (p) { return (p.groups || []).map(function (g) { return (g.lines || []).join(" "); }).join(" "); }).join(" ");
+      var bylMiss = noSet && d.refMiss && /이격\s*거리[^①-⑳]{0,60}별표\s*\d/.test(lawTxt);
+      if (bylMiss) rows.push({ miss: true, cat: "이격거리", ci: 1, cl: "", text: "거리 기준은 ‘별표 " + (d.refNums || []).slice(0, 3).join("·") + "’에 있는데, 법제처에서 아직 그 별표를 받지 못해 숫자를 보여드리지 못합니다. 조례 원문에서 별표를 확인해 주세요.", vals: [], src: "", adj: false, basis: [] });
+      if (!bylMiss && rows.length && noSet) {
         var allTxt = [].concat(d.law || [], d.byl || []).map(function (p) { return (p.groups || []).map(function (g) { return (g.ctx || "") + " " + (g.lines || []).join(" "); }).join(" "); }).join(" ");
         if (/\(\s*이격\s*거리\s*\)|제\s*\d+\s*호의\s*이격\s*거리\s*기준/.test(allTxt)) rows.push({ cat: "이격거리", ci: 1, cl: "", text: "원문 별표에 이격거리 기준이 있지만 자동으로 읽지 못했습니다. 아래 별표 원문을 확인해 주세요.", vals: [], src: "", adj: false, basis: [] });
       }
       if (!rows.some(function (r) { return r.cat === "발전시설 설치기준" && !r.def; })) fence.slice(0, 1).forEach(function (x) { rows.push({ cat: "발전시설 설치기준", ci: 90, cl: x.t, text: x.t, vals: [], src: x.src, adj: false, basis: [] }); });
+      rows.slice().forEach(function (r) {
+        if (!/농어촌$/.test(r.text || "")) return;
+        var nx = rows.filter(function (q) { return q !== r && q.src === r.src && /^…?\s*도로(?:로부터|에서)/.test(q.text || ""); })[0];
+        if (nx) { nx.text = r.text + nx.text.replace(/^…\s*/, ""); rows.splice(rows.indexOf(r), 1); }
+      });
       rows.forEach(function (r) { if (r.cat === "경사도") r.text = (r.text || "").replace(/^…?\s*제\s*\d+\s*항(?:\s*제\s*\d+\s*호)?에도\s*불구하고\s*/, ""); });
       var moved = [];      // ‘…완화하여 적용할 수 있다’ 처럼 기준을 느슨하게 해 주는 문장은 기준 항목이 아니라 예외조항이다(영월군·정선군 ‘주민참여형 마을공동사업’)
       for (var mi = rows.length - 1; mi >= 0; mi--) if (rows[mi].cat === "발전시설 설치기준" && !rows[mi].def && /완화(?:하여|해서)?\s*적용|적용하지\s*(?:아니|않)/.test(rows[mi].text || "")) moved.unshift(rows.splice(mi, 1)[0].text);
@@ -1169,16 +1178,16 @@
     }
     function renderSolar(box, d) {
       box.textContent = "";
-      var head = el("div", "st", "☀ 태양광 설치기준"); head.appendChild(el("small", "", "거리·경사 기준 자동 정리 · 전체 원문은 아래 버튼 · 요약규칙 12/22-l"));
+      var head = el("div", "st", "☀ 태양광 설치기준"); head.appendChild(el("small", "", "거리·경사 기준 자동 정리 · 전체 원문은 아래 버튼 · 요약규칙 12/22-m"));
       box.appendChild(head);
       var law = d.law || [], byl = (d.byl || []).filter(function (b) { return b.groups && b.groups.length; });
       if (!law.length && !byl.length) {
         box.appendChild(el("div", "sm", d.bylTotal === 0 ? "법제처에서 이 조례의 별표를 받지 못해 본문만 확인했고, 본문에서는 태양광 관련 규정을 찾지 못했습니다. 개정 직후에는 별표가 늦게 등록될 수 있으니 원문에서 확인해 주세요." : "자동 판별 결과, 이 조례의 본문과 별표에서 태양광 관련 규정을 찾지 못했습니다."));
       } else {
-        var rows = summarize({ law: law, byl: byl });
+        var rows = summarize({ law: law, byl: byl, refMiss: d.refMiss, refNums: d.refNums });
         if (rows.length) renderSummary(box, rows);
         else box.appendChild(el("div", "sm", onlyBldgList(law, byl) && !d.refMiss && !(d.unread || []).length ? "읽은 본문과 별표에서는 태양광 거리·경사 기준이 확인되지 않았습니다. ‘발전시설’은 용도지역별 건축물 목록에만 나옵니다." : "거리·경사 기준을 자동으로 정리하지 못했습니다. 아래 ‘전체 발췌’에서 원문을 확인해 주세요."));
-        if (d.refMiss) box.appendChild(el("div", "sm", "※ 조례 본문이 " + ((d.refNums && d.refNums.length) ? "‘별표 " + d.refNums.slice(0, 3).join("·") + "’" : "별표") + "을(를) 기준으로 가리키지만, 법제처에서 그 별표 파일을 찾지 못해 이 부분은 요약에 포함되지 않았습니다. 법제처 원문에서 확인해 주세요."));
+        if (d.refMiss && !(rows || []).some(function (r) { return r.miss; })) box.appendChild(el("div", "sm", "※ 조례 본문이 " + ((d.refNums && d.refNums.length) ? "‘별표 " + d.refNums.slice(0, 3).join("·") + "’" : "별표") + "을(를) 기준으로 가리키지만, 법제처에서 그 별표 파일을 찾지 못해 이 부분은 요약에 포함되지 않았습니다. 법제처 원문에서 확인해 주세요."));
         renderPics(box, d.byl || []);
         var full = el("div", "sfull"); full.hidden = true;
         if (law.length) {
