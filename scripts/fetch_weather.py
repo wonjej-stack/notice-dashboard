@@ -1,0 +1,135 @@
+"""기상청 단기예보 조회서비스(공공데이터포털)에서 18개 지역 날씨를 받아 data/weather.json 에 저장합니다.
+
+- 인증키는 GitHub Secret(DATA_GO_KR_KEY)으로만 받습니다. 요청 주소에 키가 들어가므로 주소·예외 내용은 출력하지 않습니다.
+- 현재값은 초단기실황, 앞으로 6시간은 초단기예보를 씁니다.
+"""
+import json
+import math
+import os
+import sys
+import time
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from urllib.parse import unquote
+
+import requests
+
+BASE = "https://apis.data.go.kr/1360000/VilageFcstInfoService_2.0/"
+KEY = unquote(os.environ.get("DATA_GO_KR_KEY", "").strip())
+OUT = Path(__file__).resolve().parent.parent / "data" / "weather.json"
+KST = timezone(timedelta(hours=9))
+
+# 화면(scene.js)의 지역 목록과 이름이 같아야 합니다.
+REGIONS = [("서울", 37.57, 126.98), ("부산", 35.18, 129.08), ("대구", 35.87, 128.6), ("인천", 37.46, 126.71), ("광주", 35.16, 126.85),
+           ("대전", 36.35, 127.38), ("울산", 35.54, 129.31), ("세종", 36.48, 127.29), ("경기(수원)", 37.26, 127.03), ("강원(춘천)", 37.88, 127.73),
+           ("강원(강릉)", 37.75, 128.88), ("충북(청주)", 36.64, 127.49), ("충남(서산)", 36.78, 126.45), ("전북(전주)", 35.82, 127.15),
+           ("전남(해남)", 34.57, 126.6), ("경북(안동)", 36.57, 128.73), ("경남(창원)", 35.23, 128.68), ("제주", 33.5, 126.53)]
+
+
+def grid(lat, lon):
+    """위·경도를 기상청 5km 격자 번호(nx, ny)로 바꿉니다. (람베르트 정각원추도법)"""
+    d = math.pi / 180
+    re = 6371.00877 / 5.0
+    s1, s2, olon, olat = 30 * d, 60 * d, 126 * d, 38 * d
+    sn = math.log(math.cos(s1) / math.cos(s2)) / math.log(math.tan(math.pi / 4 + s2 / 2) / math.tan(math.pi / 4 + s1 / 2))
+    sf = math.tan(math.pi / 4 + s1 / 2) ** sn * math.cos(s1) / sn
+    ro = re * sf / math.tan(math.pi / 4 + olat / 2) ** sn
+    ra = re * sf / math.tan(math.pi / 4 + lat * d / 2) ** sn
+    theta = lon * d - olon
+    if theta > math.pi:
+        theta -= 2 * math.pi
+    if theta < -math.pi:
+        theta += 2 * math.pi
+    theta *= sn
+    return int(math.floor(ra * math.sin(theta) + 43 + 0.5)), int(math.floor(ro - ra * math.cos(theta) + 136 + 0.5))
+
+
+def call(op, base, nx, ny):
+    """결과: (code, msg, items)"""
+    params = {"serviceKey": KEY, "pageNo": 1, "numOfRows": 100, "dataType": "JSON",
+              "base_date": base.strftime("%Y%m%d"), "base_time": base.strftime("%H%M"), "nx": nx, "ny": ny}
+    for i in range(3):
+        try:
+            r = requests.get(BASE + op, params=params, timeout=30)
+        except requests.RequestException as ex:
+            last = ("NET", type(ex).__name__, [])
+            time.sleep(3 * (i + 1))
+            continue
+        try:
+            j = r.json()["response"]
+            code, msg = str(j["header"]["resultCode"]), str(j["header"]["resultMsg"])
+            items = j["body"]["items"]["item"] if code == "00" else []
+            return code, msg, items
+        except Exception:
+            text = r.text.replace(KEY, "***")[:160].replace("\n", " ")
+            return "HTTP%d" % r.status_code, text, []
+    return last
+
+
+def latest(op, now, minute, delay, nx, ny):
+    """가장 최근 발표분을 받습니다. 아직 안 올라왔으면 한 시간 앞의 것을 받습니다."""
+    t = now - timedelta(minutes=delay)
+    base = t.replace(minute=minute, second=0, microsecond=0)
+    if base > t:
+        base -= timedelta(hours=1)
+    for _ in range(2):
+        code, msg, items = call(op, base, nx, ny)
+        if code == "00" and items:
+            return base, items, ""
+        if code != "03":          # 03 = 자료 없음(아직 발표 전)
+            break
+        base -= timedelta(hours=1)
+    return None, [], f"{code} {msg}"
+
+
+def num(v):
+    try:
+        f = float(v)
+        return f if -90 < f < 900 else None      # 900 이상·-900 이하는 결측
+    except (TypeError, ValueError):
+        return None
+
+
+def main():
+    if not KEY:
+        sys.exit("오류: DATA_GO_KR_KEY 가 없습니다.")
+    now = datetime.now(KST)
+    try:
+        old = json.loads(OUT.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        old = {}
+    regions, errors = {}, []
+    for name, lat, lon in REGIONS:
+        nx, ny = grid(lat, lon)
+        nb, ncst, e1 = latest("getUltraSrtNcst", now, 0, 12, nx, ny)
+        fb, fcst, e2 = latest("getUltraSrtFcst", now, 30, 47, nx, ny)
+        if e1 or e2:
+            errors.append(e1 or e2)
+        if not fcst:
+            if len(errors) >= 3 and not regions:
+                break                              # 처음부터 계속 실패하면 더 부르지 않는다
+            continue
+        cur = {i["category"]: i["obsrValue"] for i in ncst}
+        hours = {}
+        for i in fcst:
+            hours.setdefault((i["fcstDate"], i["fcstTime"]), {})[i["category"]] = i["fcstValue"]
+        regions[name] = {
+            "now": {"at": nb.strftime("%Y%m%d%H%M"), "t": num(cur.get("T1H")), "pty": num(cur.get("PTY")),
+                    "wsd": num(cur.get("WSD")), "reh": num(cur.get("REH"))} if nb else None,
+            "hours": [{"d": d, "h": int(t[:2]), "t": num(v.get("T1H")), "pty": num(v.get("PTY")), "sky": num(v.get("SKY")),
+                       "lgt": num(v.get("LGT")), "wsd": num(v.get("WSD")), "reh": num(v.get("REH"))}
+                      for (d, t), v in sorted(hours.items())],
+        }
+    if len(regions) < len(REGIONS) // 2:
+        print(f"::error::기상청 자료를 받지 못했습니다 ({len(regions)}/{len(REGIONS)}곳). {errors[0] if errors else ''}")
+        sys.exit(1)
+    if old.get("regions") == regions:
+        print("새 발표 자료 없음")
+        return
+    OUT.write_text(json.dumps({"updated": now.strftime("%Y-%m-%dT%H:%M:%S+09:00"), "source": "기상청 단기예보 조회서비스",
+                               "regions": regions}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    print(f"저장: {len(regions)}곳" + (f", 실패 {len(errors)}건 ({errors[0]})" if errors else ""))
+
+
+if __name__ == "__main__":
+    main()

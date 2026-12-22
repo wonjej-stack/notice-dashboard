@@ -73,11 +73,11 @@
     if (nmSel.parentNode !== nm) nm.appendChild(nmSel); while (nm.lastChild !== nmSel) nm.removeChild(nm.lastChild); if (document.activeElement !== nmSel) nmSel.value = A.sel.value;
     if (!w.ok) { nm.appendChild(el("div", "", w.err ? "날씨를 불러오지 못했어요" : "날씨를 불러오는 중…")); return; }
     nm.appendChild(box(window.SCENE_DEMO ? "지금 (예시)" : "지금", (w.temp == null ? "" : Math.round(w.temp) + "° ") + A.label[w.type]));
-    nm.appendChild(box("구름 · 바람", Math.round(w.cloud) + "% · " + w.wind.toFixed(1) + "m/s"));
+    nm.appendChild(w.kma ? box("바람 · 습도", w.wind.toFixed(1) + "m/s" + (w.reh == null ? "" : " · " + Math.round(w.reh) + "%")) : box("구름 · 바람", Math.round(w.cloud) + "% · " + w.wind.toFixed(1) + "m/s"));
     nm.appendChild(box("해 뜸 · 해 짐", hm(s.r) + " · " + hm(s.s)));
     var sm = el("a", "smp"); sm.href = "#mk-panel"; sm.title = "시세 추이 보기"; sm.appendChild(box("지금 SMP (육지)", A.smpText())); nm.appendChild(sm);
     (w.hours || []).forEach(function (x) { var d = el("div", "hr"); d.appendChild(el("span", "", x.h + "시")); d.appendChild(el("b", "", Math.round(x.t) + "°")); d.appendChild(el("span", "", A.label[x.k])); nm.appendChild(d); });
-    var src = el("small", "", "날씨: "), a = el("a", "", "MET Norway"); a.href = "https://api.met.no/"; a.target = "_blank"; a.rel = "noopener"; src.appendChild(a); src.appendChild(document.createTextNode(" (CC BY 4.0)")); nm.appendChild(src);
+    var src = el("small", "", "날씨: "), a = el("a", "wx-src"); A.setSrc(a); a.target = "_blank"; a.rel = "noopener"; src.appendChild(a); nm.appendChild(src);
   }
 
   /* ---- 코인 ---- */
