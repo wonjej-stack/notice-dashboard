@@ -131,7 +131,7 @@
   .pill.sol { background: var(--accent-soft); color: var(--accent); font-weight: 600; margin-left: 6px; }
   .pill.r918 { margin-left: 6px; border: 1px solid var(--line); color: var(--muted); }
   .pill.r918.tag { background: #e6f4ea; border-color: #b7dcc2; color: #1e6b37; font-weight: 600; }
-  .pill.r918.enf { background: #fff4e0; border-color: #efd29a; color: #8a5a00; }
+  .pill.r918.enf, .pill.r918.chk { background: #fff4e0; border-color: #efd29a; color: #8a5a00; }
   .o-solar .r918line { margin: 6px 0 0; }
   .o-solar .r918line .pill { margin-left: 0; }
   .r918box { font-size: 12px; margin: 8px 16px 4px; }
@@ -533,8 +533,9 @@
     function showState(text) { $ul.textContent = ""; $state.textContent = text; $state.hidden = false; }
 
     /* ---- 재생에너지법(2026.9.18 시행) 이후 조례 개정 여부 ---- */
-    var R918 = { tag: "법 시행 후 태양광 조항 개정", enf: "9.18 후 조례 개정 · 해당 조항 확인 필요", none: "9.18 후 개정 없음" };
-    function pill918(r) { return el("span", "pill r918 " + r.k, R918[r.k] + (r.k !== "none" && r.d ? " " + dotted(r.d) : "")); }
+    var R918 = { tag: "법 시행 후 태양광 조항 개정", chk: "태양광 관련 조문 개정 · 내용 확인 필요", same: "조례는 개정 · 태양광 조항 개정 표시 없음", none: "9.18 후 개정 없음",
+      enf: "9.18 후 조례 개정 · 해당 조항 확인 필요" };      // enf: 이전 방식으로 수집된 값(다음 수집 때 chk/same 으로 바뀜)
+    function pill918(r) { return el("span", "pill r918 " + r.k, R918[r.k] + (r.k !== "none" && r.k !== "same" && r.d ? " " + dotted(r.d) : "")); }
     function renderStatus(box, it) {      // 태양광 설치기준 상자의 제목 바로 아래: 법 시행 후 개정 여부
       var head = box.firstChild, ref = head ? head.nextSibling : null;
       if (it && it.r918 && R918[it.r918.k]) { var l = el("div", "r918line"); l.appendChild(pill918(it.r918)); box.insertBefore(l, ref); }
@@ -544,11 +545,11 @@
       var code = $sido.value;
       var list = (data.items || []).filter(function (it) { return it.solar === 1 && it.r918 && R918[it.r918.k] && (!code || it.ctpv === code); });
       $box.hidden = !list.length; if (!list.length) return;
-      var by = { tag: [], enf: [], none: [] };
+      var by = { tag: [], chk: [], enf: [], same: [], none: [] };
       list.forEach(function (it) { by[it.r918.k].push(it); });
       $box.textContent = "";
-      $box.appendChild(el("summary", "", (code ? $sido.options[$sido.selectedIndex].text.replace(/\s*\(.*\)\s*$/, "") : "전국") + " 법 개정 반영 현황 · 조항 개정 " + by.tag.length + " · 확인 필요 " + by.enf.length + " · 개정 없음 " + by.none.length));
-      ["none", "enf", "tag"].forEach(function (k) {
+      $box.appendChild(el("summary", "", (code ? $sido.options[$sido.selectedIndex].text.replace(/\s*\(.*\)\s*$/, "") : "전국") + " 법 개정 반영 현황 · 조항 개정 " + by.tag.length + " · 확인 필요 " + (by.chk.length + by.enf.length) + " · 태양광 조항 개정 표시 없음 " + (by.same.length + by.none.length)));
+      ["none", "same", "chk", "enf", "tag"].forEach(function (k) {
         if (!by[k].length) return;
         var g = el("div", "g"); g.appendChild(el("span", "pill r918 " + k, R918[k] + " " + by[k].length + "곳")); g.appendChild(document.createElement("br"));
         by[k].slice().sort(function (a, b) { return String(a.org).localeCompare(String(b.org), "ko"); }).forEach(function (it) {
@@ -559,7 +560,7 @@
         });
         $box.appendChild(g);
       });
-      $box.appendChild(el("div", "n", "태양광 규정이 있는 조례만 셉니다. 조문의 <개정> 날짜와 조례 시행일로 자동 판별한 것이며, 법에 맞게 고쳤는지까지 확인한 것은 아닙니다. ‘개정 없음’이라도 이미 기준 안이면 고칠 필요가 없을 수 있고, 시행 전에 미리 고친 곳도 여기에 들어갑니다."));
+      $box.appendChild(el("div", "n", "태양광 규정이 있는 조례만 셉니다. 태양광 조문의 <개정> 날짜로 자동 판별한 것이며, 법에 맞게 고쳤는지까지 확인한 것은 아닙니다. 시행일이 9.18 이후여도 부서 명칭 등 다른 내용만 바뀐 곳이 있고, 날짜 표시 없이 바뀐 별표는 놓칠 수 있습니다. ‘개정 없음’이라도 이미 기준 안이면 고칠 필요가 없을 수 있고, 시행 전에 미리 고친 곳도 여기에 들어갑니다."));
     }
 
     function renderList() {
@@ -1173,7 +1174,7 @@
     }
     function renderSolar(box, d) {
       box.textContent = "";
-      var head = el("div", "st", "☀ 태양광 설치기준"); head.appendChild(el("small", "", "거리·경사 기준 자동 정리 · 전체 원문은 아래 버튼 · 요약규칙 12/22-i"));
+      var head = el("div", "st", "☀ 태양광 설치기준"); head.appendChild(el("small", "", "거리·경사 기준 자동 정리 · 전체 원문은 아래 버튼 · 요약규칙 12/22-j"));
       box.appendChild(head);
       var law = d.law || [], byl = (d.byl || []).filter(function (b) { return b.groups && b.groups.length; });
       if (!law.length && !byl.length) {
