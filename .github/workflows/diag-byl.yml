@@ -10,6 +10,10 @@ on:
         description: "확인할 지자체 이름 (쉼표로 구분, 예: 예산군,태안군)"
         required: true
         default: "예산군,태안군"
+      show:
+        description: "원문 줄을 그대로 볼 별표 번호(선택, 예: 27)"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -30,5 +34,6 @@ jobs:
         env:
           LAW_OC: ${{ secrets.LAW_OC }}
           NAMES: ${{ inputs.names }}
+          SHOW: ${{ inputs.show }}
           KEYWORDS: "도시계획,군계획"
           INSECURE_SSL: "N"

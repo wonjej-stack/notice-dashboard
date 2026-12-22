@@ -111,6 +111,10 @@ def main():
             except Exception as e:
                 print(f"      → 글자 뽑기 실패: {fo.mask(e)}")
                 continue
+            show = [x.strip() for x in os.environ.get("SHOW", "").split(",") if x.strip()]      # 원문 줄을 그대로 보고 싶은 별표 번호(예: 27)
+            if show and any(re.search(r"별표\s*" + x + r"(?!\s*의|\d)", nm) for x in show):
+                for i, l in enumerate(lines[:250]):
+                    print(f"        | {i} {l[:160]}")
             hits = [i for i, l in enumerate(lines) if solar.ANCHOR.search(l)]
             print(f"      글자 줄 {len(lines)}개 / '태양광·발전시설' 들어간 줄 {len(hits)}개")
             for i in hits[:4]:
