@@ -217,7 +217,13 @@
   /* ---- 강아지 움직임 ---- */
   var dogBtn = el("button", "sc-dog"), say = el("div", "sc-say"); dogBtn.type = "button"; say.hidden = true; say.style.zIndex = 9; dogBtn.style.zIndex = 4; sc.appendChild(dogBtn); sc.appendChild(say);
   var nap, napKey = "", faceKey = "", x = 120, y = 0, dir = 1, q = [], key = "", inside = false, wet = false, sayUntil = 0, now = 0;
-  function speak(text, at) { say.textContent = window.pupApi.name() + ": " + text; say.hidden = false; say.style.bottom = Math.max(72, Math.min(170, mouthH() + 62)) + "px"; say.style.transform = "translateX(" + Math.max(6, Math.min(A.width() - 240, at - 50)) + "px)"; sayUntil = now + Math.max(2400, text.length * 140); }
+  var sayW = 0;
+  function speak(text) { say.textContent = window.pupApi.name() + ": " + text; say.hidden = false; sayW = say.offsetWidth; sayUntil = now + Math.max(2400, text.length * 140); placeSay(); }
+  function placeSay() {      // 말풍선은 강아지를 따라다닌다. 집 안에 들어가 있을 때만 집 위에 뜬다
+    var at = inside ? houseX : x;
+    say.style.bottom = (inside && house ? house.offsetHeight + 14 : Math.max(72, Math.min(170, mouthH() + 62))) + "px";
+    say.style.transform = "translate(" + Math.max(6, Math.min(A.width() - sayW - 6, at - 50)).toFixed(1) + "px," + (inside ? 0 : y).toFixed(1) + "px)";
+  }
   function ctx() { var w = A.wx(), h = A.sun(); return { temp: w.temp, type: w.type, day: h.h > h.r && h.h < h.s }; }
   dogBtn.onclick = function () { var w = window.pupApi && window.pupApi.pet(); if (w) speak(BR.line("pet"), x); };
   function go(to, o) { o = o || {}; if (o.y == null) o.y = 0; o.to = Math.max(60, Math.min(A.width() - 60, to)); q.push(o); }
@@ -422,7 +428,7 @@
     dogBtn.classList.toggle("run", moving);
     dogBtn.style.transform = "translate(" + (x - w / 2).toFixed(1) + "px," + y.toFixed(1) + "px) scaleX(" + dir + ")";
     dogBtn.style.filter = "brightness(" + (.7 + .3 * tw) + ")";
-    if (ms > sayUntil) say.hidden = true;
+    if (ms > sayUntil) say.hidden = true; else if (!say.hidden) placeSay();
     if (plain() && ms - lastPlain > 3000) { lastPlain = ms; drawPlain(); }
   };
   addEventListener("resize", function () { build(); });
