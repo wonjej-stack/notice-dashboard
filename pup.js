@@ -29,7 +29,7 @@
   function lerp(a, b, t) { return a + (b - a) * t; }
 
   function traits() { var r = BREEDS[dog.br] || BREEDS[0]; return { name: r[0], size: r[1] }; }
-  function grown(g) { return lerp(0.62, 1, g) * lerp(1, traits().size, g); }
+  function grown(g) { return lerp(0.42, 1, g) * lerp(1, traits().size, g); }   // 아기는 어른의 절반 이하 크기에서 시작
   function art(g, o) { o = o || {}; o.baby = 1 - g; o.collar = g >= .33; return window.dogArt(traits().name, dog.mix, o); }
   function svg(g, mood) {                // 카드 그림. g: 0(갓 온 아기) ~ 1(어른)
     var r = art(g, { eyes: mood === "love" ? "happy" : "open", tongue: mood !== "low" }), s = grown(g);
@@ -173,6 +173,7 @@
     side: function () { return side(Math.min(1, growDays() / 30)); },
     name: function () { return dog.name; },
     body: body,
+    grow: function () { return Math.min(1, growDays() / 30); },
     mouth: function () { metric(); return lastMouth; },
     mouthY: function () { metric(); return lastMouthY; },
     feed: function () { if (!dog.name) return 0; var m = feedLeft(); if (m) return m; act("feed"); return 0; },

@@ -182,7 +182,7 @@
   var objs = {}, house, face, houseX = 0, built = false;
   function K() { return A.width() < 700 ? .62 : 1; }
   function place(id, it, x, z) {
-    var k = K(), e = el("button", "gm-obj"); e.type = "button"; e.title = it.n; e.style.width = it.w * k + "px"; e.style.height = it.h * k + "px"; e.style.left = x - it.w * k / 2 + "px"; e.style.zIndex = z;
+    var k = K() * (it.s || 1), e = el("button", "gm-obj"); e.type = "button"; e.title = it.n; e.style.width = it.w * k + "px"; e.style.height = it.h * k + "px"; e.style.left = x - it.w * k / 2 + "px"; e.style.zIndex = z;
     if (A.width() < 700 && it.up) e.style.bottom = 14 + it.up + "px";
     e.innerHTML = svg(it.w, it.h, it.art, it.night); sc.appendChild(e); objs[id] = { e: e, x: x, it: it, home: x }; return e;
   }
@@ -196,7 +196,8 @@
     if (nap) nap.remove(); nap = el("div", "gm-nap"); nap.hidden = true; sc.appendChild(nap); napKey = "";
     Object.keys(PLAY).forEach(function (id) { if (S.own[id]) place(id, PLAY[id], W * PLAY[id].at[narrow ? 1 : 0] + PLAY[id].w * k / 2, PLAY[id].z); });
     Object.keys(TOY).forEach(function (id) { if (S.own[id]) { var e = place(id, TOY[id], W * TOY[id].at[narrow ? 1 : 0] + 20, 8); e.style.bottom = "8px"; throwable(id, e); } });
-    var bw = place("bowl", BOWL, houseX - h.w * k / 2 - 14 * k, 8); bw.style.bottom = "8px"; bw.style.cursor = "pointer"; bw.onclick = feed; setFood(food);
+    var bs = window.pupApi && window.pupApi.grow ? .6 + .4 * window.pupApi.grow() : 1;      // 아기 때는 밥그릇도 작게
+    var bw = place("bowl", Object.assign({ s: bs }, BOWL), houseX - h.w * k / 2 - 14 * k, 8); bw.style.bottom = "8px"; bw.style.cursor = "pointer"; bw.onclick = feed; setFood(food);
     var t = bw.querySelector("text"); if (window.pupApi) t.textContent = window.pupApi.name() || "";
     q = []; built = true;
   }
@@ -204,7 +205,7 @@
   /* ---- 강아지 움직임 ---- */
   var dogBtn = el("button", "sc-dog"), say = el("div", "sc-say"); dogBtn.type = "button"; say.hidden = true; say.style.zIndex = 9; dogBtn.style.zIndex = 4; sc.appendChild(dogBtn); sc.appendChild(say);
   var nap, napKey = "", faceKey = "", x = 120, y = 0, dir = 1, q = [], key = "", inside = false, wet = false, sayUntil = 0, now = 0;
-  function speak(text, at) { say.textContent = window.pupApi.name() + ": " + text; say.hidden = false; say.style.transform = "translateX(" + Math.max(6, Math.min(A.width() - 240, at - 50)) + "px)"; sayUntil = now + Math.max(2400, text.length * 140); }
+  function speak(text, at) { say.textContent = window.pupApi.name() + ": " + text; say.hidden = false; say.style.bottom = Math.max(72, Math.min(170, mouthH() + 62)) + "px"; say.style.transform = "translateX(" + Math.max(6, Math.min(A.width() - 240, at - 50)) + "px)"; sayUntil = now + Math.max(2400, text.length * 140); }
   function ctx() { var w = A.wx(), h = A.sun(); return { temp: w.temp, type: w.type, day: h.h > h.r && h.h < h.s }; }
   dogBtn.onclick = function () { var w = window.pupApi && window.pupApi.pet(); if (w) speak(BR.line("pet"), x); };
   function go(to, o) { o = o || {}; if (o.y == null) o.y = 0; o.to = Math.max(60, Math.min(A.width() - 60, to)); q.push(o); }
