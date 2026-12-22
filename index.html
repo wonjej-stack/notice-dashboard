@@ -352,7 +352,7 @@
     </div>
     <ul class="list" id="p1-list" hidden></ul>
     <div class="scroll" id="p1-ord-list-view">
-      <details class="r918box" id="p1-r918" hidden></details>
+      <details class="r918box" id="p1-r918" open hidden></details>
       <ul class="list flat" id="p1-ord-ul"></ul>
       <div class="state" id="p1-ord-state">위에서 시·도와 시·군·구를 선택해 주세요.</div>
     </div>
@@ -549,7 +549,7 @@
       list.forEach(function (it) { by[it.r918.k].push(it); });
       $box.textContent = "";
       $box.appendChild(el("summary", "", (code ? $sido.options[$sido.selectedIndex].text.replace(/\s*\(.*\)\s*$/, "") : "전국") + " 법 개정 반영 현황 · 조항 개정 " + by.tag.length + " · 확인 필요 " + (by.chk.length + by.enf.length) + " · 태양광 조항 개정 표시 없음 " + (by.same.length + by.none.length)));
-      ["none", "same", "chk", "enf", "tag"].forEach(function (k) {
+      ["tag", "chk", "enf", "same", "none"].forEach(function (k) {
         if (!by[k].length) return;
         var g = el("div", "g"); g.appendChild(el("span", "pill r918 " + k, R918[k] + " " + by[k].length + "곳")); g.appendChild(document.createElement("br"));
         by[k].slice().sort(function (a, b) { return String(a.org).localeCompare(String(b.org), "ko"); }).forEach(function (it) {
@@ -1174,7 +1174,7 @@
     }
     function renderSolar(box, d) {
       box.textContent = "";
-      var head = el("div", "st", "☀ 태양광 설치기준"); head.appendChild(el("small", "", "거리·경사 기준 자동 정리 · 전체 원문은 아래 버튼 · 요약규칙 12/22-j"));
+      var head = el("div", "st", "☀ 태양광 설치기준"); head.appendChild(el("small", "", "거리·경사 기준 자동 정리 · 전체 원문은 아래 버튼 · 요약규칙 12/22-k"));
       box.appendChild(head);
       var law = d.law || [], byl = (d.byl || []).filter(function (b) { return b.groups && b.groups.length; });
       if (!law.length && !byl.length) {
