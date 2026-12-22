@@ -1,11 +1,22 @@
 {
- "updated": "2026-12-22 08:52",
+ "updated": "2026-12-22 11:53",
  "query": "태양광",
  "lookbackDays": 30,
- "siteTotal": 10401,
+ "siteTotal": 10402,
  "source": "환경영향평가정보지원시스템 소규모환경영향평가 사업조회",
  "sourceUrl": "https://www.eiass.go.kr/biz/base/info/perList.do?menu=biz&biz_gubn=M",
  "items": [
+  {
+   "id": "JJ20260255_106721",
+   "perCd": "JJ20260255",
+   "seq": "106721",
+   "title": "완주군 상관면 마치리 85번지 외 10필지 태양광 발전시설 조성사업",
+   "receipt": "2026-12-22",
+   "done": "",
+   "status": "본협의(진행)",
+   "firstSeen": "2026-12-22",
+   "operator": "변평조 외 6인"
+  },
   {
    "id": "WJ20260267_106756",
    "perCd": "WJ20260267",
@@ -841,6 +852,17 @@
    "status": "본협의(진행)",
    "operator": "(주)달빛에너지 외 1인",
    "firstSeen": "2026-12-02"
+  },
+  {
+   "id": "JJ20260213_106159",
+   "perCd": "JJ20260213",
+   "seq": "106159",
+   "title": "완주군 소양면 죽절리 196-2번지 태양광 발전시설 조성사업",
+   "receipt": "2026-12-02",
+   "done": "2026-12-17",
+   "status": "본협의(완료)",
+   "firstSeen": "2026-12-22",
+   "operator": "송혜진 외 1인"
   },
   {
    "id": "ND20260311_106458",
