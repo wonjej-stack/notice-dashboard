@@ -64,6 +64,9 @@
     '.sc-say{white-space:normal!important;width:max-content;max-width:230px;line-height:1.4}.sc-dog.jump svg{transform:rotate(-20deg);transform-origin:40% 70%}.gm-stat{flex-wrap:wrap;border-radius:14px!important;max-width:100%}.gm-en{width:54px;height:6px;border-radius:9px;background:rgba(255,255,255,.3);overflow:hidden;display:inline-block}.gm-en b{display:block;height:100%;background:#7fe0a0}' +
     '.sc{height:390px}' +
     '.gm-obj .rip{opacity:0;transform-box:fill-box;transform-origin:center}.gm-obj.ripple .rip{animation:gmrip 1s ease-out infinite}.gm-obj.ripple .rip.r2{animation-delay:.5s}@keyframes gmrip{0%{opacity:.9;transform:scale(.4)}100%{opacity:0;transform:scale(2.6)}}' +
+    '.sc{isolation:isolate}.sc canvas.sc-front{z-index:2000}.sc-info{z-index:2010}.gm-bar{flex-wrap:wrap}' +
+    '.sc.arranging .gm-move{outline:2px dashed #fff;outline-offset:3px;border-radius:6px;cursor:move;touch-action:none}.sc.arranging .gm-move::before{content:"";position:absolute;inset:-12px}.sc.arranging .gm-toy,.sc.arranging .sc-dog{pointer-events:none}.sc.arranging .gm-toy{opacity:.35}' +
+    '.gm-bar button[aria-pressed=true]{background:#ffc83d}.gm-bar button[hidden],.gm-hint[hidden]{display:none}.gm-hint{margin-top:6px;font-size:12px;font-weight:700}' +
     '.nm{display:none;position:relative;grid-template-columns:auto minmax(0,10fr) minmax(232px,4.4fr);align-items:center;column-gap:20px;background:#141d40;color:#fff;padding:10px max(32px,calc((100% - 1376px)/2)) 20px;border-top:1px solid rgba(255,255,255,.1)}' +
     '.nm .now{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:92px}.nm select{field-sizing:content;font:inherit;font-size:12px;color:#c5cdea;background:transparent;border:0;padding:0;margin-left:-3px;cursor:pointer}.nm option{color:#141d40;background:#fff}.nm i{display:flex;font-style:normal}.nm .cur{display:flex;align-items:center;gap:6px;white-space:nowrap}.nm .cur b{font-size:26px;line-height:1.1;letter-spacing:-.02em}.nm .cur span{font-size:12px;color:#c5cdea}.nm .cur i svg{width:28px;height:28px}' +
     '.nm .hrs,.nm .days{display:grid;grid-auto-flow:column;border-left:1px solid rgba(255,255,255,.14);padding-left:12px;min-width:0}.nm .hrs{grid-auto-columns:minmax(30px,1fr);overflow-x:auto;scrollbar-width:none}.nm .days{grid-auto-columns:minmax(0,1fr)}.nm .c{display:flex;flex-direction:column;align-items:center;gap:3px;line-height:1.2}.nm .c span{font-size:11px;color:#9da8d0;white-space:nowrap}.nm .c b{font-size:13px;font-weight:700;white-space:nowrap}.nm .c em{font-style:normal;font-weight:500;color:#8c98c4;margin-left:4px}' +
@@ -79,7 +82,7 @@
   var mode = el("div", "gm-mode"), bFun = el("button", "", "Fun"), bNm = el("button", "", "Normal"); bFun.type = bNm.type = "button"; mode.appendChild(bFun); mode.appendChild(bNm); A.head.appendChild(mode);
   var nm = el("div", "nm"); A.smpBox.insertAdjacentElement("afterend", nm);
   function plain() { return document.body.classList.contains("plain"); }
-  function setMode(m) { document.body.classList.toggle("plain", m === "normal"); bFun.setAttribute("aria-pressed", m !== "normal"); bNm.setAttribute("aria-pressed", m === "normal"); store("ui-mode", m); drawPlain(); if (m !== "normal") { A.resize(); if (built) build(); } }
+  function setMode(m) { if (arr && arranging) setArrange(false); document.body.classList.toggle("plain", m === "normal"); bFun.setAttribute("aria-pressed", m !== "normal"); bNm.setAttribute("aria-pressed", m === "normal"); store("ui-mode", m); drawPlain(); if (m !== "normal") { A.resize(); if (built) build(); } }
   bFun.onclick = function () { setMode("fun"); }; bNm.onclick = function () { setMode("normal"); };
   var nmSel = A.sel.cloneNode(true); nmSel.onchange = function () { A.sel.value = nmSel.value; A.sel.onchange(); drawPlain(); };
   var nmNow = el("div", "now"); nmNow.appendChild(nmSel);
@@ -173,6 +176,11 @@
     shade.hidden = false;
   }
   var bar = el("div", "gm-bar"), open = el("button"); open.type = "button"; open.appendChild(el("i", "gm-coin")); open.appendChild(coinText); open.onclick = shop; bar.appendChild(open); A.left.appendChild(bar);
+  var arr = el("button", "", "배치 바꾸기"), reset = el("button", "", "처음 위치로"), hint = el("div", "gm-hint", "점선 친 물건을 끌어 원하는 곳에 놓으세요.");
+  arr.type = reset.type = "button"; arr.setAttribute("aria-pressed", "false"); reset.hidden = hint.hidden = true; bar.appendChild(arr); bar.appendChild(reset); A.left.appendChild(hint);
+  function setArrange(v) { arranging = v; drag = null; sc.classList.toggle("arranging", v); arr.textContent = v ? "배치 완료" : "배치 바꾸기"; arr.setAttribute("aria-pressed", v); reset.hidden = hint.hidden = !v; q = []; y = 0; if (v) { release(); setFood(0); } }
+  arr.onclick = function () { setArrange(!arranging); };
+  reset.onclick = function () { if (S.pos) delete S.pos[lay()]; save(); build(); };
 
   var stat = el("div", "gm-stat"), statText = el("span"), statBtn = el("button", "", "밥 주기"); statBtn.type = "button"; statBtn.onclick = function () { feed(); }; stat.hidden = true; var en = el("span", "gm-en"), enB = el("b"); en.appendChild(enB); var enT = el("span"); var hu = el("span", "gm-en"), huB = el("b"); hu.appendChild(huB); var huT = el("span", "", "배부름"); stat.appendChild(statText); stat.appendChild(huT); stat.appendChild(hu); stat.appendChild(enT); stat.appendChild(en); stat.appendChild(statBtn);
   var wa = el("span", "gm-en"), waB = el("b"); wa.appendChild(waB); var waT = el("span", "", "수분"); stat.insertBefore(waT, enT); stat.insertBefore(wa, enT);
@@ -190,43 +198,77 @@
   /* ---- 들판에 놓기 ---- */
   var objs = {}, house, face, houseX = 0, built = false;
   function K() { return A.width() < 700 ? .62 : 1; }
-  function place(id, it, x, z) {
-    var k = K() * (it.s || 1), e = el("button", "gm-obj"); e.type = "button"; e.title = it.n; e.style.width = it.w * k + "px"; e.style.height = it.h * k + "px"; e.style.left = x - it.w * k / 2 + "px"; e.style.zIndex = z;
-    if (A.width() < 700 && it.up) e.style.bottom = 14 + it.up + "px";
-    e.innerHTML = svg(it.w, it.h, it.art, it.night); sc.appendChild(e); objs[id] = { e: e, x: x, it: it, home: x }; return e;
+  /* 물건 위치: x 는 가로, d 는 안쪽(화면 위쪽)으로 들어간 깊이. 옮긴 위치는 PC·휴대전화 화면을 따로 이 브라우저에 저장한다 */
+  var MOVABLE = { house: 1, bowl: 1, puddle: 1, feeder: 1, fountain: 1, hurdle: 1, tunnel: 1, slide: 1, pool: 1 };
+  var arranging = false, drag = null;
+  function lay() { return A.width() < 700 ? "m" : "w"; }
+  function maxD() { return Math.round(A.height() * .22); }
+  function Z(d, bias) { return 1000 - Math.round(d) * 4 + (bias || 0); }      // 안쪽에 있을수록 뒤에 그린다
+  function clampD(d) { return Math.max(0, Math.min(maxD(), d)); }
+  function clampX(id, v, width) { var W = A.width(), m = PLAY[id] ? Math.min(W / 2, 60 + 100 * K()) : width / 2 + 2; return Math.max(m, Math.min(W - m, v)); }
+  function setPos(o) { o.e.style.left = o.x - o.it.w * o.k / 2 + "px"; o.e.style.bottom = o.base + o.d + "px"; o.e.style.zIndex = o.flat ? 100 : Z(o.d, o.bias); }
+  function place(id, it, x, base, d, bias) {
+    var k = K() * (it.s || 1), e = el("button", "gm-obj"); e.type = "button"; e.title = it.n; e.style.width = it.w * k + "px"; e.style.height = it.h * k + "px";
+    e.innerHTML = svg(it.w, it.h, it.art, it.night); sc.appendChild(e);
+    var o = objs[id] = { e: e, x: x, it: it, home: x, k: k, base: base, d: d || 0, bias: bias || 0, flat: id === "puddle" };
+    var p = MOVABLE[id] && S.pos && S.pos[lay()] && S.pos[lay()][id];
+    if (p) { o.x = clampX(id, p[0] * A.width(), it.w * k); o.d = clampD(p[1] * maxD()); }
+    setPos(o);
+    if (MOVABLE[id]) movable(id, e);
+    return e;
   }
+  function moveTo(id, x, d) {
+    var o = objs[id]; if (!o) return;
+    o.x = clampX(id, x, o.it.w * o.k); o.d = clampD(d); setPos(o);
+    if (id === "house") houseX = o.x;
+    if (id === "bowl" && objs.feeder) { var f = objs.feeder; f.x = o.x; f.d = o.d; setPos(f); }      // 급식기는 밥그릇에 붙어 다닌다
+  }
+  function movable(id, e) {
+    var lead = id === "feeder" ? "bowl" : id;
+    e.classList.add("gm-move");
+    e.addEventListener("pointerdown", function (ev) { if (!arranging || !objs[lead]) return; ev.preventDefault(); if (e.setPointerCapture) e.setPointerCapture(ev.pointerId); drag = { e: e, px: ev.clientX, py: ev.clientY, x: objs[lead].x, d: objs[lead].d, moved: false }; });
+    e.addEventListener("pointermove", function (ev) { if (!drag || drag.e !== e) return; drag.moved = true; moveTo(lead, drag.x + ev.clientX - drag.px, drag.d - (ev.clientY - drag.py)); });
+    e.onpointerup = e.onpointercancel = function () {
+      if (!drag || drag.e !== e) return; var moved = drag.moved; drag = null; if (!moved) return;
+      var o = objs[lead]; S.pos = S.pos || {}; (S.pos[lay()] = S.pos[lay()] || {})[lead] = [o.x / A.width(), o.d / maxD()]; save();
+    };
+  }
+  function tap(fn) { return function () { if (!arranging) fn(); }; }
   function build() {
-    Object.keys(objs).forEach(function (i) { objs[i].e.remove(); }); objs = {};
+    Object.keys(objs).forEach(function (i) { objs[i].e.remove(); }); objs = {}; drag = null;
     var W = A.width(), narrow = W < 700, k = K(), h = HOUSE[S.house] || HOUSE.h0;
-    houseX = narrow ? W - h.w * k / 2 - 6 : W * .83;
-    house = place("house", h, houseX, 4); house.className += " gm-house";
-    house.onclick = function () { if (inside) speak(wet ? "그치면 나갈래요" : BR.line("sleep"), houseX); };
+    var hx = narrow ? W - h.w * k / 2 - 6 : W * .83;
+    house = place("house", h, hx, 14, 0, 1); house.classList.add("gm-house"); houseX = objs.house.x;
+    house.onclick = tap(function () { if (inside) speak(wet ? "그치면 나갈래요" : BR.line("sleep"), houseX); });
     face = el("div", "gm-face"); var fs = 40 * k; face.style.width = fs + "px"; face.style.height = fs + "px"; face.style.left = h.door[0] * k - fs / 2 + "px"; face.style.top = (h.door[1] * k - fs * .5) + "px"; face.hidden = true; house.appendChild(face); inside = false; key = "";
     if (nap) nap.remove(); nap = el("div", "gm-nap"); nap.hidden = true; sc.appendChild(nap); napKey = "";
-    Object.keys(PLAY).forEach(function (id) { if (S.own[id]) place(id, PLAY[id], W * PLAY[id].at[narrow ? 1 : 0] + PLAY[id].w * k / 2, PLAY[id].z); });
-    Object.keys(TOY).forEach(function (id) { if (S.own[id]) { var e = place(id, TOY[id], W * TOY[id].at[narrow ? 1 : 0] + 20, 8); e.style.bottom = "8px"; throwable(id, e); } });
+    Object.keys(PLAY).forEach(function (id) { if (S.own[id]) place(id, PLAY[id], W * PLAY[id].at[narrow ? 1 : 0] + PLAY[id].w * k / 2, 14, narrow ? PLAY[id].up || 0 : 0, PLAY[id].z > 4 ? 1 : -2); });
+    Object.keys(TOY).forEach(function (id) { if (S.own[id]) throwable(id, place(id, TOY[id], W * TOY[id].at[narrow ? 1 : 0] + 20, 8, 0, 4)); });
     var bs = window.pupApi && window.pupApi.grow ? .6 + .4 * window.pupApi.grow() : 1;      // 아기 때는 밥그릇도 작게
-    var bw = place("bowl", Object.assign({ s: bs }, BOWL), houseX - h.w * k / 2 - 14 * k, 8); bw.style.bottom = "8px"; bw.style.cursor = "pointer"; bw.onclick = feed; setFood(food);
+    var bx = hx - h.w * k / 2 - 14 * k;
+    var bw = place("bowl", Object.assign({ s: bs }, BOWL), bx, 8, 0, 3); bw.style.cursor = "pointer"; bw.onclick = tap(feed); setFood(food);
     var t = bw.querySelector("text"); if (window.pupApi) t.textContent = window.pupApi.name() || "";
-    var pd = place("puddle", PUDDLE, W * (narrow ? .22 : .07), 2); pd.style.bottom = "2px"; pd.style.cursor = "pointer"; pd.onclick = function () { drink("puddle", true); };
-    if (S.own.feeder) { var fd = place("feeder", CARE.feeder, objs.bowl.x, 3); fd.style.bottom = "12px"; fd.style.cursor = "pointer"; fd.onclick = feed; }
-    if (S.own.fountain) { var ft = place("fountain", CARE.fountain, objs.bowl.x - 60 * k, 3); ft.style.bottom = "8px"; ft.style.cursor = "pointer"; ft.onclick = function () { drink("fountain", true); }; }
+    var pd = place("puddle", PUDDLE, W * (narrow ? .22 : .07), 2); pd.style.cursor = "pointer"; pd.onclick = tap(function () { drink("puddle", true); });
+    if (S.own.feeder) { var fd = place("feeder", CARE.feeder, bx, 12, 0, -1); objs.feeder.x = objs.bowl.x; objs.feeder.d = objs.bowl.d; setPos(objs.feeder); fd.style.cursor = "pointer"; fd.onclick = tap(feed); }
+    if (S.own.fountain) { var ft = place("fountain", CARE.fountain, bx - 60 * k, 8, 0, -1); ft.style.cursor = "pointer"; ft.onclick = tap(function () { drink("fountain", true); }); }
     q = []; built = true;
   }
 
   /* ---- 강아지 움직임 ---- */
-  var dogBtn = el("button", "sc-dog"), say = el("div", "sc-say"); dogBtn.type = "button"; say.hidden = true; say.style.zIndex = 9; dogBtn.style.zIndex = 4; sc.appendChild(dogBtn); sc.appendChild(say);
-  var nap, napKey = "", faceKey = "", x = 120, y = 0, dir = 1, q = [], key = "", inside = false, wet = false, sayUntil = 0, now = 0;
+  var dogBtn = el("button", "sc-dog"), say = el("div", "sc-say"); dogBtn.type = "button"; say.hidden = true; say.style.zIndex = 2020; sc.appendChild(dogBtn); sc.appendChild(say);
+  var nap, napKey = "", faceKey = "", dep = 0, x = 120, y = 0, dir = 1, q = [], key = "", inside = false, wet = false, sayUntil = 0, now = 0;
   var sayW = 0;
   function speak(text) { say.textContent = window.pupApi.name() + ": " + text; say.hidden = false; sayW = say.offsetWidth; sayUntil = now + Math.max(2400, text.length * 140); placeSay(); }
+  function houseD() { return objs.house ? objs.house.d : 0; }
+  function inField(v) { return Math.max(60, Math.min(A.width() - 60, v)); }
   function placeSay() {      // 말풍선은 강아지를 따라다닌다. 집 안에 들어가 있을 때만 집 위에 뜬다
     var at = inside ? houseX : x;
-    say.style.bottom = (inside && house ? house.offsetHeight + 14 : Math.max(72, Math.min(170, mouthH() + 62))) + "px";
+    say.style.bottom = (inside && house ? house.offsetHeight + 14 + houseD() : Math.max(72, Math.min(170, mouthH() + 62)) + dep) + "px";
     say.style.transform = "translate(" + Math.max(6, Math.min(A.width() - sayW - 6, at - 50)).toFixed(1) + "px," + (inside ? 0 : y).toFixed(1) + "px)";
   }
   function ctx() { var w = A.wx(), h = A.sun(); return { temp: w.temp, type: w.type, day: h.h > h.r && h.h < h.s }; }
   dogBtn.onclick = function () { var w = window.pupApi && window.pupApi.pet(); if (w) speak(BR.line("pet"), x); };
-  function go(to, o) { o = o || {}; if (o.y == null) o.y = 0; o.to = Math.max(60, Math.min(A.width() - 60, to)); q.push(o); }
+  function go(to, o) { o = o || {}; if (o.y == null) o.y = 0; o.to = inField(to); q.push(o); }
   function plan(what) {
     var W = A.width(), k = K(), o = objs[what], names = Object.keys(objs).filter(function (i) { return PLAY[i] || TOY[i]; });
     var up;
@@ -239,43 +281,45 @@
     var COST = { hurdle: 12, tunnel: 10, slide: 12, pool: 10, ball: 14, disc: 18, bone: 6, zoom: 10, spin: 5, walk: 3, sniff: 1 };
     BR.spend((COST[what] || 0) * (byUser ? 1 : .4)); byUser = false;
     if (what === "ball" || what === "disc") { var toward = o.x < W * .45 ? 1 : -1; o.free = { vx: toward * R(260, 380) * k, vy: what === "disc" ? R(260, 320) : R(330, 420), disc: what === "disc" }; o.h = o.h || 1; fetch_(what); return; }
-    up = A.width() < 700 && PLAY[what] ? (PLAY[what].up || 0) : 0;
-    if (what === "hurdle") { var a = o.x - 95 * k, b = o.x + 95 * k; go(a, { y: -up }); go(b, { arc: 70 * k, y: -up }); q.push({ wait: 1 }); go(b + 20, { y: 0 }); }
-    else if (what === "tunnel") { go(o.x - 110 * k); go(o.x + 110 * k, { slow: .8 }); q.push({ wait: 1 }); }
-    else if (what === "slide") { var left = o.x - 80 * k; go(left + 26 * k, { y: -up }); go(left + 56 * k, { y: -84 * k - up, slow: .35 }); q.push({ wait: .5, say: "야호!" }); go(left + 165 * k, { y: -up, slow: .9 }); q.push({ wait: 1 }); go(left + 185 * k, { y: 0 }); }
-    else if (what === "pool") { go(o.x - 90 * k); go(o.x, { arc: 50 * k, y: -8 * k }); q.push({ wait: 2.2, say: "첨벙첨벙!" }); go(o.x + 90 * k, { arc: 40 * k, y: 0 }); }
-    else if (what === "bone") { go(o.x - 36 * k); q.push({ eat: 2.6, left: 2.6, chew: true }); }
+    var od = o ? o.d : 0;      // 놓아 둔 자리의 깊이를 따라간다
+    if (what === "hurdle") { var a = o.x - 95 * k, b = o.x + 95 * k; go(a, { d: od }); go(b, { arc: 70 * k }); q.push({ wait: 1 }); go(b + 20); }
+    else if (what === "tunnel") { go(o.x - 110 * k, { d: od }); go(o.x + 110 * k, { slow: .8 }); q.push({ wait: 1 }); }
+    else if (what === "slide") { var left = o.x - 80 * k; go(left + 26 * k, { d: od }); go(left + 56 * k, { y: -84 * k, slow: .35 }); q.push({ wait: .5, say: "야호!" }); go(left + 165 * k, { slow: .9 }); q.push({ wait: 1 }); go(left + 185 * k); }
+    else if (what === "pool") { go(o.x - 90 * k, { d: od }); go(o.x, { arc: 50 * k, y: -8 * k }); q.push({ wait: 2.2, say: "첨벙첨벙!" }); go(o.x + 90 * k, { arc: 40 * k }); }
+    else if (what === "bone") { go(o.x - 36 * k, { d: 0 }); q.push({ eat: 2.6, left: 2.6, chew: true }); }
     else if (what === "sniff") { go(x + R(-110, 110), { slow: .35 }); q.push({ wait: 1.8, say: "킁킁…" }); go(x + R(-90, 90), { slow: .35 }); q.push({ wait: 1 }); }
     else if (what === "rest") { q.push({ wait: R(3, 6), say: Math.random() < .75 ? BR.line("idle", ctx()) : "" }); }
     else if (what === "zoom") { var z = x < W * .4 ? W * .65 : W * .1; go(z, { slow: 1.7 }); go(x, { slow: 1.7 }); q.push({ wait: 1.5, say: "신난다!" }); }
     else if (what === "spin") { for (var j = 0; j < 6; j++) go(x + (j % 2 ? 0 : 26), { slow: .7 }); q.push({ wait: 1.2, say: "내 꼬리 어디 갔지?" }); }
-    else { go(R(W * .08, W * .72)); q.push({ wait: R(1, 3) }); }
+    else { go(R(W * .08, W * .72), { d: Math.random() < .5 ? R(0, maxD() * .7) : dep }); q.push({ wait: R(1, 3) }); }
   }
   var lastAct = "", usedAt = {}, food = 0, byUser = false;
   function setFood(v) { food = v; var f = objs.bowl && objs.bowl.e.querySelector(".food"); if (f) { f.style.transform = "scale(" + (.3 + .7 * v) + "," + v + ")"; f.style.display = v > .02 ? "" : "none"; } }
   function eating() { return q.some(function (m) { return m.eat != null && !m.drink; }); }
   function drinking() { return q.some(function (m) { return m.drink; }); }
   function drink(id, byClick) {              // 웅덩이(왼쪽을 보고)나 급수기(오른쪽을 보고)로 가서 마신다
-    var o = objs[id]; if (plain() || !o || !window.pupApi) return;
+    var o = objs[id]; if (plain() || arranging || !o || !window.pupApi) return;
     if (byClick) {
       if (inside) { speak(wet ? "그치면 나갈래요" : BR.line("sleep"), houseX); return; }
       if (drinking()) return;
       if (window.pupApi.water() > .9) { speak("지금은 목 안 말라요", x); return; }
     }
     release(); q = [];
-    var face = id === "puddle" ? -1 : 1, at = o.x - face * (window.pupApi.mouth() * 1.225 - 6) * dk();
-    go(at - face * 30); go(at, { slow: .5 }); q.push({ eat: 3, left: 3, drink: true, face: face }); q.push({ wait: .8, say: BR.line("drank") });
+    var face = id === "puddle" ? -1 : 1, off = (window.pupApi.mouth() * 1.225 - 6) * dk(), at = o.x - face * off;
+    if (at !== inField(at)) { face = -face; at = o.x - face * off; }      // 화면 끝이면 반대쪽에서 마신다
+    go(at - face * 30, { d: o.d }); go(at, { slow: .5 }); q.push({ eat: 3, left: 3, drink: true, face: face, where: id }); q.push({ wait: .8, say: BR.line("drank") });
   }
   function serve() {                         // 밥을 담으면 밥그릇으로 가서 먹는다
-    if (plain() || !objs.bowl || !window.pupApi) return;
+    if (plain() || arranging || !objs.bowl || !window.pupApi) return;
     setFood(1); release(); q = [];
-    if (inside) { inside = false; x = houseX; }
-    var k = objs.bowl.e.parentNode.clientWidth < 700 ? .765 : 1, at = objs.bowl.x - (window.pupApi.mouth() * 1.225 - 6) * k;
-    speak("밥이다!", x); go(at - 30); go(at, { slow: .5 }); q.push({ eat: 5, left: 5 }); q.push({ wait: .8, say: BR.line("full") });
+    if (inside) { inside = false; x = houseX; dep = houseD(); }
+    var o = objs.bowl, face = 1, off = (window.pupApi.mouth() * 1.225 - 6) * dk(), at = o.x - off;
+    if (at !== inField(at)) { face = -1; at = o.x + off; }
+    speak("밥이다!", x); go(at - face * 30, { d: o.d }); go(at, { slow: .5 }); q.push({ eat: 5, left: 5, face: face }); q.push({ wait: .8, say: BR.line("full") });
   }
   addEventListener("pup-feed", serve);
   function feed() {
-    if (!window.pupApi || !window.pupApi.name()) return;
+    if (arranging || !window.pupApi || !window.pupApi.name()) return;
     if (eating()) return;
     var m = window.pupApi.feed();            // 0 이면 밥을 줌 → pup-feed 신호가 온다
     if (m) speak(["아직 배불러요.", "지금은 괜찮아요!", "배가 빵빵해요."][Math.floor(Math.random() * 3)], x);
@@ -322,7 +366,7 @@
   function dk() { return A.width() < 700 ? .765 : 1; }
   function mouthH() { return 10 + (122 - window.pupApi.mouthY()) * 1.225 * dk(); }
   function mouthDx() { return window.pupApi.mouth() * 1.225 * dk(); }
-  function release() { if (carry) { carry.h = 0; carry.r = 0; place2(carry); carry = null; } }
+  function release() { if (carry) { carry.h = 0; carry.r = 0; place2(carry); carry.e.style.zIndex = Z(0, 4); carry = null; } }
   function catchPoint(o) {                   // 원반이 내려올 때 뛰어서 닿는 지점을 미리 계산
     var f = { vx: o.free.vx, vy: o.free.vy, disc: true }, p = { x: o.x, h: o.h || 0 }, base = mouthH(), reach = 105 * dk(), half = 8 + o.it.h * K() / 2;
     for (var t = 0; t < 8; t += 1 / 60) {
@@ -340,7 +384,7 @@
     if (id === "disc" && o.free) {
       var c = catchPoint(o);
       if (c) {
-        q = [{ to: c.to, y: 0, dur: Math.max(.1, c.t - .35) }, { jump: .7, high: c.jump, id: id, face: c.face }]; return;
+        q = [{ to: c.to, y: 0, d: 0, dur: Math.max(.1, c.t - .35) }, { jump: .7, high: c.jump, id: id, face: c.face }]; return;
       }
       q = [{ chase: id, missed: true }]; return;
     }
@@ -360,19 +404,20 @@
     if (m.chase) {
       var c = objs[m.chase]; if (!c) { q.shift(); return false; }
       var goal = Math.max(60, Math.min(A.width() - 60, c.x - 34 * dir)), d = goal - x;
-      if (Math.abs(d) > 6) { if (Math.abs(d) > 40) dir = d > 0 ? 1 : -1; x += Math.sign(d) * Math.min(Math.abs(d), speed * 1.4 * dt); y = 0; return true; }
+      if (dep > 0) dep = Math.max(0, dep - speed * dt);      // 장난감은 맨 앞줄에 있다
+      if (Math.abs(d) > 6 || dep > 1) { if (Math.abs(d) > 40) dir = d > 0 ? 1 : -1; x += Math.sign(d) * Math.min(Math.abs(d), speed * 1.4 * dt); y = 0; return true; }
       if (c.free || c.held) return false;
       q.shift(); q.unshift(m.chase === "bone" ? { eat: 2.4, left: 2.4, chew: true } : { wait: 1.4, say: BR.line(m.missed ? "miss" : "catch") }); return false;
     }
     if (m.eat != null) {
-      if (m.drink) dir = m.face; else if (!m.chew) { dir = 1; setFood(Math.max(0, m.left / m.eat)); }
+      if (m.drink) dir = m.face; else if (!m.chew) { dir = m.face || 1; setFood(Math.max(0, m.left / m.eat)); }
       if (!m.said) { speak(BR.line(m.drink ? "drink" : "eat"), x); m.said = 1; }
       m.left -= dt; if (m.left <= 0) { if (m.drink) window.pupApi.drink(); else if (!m.chew) setFood(0); q.shift(); } return false;
     }
     if (m.wait != null) { if (!m.said && m.say) { speak(m.say, x); m.said = 1; } m.wait -= dt; if (m.wait <= 0) { q.shift(); if (m.drop) release(); } return false; }
-    if (!m.from) { m.from = { x: x, y: y }; m.len = m.dur || Math.max(.25, Math.abs(m.to - x) / (speed * (m.slow || 1))); m.t = 0; if (Math.abs(m.to - x) > 2) dir = m.to > x ? 1 : -1; }
+    if (!m.from) { m.from = { x: x, y: y, d: dep }; if (m.d == null) m.d = dep; m.len = m.dur || Math.max(.25, Math.sqrt(Math.pow(m.to - x, 2) + Math.pow((m.d - dep) * 1.4, 2)) / (speed * (m.slow || 1))); m.t = 0; if (Math.abs(m.to - x) > 2) dir = m.to > x ? 1 : -1; }
     m.t += dt; var p = Math.min(1, m.t / m.len), ty = m.y != null ? m.y : m.from.y;
-    x = m.from.x + (m.to - m.from.x) * p; y = m.from.y + (ty - m.from.y) * p - (m.arc ? Math.sin(Math.PI * p) * m.arc : 0);
+    dep = m.from.d + (m.d - m.from.d) * p; x = m.from.x + (m.to - m.from.x) * p; y = m.from.y + (ty - m.from.y) * p - (m.arc ? Math.sin(Math.PI * p) * m.arc : 0);
     if (p >= 1) { y = ty; q.shift(); }
     return true;
   }
@@ -388,8 +433,8 @@
     var tired = BR.energy().resting, want = wet || (tired && (shelter || !q.length));   // 하던 놀이는 마치고 쉰다
     if (want !== shelter) {
       shelter = want; release(); q = []; y = 0;
-      if (want) { speak(BR.line(wet ? (type === "snow" ? "snow" : "rain") : "tired"), x); go(houseX); }
-      else if (inside) { inside = false; x = houseX - 40; speak(BR.line(tired ? "dry" : "wake"), x); }
+      if (want) { speak(BR.line(wet ? (type === "snow" ? "snow" : "rain") : "tired"), x); go(houseX, { d: houseD() }); }
+      else if (inside) { inside = false; x = houseX - 40 < 60 ? houseX + 40 : houseX - 40; dep = houseD(); speak(BR.line(tired ? "dry" : "wake"), x); }
       greeted = true;
     }
     if (!greeted && !plain() && ms > 1500) { greeted = true; speak(BR.line("greet", ctx()), x); chatAt = ms + 25000; }
@@ -397,13 +442,14 @@
     if (!shelter && ms > chatAt && ms > sayUntil && !plain()) { if (chatAt) speak(BR.line("idle", ctx()), x); chatAt = ms + R(22000, 40000); }
     Object.keys(TOY).forEach(function (i) { if (objs[i] && objs[i].free && dt) physics(objs[i], dt); });
     var moving = false, day = tw > .5;
-    if (shelter) { if (!inside) { if (q.length) moving = step(dt, wet ? 300 : 210); else if (Math.abs(x - Math.min(houseX, A.width() - 60)) < 5 || !dt) inside = true; else go(houseX); } }
+    if (arranging) { q = []; y = 0; }      // 배치를 바꾸는 동안은 가만히 기다린다
+    else if (shelter) { if (!inside) { if (q.length) moving = step(dt, wet ? 300 : 210); else if ((Math.abs(x - inField(houseX)) < 5 && Math.abs(dep - houseD()) < 2) || !dt) inside = true; else go(houseX, { d: houseD() }); } }
     else {
       if (dt && S.own.feeder && !plain() && ms > 2500 && ms > autoAt && api.full() < .3 && !eating() && !drinking()) { autoAt = ms + 60000; api.autoFeed(); }
       if (!q.length) {
         var spot = S.own.fountain ? "fountain" : "puddle";
         if (dt && !plain() && ms > 2500 && ms > drinkAt && api.water() < (S.own.fountain ? .6 : .3)) { drinkAt = ms + 45000; drink(spot); }
-        else if (dt && objs.bowl && api.full() < .25 && ms > begAt) { begAt = ms + 30000; go(objs.bowl.x - 40); q.push({ wait: 5, say: BR.line("hungry") }); }
+        else if (dt && objs.bowl && api.full() < .25 && ms > begAt) { begAt = ms + 30000; go(objs.bowl.x - 40, { d: objs.bowl.d }); q.push({ wait: 5, say: BR.line("hungry") }); }
         else plan();
       }
       moving = step(dt, day ? 170 : 100);
@@ -411,9 +457,9 @@
     if (!dt && drinking()) { q = []; api.drink(); }
     if (!dt && eating()) { q = []; setFood(0); }
     dogBtn.classList.toggle("eat", !!(q[0] && q[0].eat != null));
-    if (carry) { carry.x = x + dir * mouthDx(); carry.h = Math.max(0, mouthH() - y - 8 - carry.it.h * K() / 2); carry.r = 0; place2(carry); }
-    if (objs.puddle) objs.puddle.e.classList.toggle("ripple", !!(q[0] && q[0].drink && q[0].face < 0));
-    if (objs.pool) objs.pool.e.style.zIndex = lastAct === "pool" && q.length && !drinking() && !eating() ? 5 : 3;      // 물에 들어갈 때만 풀장이 앞
+    if (carry) { carry.x = x + dir * mouthDx(); carry.h = Math.max(0, mouthH() - y + dep - 8 - carry.it.h * K() / 2); carry.r = 0; place2(carry); carry.e.style.zIndex = Z(dep, 4); }
+    if (objs.puddle) objs.puddle.e.classList.toggle("ripple", !!(q[0] && q[0].where === "puddle"));
+    if (objs.pool) objs.pool.e.style.zIndex = Z(objs.pool.d, lastAct === "pool" && q.length && !drinking() && !eating() ? 2 : -2);      // 물에 들어갈 때만 풀장이 앞
     dogBtn.classList.toggle("jump", !!(q[0] && q[0].jump));
     dogBtn.hidden = inside;
     var asleep = inside && tired, lying = asleep && !wet;        // 비·눈일 때는 집 안에서 얼굴만 (자면 눈 감은 얼굴)
@@ -422,11 +468,13 @@
     nap.hidden = !lying;
     if (lying) {
       if (napKey !== key) { napKey = key; var z = api.sleep(); nap.innerHTML = z.svg; [0, 1, 2].forEach(function () { var b = el("b", "", "z"); b.style.left = z.x * 100 + "%"; b.style.top = z.y * 100 + "%"; nap.appendChild(b); }); }
+      nap.style.bottom = 6 + houseD() + "px"; nap.style.zIndex = Z(houseD(), 2);
       nap.style.left = Math.min(houseX - nap.offsetWidth / 2, A.width() - nap.offsetWidth * .9) + "px"; nap.style.filter = "brightness(" + (.7 + .3 * tw) + ")";
     }
     var w = dogBtn.offsetWidth || 196;
     dogBtn.classList.toggle("run", moving);
-    dogBtn.style.transform = "translate(" + (x - w / 2).toFixed(1) + "px," + y.toFixed(1) + "px) scaleX(" + dir + ")";
+    dogBtn.style.transform = "translate(" + (x - w / 2).toFixed(1) + "px," + (y - dep).toFixed(1) + "px) scaleX(" + dir + ")";
+    dogBtn.style.zIndex = Z(dep, 0);
     dogBtn.style.filter = "brightness(" + (.7 + .3 * tw) + ")";
     if (ms > sayUntil) say.hidden = true; else if (!say.hidden) placeSay();
     if (plain() && ms - lastPlain > 3000) { lastPlain = ms; drawPlain(); }
