@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-23 20:11",
+ "updated": "2026-12-23 20:51",
  "query": "태양광",
  "lookbackDays": 30,
  "siteTotal": 10416,
@@ -25,8 +25,8 @@
    "receipt": "2026-12-23",
    "done": "",
    "status": "본협의(진행)",
-   "firstSeen": "2026-12-23",
-   "operator": "신선의 외 9인"
+   "operator": "신선의 외 9인",
+   "firstSeen": "2026-12-23"
   },
   {
    "id": "ND20260347_106792",
