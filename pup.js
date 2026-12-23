@@ -82,11 +82,12 @@
       return { v: 1, i: o.i, n: name, b: o.b, m: [o.m[0], o.m[1], o.m[2]], d: o.d, h: o.h, k: int(o.k, 6) ? o.k : 0, t: o.t };
     } catch (e) { return null; }
   }
-  function friendSide(f) {
+  function friendArt(f) {
     var br = BREEDS[f.b], g = Math.min(1, f.d / 30);
-    var r = window.dogArt(br[0], f.m, { baby: 1 - g, collar: g >= .33, hunger: f.h });
-    return fieldSvg(r, .8 * lerp(0.42, 1, g) * lerp(1, br[1], g));
+    return { r: window.dogArt(br[0], f.m, { baby: 1 - g, collar: g >= .33, hunger: f.h }), k: .8 * lerp(0.42, 1, g) * lerp(1, br[1], g) };
   }
+  function friendSide(f) { var a = friendArt(f); return fieldSvg(a.r, a.k); }
+  function friendMouth(f) { var a = friendArt(f); return (a.r.mouth[0] - 103) * a.k; }      // 밥그릇 앞에 설 자리를 맞춘다
 
   var CSS = '.pup-wrap{position:fixed;right:16px;bottom:16px;z-index:50;font-family:inherit;color:#1a2321}' +
     '.pup-card{width:240px;background:#fff;border:1px solid #d9dedc;border-radius:18px;box-shadow:0 10px 30px rgba(20,40,35,.18);padding:10px 14px 14px}' +
@@ -214,7 +215,7 @@
     water: water,
     drink: function () { dog.drank = Date.now(); save(dog); render(); },
     hunger: function () { return hunger(); },
-    id: myId, invite: invite, readInvite: readInvite, friendSide: friendSide,
+    id: myId, invite: invite, readInvite: readInvite, friendSide: friendSide, friendMouth: friendMouth,
     friendFace: function (f, shut) {
       var r = window.dogArt(BREEDS[f.b][0], f.m, { pose: "head", eyes: shut ? "shut" : "open", tongue: !shut, baby: 1 - Math.min(1, f.d / 30), hunger: f.h }), h = r.head, R = h.r * 1.9;
       return '<svg viewBox="' + (h.x - R) + " " + (h.y - R * 1.12) + " " + R * 2 + " " + R * 2 + '" width="100%" height="100%">' + r.html + "</svg>";
