@@ -28,9 +28,13 @@
   function stage(d) { return d < 3 ? "아기" : d < 10 ? "꼬마" : d < 30 ? "청소년" : "어른"; }
   function lerp(a, b, t) { return a + (b - a) * t; }
 
+  function hunger(at) {                  // 밥을 안 먹은 시간: 0 보통 · 1 배고픔(3시간) · 2 많이 배고픔(하루) · 3 오래 굶음(3일)
+    var since = dog.fed || dog.born; if (!since || preview != null) return 0;
+    var h = ((at || Date.now()) - since) / HOUR; return h < 3 ? 0 : h < 24 ? 1 : h < 72 ? 2 : 3;
+  }
   function traits() { var r = BREEDS[dog.br] || BREEDS[0]; return { name: r[0], size: r[1] }; }
   function grown(g) { return lerp(0.42, 1, g) * lerp(1, traits().size, g); }   // 아기는 어른의 절반 이하 크기에서 시작
-  function art(g, o) { o = o || {}; o.baby = 1 - g; o.collar = g >= .33; return window.dogArt(traits().name, dog.mix, o); }
+  function art(g, o) { o = o || {}; if (o.hunger == null) o.hunger = hunger(); o.baby = 1 - g; o.collar = g >= .33; return window.dogArt(traits().name, dog.mix, o); }
   function svg(g, mood) {                // 카드 그림. g: 0(갓 온 아기) ~ 1(어른)
     var r = art(g, { eyes: mood === "love" ? "happy" : "open", tongue: mood !== "low" }), s = grown(g);
     return '<svg viewBox="0 0 200 180" role="img" aria-label="' + stage(growDays()) + ' ' + traits().name + ' ' + dog.name.replace(/[&<>"]/g, "") + '"><ellipse cx="' + (100 + (r.sh - 103) * s) + '" cy="170" rx="' + 50 * s + '" ry="5" fill="#000" opacity=".13"/><g transform="translate(100 170) scale(' + s + ') translate(-103 -158)">' + r.html + "</g></svg>";
@@ -47,14 +51,42 @@
     return { breed: traits().name, stage: stage(d), kg: f(kg), cm: cm.toFixed(1), upKg: f(kg - a[0] * .2), upCm: (cm - a[1] * .45).toFixed(1) };
   }
   var lastHead, lastMouth, lastMouthY, metricKey = "";
+  function mkey(g) { return [dog.br, g, hunger()].join("|"); }
+  function fieldSvg(r, k) {              // 들판에 서 있는 옆모습 틀
+    var X = function (x) { return 80 + (x - 103) * k; };
+    return '<svg viewBox="0 0 160 122" width="100%" height="100%" overflow="visible"><ellipse cx="' + X(r.sh) + '" cy="117" rx="' + 52 * k + '" ry="4" fill="#000" opacity=".16"/><g transform="translate(80 116) scale(' + k + ') translate(-103 -158)">' + r.html + "</g></svg>";
+  }
   function side(g, nap) {                // 들판의 옆모습 (오른쪽을 봄). nap: 엎드려 눈 감고 자는 모습
     var r = art(g, { pose: nap ? "nap" : "stand" }), k = .8 * grown(g);
     var X = function (x) { return 80 + (x - 103) * k; }, Y = function (y) { return 116 + (y - 158) * k; };
     lastHead = { x: X(r.head.x), y: Y(r.head.y), r: r.head.r * k };
-    if (!nap) { lastMouth = X(r.mouth[0]) - 80; lastMouthY = Y(r.mouth[1]); metricKey = [dog.br, g].join("|"); }
-    return '<svg viewBox="0 0 160 122" width="100%" height="100%" overflow="visible"><ellipse cx="' + X(r.sh) + '" cy="117" rx="' + 52 * k + '" ry="4" fill="#000" opacity=".16"/><g transform="translate(80 116) scale(' + k + ') translate(-103 -158)">' + r.html + "</g></svg>";
+    if (!nap) { lastMouth = X(r.mouth[0]) - 80; lastMouthY = Y(r.mouth[1]); metricKey = mkey(g); }
+    return fieldSvg(r, k);
   }
-  function metric() { var g = Math.min(1, growDays() / 30); if (metricKey !== [dog.br, g].join("|")) side(g); }
+  function metric() { var g = Math.min(1, growDays() / 30); if (metricKey !== mkey(g)) side(g); }
+
+  /* ---- 초대 링크: 링크를 만든 순간의 강아지 모습을 주소 뒤에 담는다 (서버에 저장하지 않음) ---- */
+  function myId() { if (!/^[a-z0-9]{8,16}$/.test(dog.id || "")) { dog.id = (rnd(2176782336).toString(36) + rnd(2176782336).toString(36) + "00000000").slice(0, 12); save(dog); } return dog.id; }
+  function invite() {
+    var o = { v: 1, i: myId(), n: dog.name, b: dog.br, m: dog.mix, d: Math.round(growDays() * 100) / 100, h: hunger(), t: Date.now() };
+    var b = btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    return location.origin + location.pathname + "#friend=" + b;
+  }
+  function readInvite(text) {            // 받은 글은 믿지 않고 항목마다 범위를 확인한다
+    try {
+      var m = /friend=([A-Za-z0-9_-]{20,600})/.exec(String(text || "")); if (!m) return null;
+      var o = JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g, "+").replace(/_/g, "/")))));
+      var int = function (v, max) { return typeof v === "number" && v % 1 === 0 && v >= 0 && v <= max; };
+      var name = typeof o.n === "string" ? o.n.replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 8) : "";
+      if (o.v !== 1 || !/^[a-z0-9]{8,16}$/.test(o.i) || !name || !int(o.b, BREEDS.length - 1) || !Array.isArray(o.m) || !int(o.m[0], 4) || !int(o.m[1], 1) || !int(o.m[2], 3) || !int(o.h, 3) || !(o.d >= 0 && o.d < 1e5) || !(o.t > 0)) return null;
+      return { v: 1, i: o.i, n: name, b: o.b, m: [o.m[0], o.m[1], o.m[2]], d: o.d, h: o.h, t: o.t };
+    } catch (e) { return null; }
+  }
+  function friendSide(f) {
+    var br = BREEDS[f.b], g = Math.min(1, f.d / 30);
+    var r = window.dogArt(br[0], f.m, { baby: 1 - g, collar: g >= .33, hunger: f.h });
+    return fieldSvg(r, .8 * lerp(0.42, 1, g) * lerp(1, br[1], g));
+  }
 
   var CSS = '.pup-wrap{position:fixed;right:16px;bottom:16px;z-index:50;font-family:inherit;color:#1a2321}' +
     '.pup-card{width:240px;background:#fff;border:1px solid #d9dedc;border-radius:18px;box-shadow:0 10px 30px rgba(20,40,35,.18);padding:10px 14px 14px}' +
@@ -181,11 +213,14 @@
     autoFeed: function () { if (dog.name && !feedLeft()) act("feed", true); },
     water: water,
     drink: function () { dog.drank = Date.now(); save(dog); render(); },
+    hunger: function () { return hunger(); },
+    id: myId, invite: invite, readInvite: readInvite, friendSide: friendSide,
+    friendInfo: function (f) { return BREEDS[f.b][0] + " · " + stage(f.d); },
     face: function (nap) { return headSvg(Math.min(1, growDays() / 30), nap); },
     pet: function () { if (!dog.name) return ""; if (window.dogBrain) window.dogBrain.track("pet"); var v = now(); dog.full = v.full; dog.joy = Math.min(100, v.joy + 4); dog.at = Date.now(); save(dog); render(); return ["멍!", "헤헤 좋아요", "같이 뛰어요!", "왈왈!"][rnd(4)]; },
     full: function () { return now().full / 100; },
     sleep: function () { var v = side(Math.min(1, growDays() / 30), true), h = lastHead; return { svg: v, x: (h.x + h.r * .5) / 160, y: (h.y - h.r * 1.2) / 122 }; },
-    key: function () { return [dog.br, dog.name, Math.round(Math.min(1, growDays() / 30) * 50)].join("|"); }
+    key: function () { return [dog.br, dog.name, Math.round(Math.min(1, growDays() / 30) * 50), hunger()].join("|"); }
   };
   render();
   setInterval(function () { if (!wrap.querySelector("input")) { saying = ""; render(); } }, 60000);

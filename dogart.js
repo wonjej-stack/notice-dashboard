@@ -26,9 +26,11 @@
       if (!grads[c]) { grads[c] = id + "g" + (++n); defs += '<linearGradient id="' + grads[c] + '" gradientUnits="userSpaceOnUse" x1="0" y1="35" x2="0" y2="160"><stop offset="0" stop-color="' + mix(c, "#ffffff", .1) + '"/><stop offset=".6" stop-color="' + c + '"/><stop offset="1" stop-color="' + mix(c, "#5a3418", .1) + '"/></linearGradient>'; }
       return "url(#" + grads[c] + ")";
     }
-    function push(it) { it.leg = leg; parts[cur].push(it); }
+    var tf = null;
+    function push(it) { if (tf && it.s) it.s = it.s.replace("§", tf + " §"); it.leg = leg; parts[cur].push(it); }
     var d = {
       line: line,
+      droop: function (x, y, deg, fn) { if (d.sad) tf = 'transform="rotate(' + deg + " " + n1(x) + " " + n1(y) + ')"'; fn(); tf = null; },   // 배고플 때 귀 처짐
       part: function (name) { cur = name; return d; },
       leg: function (cls, px, py, fn) { leg = { cls: cls, px: px, py: py }; fn(); leg = null; },
       add: function (shape, c) { push({ s: shape, f: paint(c), o: true }); },
@@ -79,7 +81,10 @@
       (c.iris ? '<ellipse cx="' + n1(x) + '" cy="' + n1(y) + '" rx="' + n1(rx * .5) + '" ry="' + n1(ry * .55) + '" fill="#141414"/>' : "") +
       '<ellipse cx="' + n1(x + rx * .32) + '" cy="' + n1(y - ry * .36) + '" rx="' + n1(rx * .36) + '" ry="' + n1(ry * .34) + '" fill="#fff"/><circle cx="' + n1(x - rx * .34) + '" cy="' + n1(y + ry * .4) + '" r="' + n1(rx * .17) + '" fill="#fff"/></g>';
   }
-  function eyes(d, a, b, o, c) { c = c || {}; d.raw(eye(a[0], a[1], a[2], a[3], o, c) + eye(b[0], b[1], b[2], b[3], o, c)); }
+  function eyes(d, a, b, o, c) {
+    c = c || {}; d.raw(eye(a[0], a[1], a[2], a[3], o, c) + eye(b[0], b[1], b[2], b[3], o, c));
+    if (d.sad) d.raw('<path d="' + Q("M", a[0] - a[2] - 1, a[1] - a[3] - 1, "Q", a[0], a[1] - a[3] - 2, a[0] + a[2] * .7, a[1] - a[3] - 6, "M", b[0] - b[2] * .7, b[1] - b[3] - 6, "Q", b[0], b[1] - b[3] - 2, b[0] + b[2] + 1, b[1] - b[3] - 1) + '" fill="none" stroke="' + (c.dark ? "#f1e6d8" : INK) + '" stroke-width="2.2" stroke-linecap="round"/>');   // 시무룩한 눈썹
+  }
   function nose(x, y, w) { return '<path d="' + Q("M", x - w, y - w * .35, "Q", x, y - w * .9, x + w, y - w * .35, "Q", x + w * .55, y + w * .7, x, y + w * .75, "Q", x - w * .55, y + w * .7, x - w, y - w * .35, "Z") + '" fill="' + INK + '"/><ellipse cx="' + n1(x + w * .25) + '" cy="' + n1(y - w * .25) + '" rx="' + n1(w * .28) + '" ry="' + n1(w * .18) + '" fill="#8b7a72"/>'; }
   function mouth(x, y, k, c) { return '<path d="' + Q("M", x, y, "v", 2.5 * k, "q", -3 * k, 3.5 * k, -7 * k, k, "M", x, y + 2.5 * k, "q", 3 * k, 3.5 * k, 7 * k, k) + '" fill="none" stroke="' + (c || INK) + '" stroke-width="1.5" stroke-linecap="round"/>'; }
   function tongue(x, y, k) { return '<path d="' + Q("M", x - 3.5 * k, y, "q", 3.5 * k, 12 * k, 7 * k, 0, "z") + '" fill="#f2858d"/>'; }
@@ -124,12 +129,14 @@
     var s = spread || 0;
     var l = [[x - w * .85, y - h * .35], [x - w * .8 - s, y - h - eh], [x + w * .05, y - h * .82]];
     var r = [[x + w * .3, y - h * .85], [x + w * .95 + s, y - h - eh * .95], [x + w * 1.02, y - h * .3]];
-    [l, r].forEach(function (p) {
+    [l, r].forEach(function (p, side) {
       var a = p[0], t = p[1], b = p[2];
+      d.droop((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, side ? 42 : -42, function () {
       d.add(P(Q("M", a[0], a[1], "C", a[0] - (a[0] - t[0]) * .5 - 4, a[1] - (a[1] - t[1]) * .5, t[0] - 3, t[1] + 6, t[0], t[1], "Q", t[0] + 3, t[1] - 2, t[0] + 6, t[1] + 1, "C", t[0] + (b[0] - t[0]) * .5 + 4, t[1] + (b[1] - t[1]) * .35, b[0] + 2, b[1] - (b[1] - t[1]) * .3, b[0], b[1], "Z")), c);
       var mx = (a[0] + b[0] + t[0]) / 3, my = (a[1] + b[1] + t[1]) / 3, k = .6, f = function (q) { return [mx + (q[0] - mx) * k, my + (q[1] - my) * k - 1]; };
       var A = f(a), T = f(t), B = f(b);
       d.patch(P(Q("M", A[0], A[1], "Q", A[0] - 3, (A[1] + T[1]) / 2, T[0], T[1], "Q", B[0] + 2, (B[1] + T[1]) / 2, B[0], B[1], "Z")), inner);
+      });
     });
   }
   function drop(d, x, y, w, h, len, c, wavy) {   // 늘어진 귀 (머리 위에 그린다)
@@ -147,9 +154,11 @@
   function folded(d, x, y, w, h, c, tip) {       // 반접힘 귀: 뾰족하게 섰다가 끝이 바깥으로 꺾임
     [[x - w * .6, y - h * .68, -1], [x + w * .58, y - h * .74, 1]].forEach(function (p) {
       var cx = p[0], cy = p[1], k = p[2];
+      d.droop(cx, cy, k * 30, function () {
       d.add(P(Q("M", cx - k * 11, cy - h * .1, "Q", cx - k * 5, cy - h * .62, cx + k * 2, cy - h * .86, "Q", cx + k * 9, cy - h * .7, cx + k * 14, cy - h * .3, "Q", cx + k * 15, cy, cx + k * 11, cy + h * .14, "Z")), c);
       d.add(P(Q("M", cx + k * 1, cy - h * .84, "Q", cx + k * 15, cy - h * .92, cx + k * 22, cy - h * .2, "Q", cx + k * 11, cy - h * .36, cx - k * 1, cy - h * .48, "Z")), tip || c);
-      d.mark(Q("M", cx - k * 1, cy - h * .48, "Q", cx + k * 11, cy - h * .36, cx + k * 22, cy - h * .2), 1.4, .6);
+      });
+      if (!d.sad) d.mark(Q("M", cx - k * 1, cy - h * .48, "Q", cx + k * 11, cy - h * .36, cx + k * 22, cy - h * .2), 1.4, .6);
     });
   }
 
@@ -181,10 +190,10 @@
         tail: function (d) { d.stroke("M64 106C38 98 30 70 46 59C54 54 62 58 60 65", c, 6); return [64, 106, -68]; },
         body: function (d) { if (!d.nap) d.add(P("M98 108C106 94 110 82 120 76L146 88C136 98 130 112 124 122Z"), c); d.add(torso(91, 111, 66, 31), c); d.patch(P("M118 98C129 104 126 119 110 126C118 117 119 107 118 98Z"), cr); },
         head: function (d, o) {
-          d.add(P(Q("M", hx - 17, hy - 12, "C", hx - 38, hy - 26, hx - 45, hy - 46, hx - 41, hy - 54, "C", hx - 30, hy - 53, hx - 9, hy - 39, hx - 2, hy - 24, "Z")), c);
-          d.add(P(Q("M", hx + 7, hy - 25, "C", hx + 14, hy - 44, hx + 30, hy - 56, hx + 42, hy - 55, "C", hx + 46, hy - 42, hx + 37, hy - 18, hx + 23, hy - 8, "Z")), c);
-          d.patch(P(Q("M", hx - 17, hy - 18, "C", hx - 31, hy - 28, hx - 37, hy - 40, hx - 36, hy - 47, "C", hx - 27, hy - 44, hx - 14, hy - 35, hx - 9, hy - 25, "Z")), "#eeb2a2");
-          d.patch(P(Q("M", hx + 13, hy - 25, "C", hx + 20, hy - 40, hx + 30, hy - 49, hx + 37, hy - 49, "C", hx + 38, hy - 37, hx + 32, hy - 22, hx + 23, hy - 14, "Z")), "#eeb2a2");
+          d.droop(hx + -10, hy + -18, -38, function () { d.add(P(Q("M", hx - 17, hy - 12, "C", hx - 38, hy - 26, hx - 45, hy - 46, hx - 41, hy - 54, "C", hx - 30, hy - 53, hx - 9, hy - 39, hx - 2, hy - 24, "Z")), c); });
+          d.droop(hx + 15, hy + -16, 38, function () { d.add(P(Q("M", hx + 7, hy - 25, "C", hx + 14, hy - 44, hx + 30, hy - 56, hx + 42, hy - 55, "C", hx + 46, hy - 42, hx + 37, hy - 18, hx + 23, hy - 8, "Z")), c); });
+          d.droop(hx + -10, hy + -18, -38, function () { d.patch(P(Q("M", hx - 17, hy - 18, "C", hx - 31, hy - 28, hx - 37, hy - 40, hx - 36, hy - 47, "C", hx - 27, hy - 44, hx - 14, hy - 35, hx - 9, hy - 25, "Z")), "#eeb2a2"); });
+          d.droop(hx + 15, hy + -16, 38, function () { d.patch(P(Q("M", hx + 13, hy - 25, "C", hx + 20, hy - 40, hx + 30, hy - 49, hx + 37, hy - 49, "C", hx + 38, hy - 37, hx + 32, hy - 22, hx + 23, hy - 14, "Z")), "#eeb2a2"); });
           d.add(P(Q("M", hx - 23, hy + 1, "C", hx - 25, hy - 23, hx - 10, hy - 31, hx + 3, hy - 31, "C", hx + 19, hy - 31, hx + 29, hy - 18, hx + 28, hy - 2, "C", hx + 29, hy + 9, hx + 22, hy + 15, hx + 19, hy + 17, "C", hx + 16, hy + 24, hx + 3, hy + 25, hx - 2, hy + 20, "C", hx - 13, hy + 18, hx - 22, hy + 12, hx - 23, hy + 1, "Z")), c);
           d.patch(P(Q("M", hx + 8, hy - 20, "C", hx + 7, hy - 6, hx + 8, hy + 1, hx - 2, hy + 11, "C", hx - 6, hy + 25, hx + 24, hy + 28, hx + 22, hy + 11, "C", hx + 14, hy + 2, hx + 13, hy - 6, hx + 11, hy - 20, "Z")), cr);
           d.patch(El(hx - 7, hy - 13, 4, 2.6, -12), cr); d.patch(El(hx + 20, hy - 14, 4, 2.6, 12), cr);
@@ -199,9 +208,9 @@
         tail: function (d) { d.add(Fl(60, 84, 27, 30, 15, .2), c); d.patch(Fl(61, 80, 16, 19, 10, .2), "#ffd9a6", .55); return [72, 108, -40]; },
         body: function (d) { d.add(Fl(90, 116, 35, 27, 22, .13), c); d.add(Fl(115, 112, 22, 24, 15, .18, .3), cr); },
         head: function (d, o) {
-          d.add(P(Q("M", hx - 21, hy - 18, "Q", hx - 22, hy - 39, hx - 16, hy - 41, "Q", hx - 5, hy - 34, hx - 3, hy - 24, "Z")), c);
-          d.add(P(Q("M", hx + 11, hy - 25, "Q", hx + 16, hy - 41, hx + 25, hy - 40, "Q", hx + 30, hy - 29, hx + 26, hy - 17, "Z")), c);
-          d.patch(P(Q("M", hx - 17, hy - 22, "L", hx - 15, hy - 35, "L", hx - 7, hy - 25, "Z")), "#b0683a"); d.patch(P(Q("M", hx + 15, hy - 26, "L", hx + 22, hy - 35, "L", hx + 24, hy - 23, "Z")), "#b0683a");
+          d.droop(hx + -12, hy + -20, -38, function () { d.add(P(Q("M", hx - 21, hy - 18, "Q", hx - 22, hy - 39, hx - 16, hy - 41, "Q", hx - 5, hy - 34, hx - 3, hy - 24, "Z")), c); });
+          d.droop(hx + 18, hy + -22, 38, function () { d.add(P(Q("M", hx + 11, hy - 25, "Q", hx + 16, hy - 41, hx + 25, hy - 40, "Q", hx + 30, hy - 29, hx + 26, hy - 17, "Z")), c); });
+          d.droop(hx + -12, hy + -20, -38, function () { d.patch(P(Q("M", hx - 17, hy - 22, "L", hx - 15, hy - 35, "L", hx - 7, hy - 25, "Z")), "#b0683a"); }); d.droop(hx + 18, hy + -22, 38, function () { d.patch(P(Q("M", hx + 15, hy - 26, "L", hx + 22, hy - 35, "L", hx + 24, hy - 23, "Z")), "#b0683a"); });
           d.add(Fl(hx, hy, 29, 27, 19, .15), c);
           d.patch(P(Q("M", hx - 14, hy + 4, "C", hx - 8, hy - 6, hx + 3, hy + 2, hx + 7, hy - 8, "C", hx + 11, hy + 2, hx + 22, hy - 6, hx + 27, hy + 4, "C", hx + 26, hy + 20, hx - 10, hy + 24, hx - 14, hy + 4, "Z")), cr);
           d.patch(El(hx + 10, hy + 10, 9, 7), "#fff6e6");
@@ -252,10 +261,10 @@
           d.patch(P("M139 110C141 134 126 142 102 143C82 142 66 144 56 140C72 134 92 138 110 130C122 124 124 108 139 110Z"), wh);
         },
         head: function (d, o) {
-          d.add(P(Q("M", hx - 20, hy - 12, "C", hx - 32, hy - 30, hx - 34, hy - 48, hx - 27, hy - 53, "C", hx - 15, hy - 49, hx - 3, hy - 35, hx - 1, hy - 23, "Z")), c);
-          d.add(P(Q("M", hx + 8, hy - 24, "C", hx + 12, hy - 42, hx + 24, hy - 53, hx + 32, hy - 52, "C", hx + 38, hy - 40, hx + 32, hy - 22, hx + 22, hy - 12, "Z")), c);
-          d.patch(P(Q("M", hx - 18, hy - 20, "C", hx - 26, hy - 32, hx - 28, hy - 43, hx - 25, hy - 46, "C", hx - 17, hy - 41, hx - 9, hy - 33, hx - 7, hy - 24, "Z")), "#f0b7a4");
-          d.patch(P(Q("M", hx + 13, hy - 26, "C", hx + 17, hy - 38, hx + 24, hy - 45, hx + 29, hy - 45, "C", hx + 31, hy - 36, hx + 27, hy - 25, hx + 21, hy - 18, "Z")), "#f0b7a4");
+          d.droop(hx + -10, hy + -18, -38, function () { d.add(P(Q("M", hx - 20, hy - 12, "C", hx - 32, hy - 30, hx - 34, hy - 48, hx - 27, hy - 53, "C", hx - 15, hy - 49, hx - 3, hy - 35, hx - 1, hy - 23, "Z")), c); });
+          d.droop(hx + 15, hy + -18, 38, function () { d.add(P(Q("M", hx + 8, hy - 24, "C", hx + 12, hy - 42, hx + 24, hy - 53, hx + 32, hy - 52, "C", hx + 38, hy - 40, hx + 32, hy - 22, hx + 22, hy - 12, "Z")), c); });
+          d.droop(hx + -10, hy + -18, -38, function () { d.patch(P(Q("M", hx - 18, hy - 20, "C", hx - 26, hy - 32, hx - 28, hy - 43, hx - 25, hy - 46, "C", hx - 17, hy - 41, hx - 9, hy - 33, hx - 7, hy - 24, "Z")), "#f0b7a4"); });
+          d.droop(hx + 15, hy + -18, 38, function () { d.patch(P(Q("M", hx + 13, hy - 26, "C", hx + 17, hy - 38, hx + 24, hy - 45, hx + 29, hy - 45, "C", hx + 31, hy - 36, hx + 27, hy - 25, hx + 21, hy - 18, "Z")), "#f0b7a4"); });
           d.add(P(Q("M", hx - 23, hy - 2, "C", hx - 22, hy - 24, hx - 6, hy - 27, hx + 5, hy - 27, "C", hx + 19, hy - 27, hx + 27, hy - 14, hx + 27, hy - 3, "C", hx + 33, hy + 4, hx + 40, hy + 6, hx + 39, hy + 13, "C", hx + 36, hy + 22, hx + 14, hy + 25, hx - 2, hy + 21, "C", hx - 15, hy + 18, hx - 23, hy + 10, hx - 23, hy - 2, "Z")), c);
           d.patch(P(Q("M", hx + 8, hy - 27, "C", hx + 7, hy - 8, hx + 6, hy - 2, hx - 12, hy + 10, "C", hx - 4, hy + 24, hx + 30, hy + 26, hx + 39, hy + 12, "C", hx + 36, hy + 3, hx + 16, hy - 2, hx + 13, hy - 27, "Z")), wh);
           eyes(d, [hx - 4, hy - 6, 4.8, 5.2], [hx + 21, hy - 7, 4.4, 5], o);
@@ -272,9 +281,9 @@
           d.patch(P("M126 90C137 100 130 117 112 123C122 112 126 102 126 90Z"), cr); d.patch(P("M62 112C74 119 94 115 108 118C94 125 74 121 62 112Z"), cr);
         },
         head: function (d, o) {
-          d.add(P(Q("M", hx - 16, hy - 10, "L", hx - 17, hy - 37, "Q", hx - 15, hy - 42, hx - 10, hy - 39, "Q", hx + 1, hy - 30, hx + 2, hy - 19, "Z")), c);
-          d.add(P(Q("M", hx + 9, hy - 20, "Q", hx + 15, hy - 36, hx + 24, hy - 40, "Q", hx + 28, hy - 40, hx + 28, hy - 35, "L", hx + 24, hy - 9, "Z")), c);
-          d.patch(P(Q("M", hx - 13, hy - 17, "L", hx - 13, hy - 33, "L", hx - 2, hy - 21, "Z")), "#eab39a"); d.patch(P(Q("M", hx + 13, hy - 21, "L", hx + 23, hy - 33, "L", hx + 21, hy - 15, "Z")), "#eab39a");
+          d.droop(hx + -8, hy + -15, -38, function () { d.add(P(Q("M", hx - 16, hy - 10, "L", hx - 17, hy - 37, "Q", hx - 15, hy - 42, hx - 10, hy - 39, "Q", hx + 1, hy - 30, hx + 2, hy - 19, "Z")), c); });
+          d.droop(hx + 18, hy + -15, 38, function () { d.add(P(Q("M", hx + 9, hy - 20, "Q", hx + 15, hy - 36, hx + 24, hy - 40, "Q", hx + 28, hy - 40, hx + 28, hy - 35, "L", hx + 24, hy - 9, "Z")), c); });
+          d.droop(hx + -8, hy + -15, -38, function () { d.patch(P(Q("M", hx - 13, hy - 17, "L", hx - 13, hy - 33, "L", hx - 2, hy - 21, "Z")), "#eab39a"); }); d.droop(hx + 18, hy + -15, 38, function () { d.patch(P(Q("M", hx + 13, hy - 21, "L", hx + 23, hy - 33, "L", hx + 21, hy - 15, "Z")), "#eab39a"); });
           d.add(P(Q("M", hx - 20, hy - 1, "C", hx - 20, hy - 20, hx - 6, hy - 23, hx + 6, hy - 23, "C", hx + 17, hy - 22, hx + 24, hy - 12, hx + 25, hy - 3, "C", hx + 33, hy + 2, hx + 41, hy + 3, hx + 40, hy + 10, "C", hx + 36, hy + 19, hx + 16, hy + 20, hx + 4, hy + 19, "C", hx - 12, hy + 20, hx - 20, hy + 10, hx - 20, hy - 1, "Z")), c);
           d.patch(P(Q("M", hx - 14, hy + 6, "C", hx - 2, hy + 1, hx + 8, hy + 2, hx + 14, hy - 3, "C", hx + 24, hy + 2, hx + 38, hy + 2, hx + 40, hy + 9, "C", hx + 36, hy + 19, hx - 6, hy + 23, hx - 14, hy + 6, "Z")), cr);
           d.patch(El(hx - 1, hy - 13, 3.6, 2.4, -15), cr); d.patch(El(hx + 18, hy - 13, 3.4, 2.3, 15), cr);
@@ -444,9 +453,10 @@
     opt = opt || {};
     var S = breed(name, mixv), d = Canvas(S.line), pose = opt.pose || "stand", nap = pose === "nap";
     d.nap = nap;
-    var o = { eyes: opt.eyes || (nap ? "shut" : "open"), tongue: opt.tongue !== false && !nap };
+    var hungry = opt.hunger || 0, sad = hungry >= 1 && !nap; d.sad = sad;      // 배고픔 1: 처진 귀·꼬리, 2: 홀쭉한 배, 3: 갈비뼈
+    var o = { eyes: opt.eyes || (nap ? "shut" : "open"), tongue: opt.tongue !== false && !nap && !hungry };
     var hs = 1 + .17 * (opt.baby || 0), px = S.neck[0], py = S.neck[1];
-    var headBottom = py + (S.hy + S.h - py) * hs, dyB = nap ? Math.max(0, 156 - S.bb) : 0, dyH = nap ? Math.max(0, 153 - headBottom) : 0, dxH = nap ? 2 : 0;
+    var headBottom = py + (S.hy + S.h - py) * hs, dyB = nap ? Math.max(0, 156 - S.bb) : 0, dyH = nap ? Math.max(0, 153 - headBottom) : sad ? 4 : 0, dxH = nap ? 2 : 0;
     var headT = "translate(" + n1(dxH) + " " + n1(dyH) + ") translate(" + px + " " + py + ") scale(" + hs.toFixed(3) + ") translate(" + -px + " " + -py + ")";
     var at = function (p) { return [dxH + px + (p[0] - px) * hs, dyH + py + (p[1] - py) * hs]; };
     var hc = at([S.hx + S.w * .12, S.hy]), res = { mouth: at(S.mouth), head: { x: hc[0], y: hc[1], r: S.w * 1.12 * hs }, sh: S.sh };
@@ -465,6 +475,11 @@
         d.inside(body, '<path d="' + Q("M", x0, cy0 - 6, "Q", S.hx - 8, cy0 + 20, S.hx + S.w * .8, cy0 + 9) + '" fill="none" stroke="#e0533d" stroke-width="5.5" stroke-linecap="round"/>', null, null, "pup-collar");
         d.raw('<circle cx="' + n1(S.hx - 5) + '" cy="' + n1(cy0 + 16) + '" r="3.8" fill="#f3c23c" stroke="#b98a1c" stroke-width="1"/>');
       }
+      if (hungry >= 3) {
+        var rx = S.sh - 14, ry = (S.neck[1] + S.legs.h[1]) / 2 + 3, ribs = "", light = "";
+        for (var ri = 0; ri < 4; ri++) { ribs += Q("M", rx + ri * 8, ry - 9, "q", -6, 9, -1, 19); light += Q("M", rx + ri * 8 + 2.2, ry - 9, "q", -6, 9, -1, 19); }
+        d.inside(body, '<path d="' + light + '" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".5"/><path d="' + ribs + '" fill="none" stroke="' + S.line + '" stroke-width="1.9" stroke-linecap="round" opacity=".75"/>');
+      }
       legs(d, S.legs);
     } else {                                     // 엎드려 자기: 접은 뒷다리 + 턱을 괸 앞발
       var L = S.legs, hipx = L.h[0] + 4, w = L.w, paw = L.sock || L.c, chin = at([S.hx + S.w * .2, S.hy + S.h * .86]);
@@ -476,11 +491,11 @@
       d.add(El(hipx + w * 2.1, 153, w * 1.8, 4.6), paw);
     }
 
-    var wrapB = nap ? "translate(0 " + n1(dyB) + ")" : "", piv = [T[0], T[1]];
-    var tailT = nap ? "translate(0 " + n1(Math.min(dyB, 158 - T[1] - 6)) + ") rotate(" + T[2] + " " + T[0] + " " + T[1] + ")" : "";
+    var wrapB = nap ? "translate(0 " + n1(dyB) + ")" : hungry >= 2 ? "translate(0 " + (py - 4) + ") scale(1 .68) translate(0 " + (4 - py) + ")" : "", piv = [T[0], T[1]];
+    var tailT = nap ? "translate(0 " + n1(Math.min(dyB, 158 - T[1] - 6)) + ") rotate(" + T[2] + " " + T[0] + " " + T[1] + ")" : sad ? "rotate(" + n1(T[2] * .75) + " " + T[0] + " " + T[1] + ")" : "";
     var html = d.defs();
     if (!nap) {
-      var parts = [["tail", piv, ""], ["far"], ["body"], ["near"]];
+      var parts = [["tail", piv, tailT], ["far"], ["body", null, wrapB], ["near"]];
       parts.forEach(function (p) { html += d.out(p[0], 0, p[1], p[2]); });
       html += d.out("head", 0, [px, py], headT);
       parts.forEach(function (p) { html += d.out(p[0], 1, p[1], p[2]); });
