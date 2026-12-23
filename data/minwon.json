@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-23 14:51",
+ "updated": "2026-12-23 15:37",
  "keyword": "전기사업허가",
  "lookbackDays": 30,
  "provinces": [
@@ -5472,7 +5472,7 @@
      }
     }
    ],
-   "lastOk": "2026-12-23 14:51",
+   "lastOk": "2026-12-23 15:37",
    "error": ""
   },
   {
@@ -7692,7 +7692,7 @@
      }
     }
    ],
-   "lastOk": "2026-12-23 14:51",
+   "lastOk": "2026-12-23 15:37",
    "error": ""
   },
   {
@@ -12980,7 +12980,7 @@
      }
     }
    ],
-   "lastOk": "2026-12-23 14:51",
+   "lastOk": "2026-12-23 15:37",
    "error": ""
   },
   {
@@ -22376,7 +22376,7 @@
      }
     }
    ],
-   "lastOk": "2026-12-23 14:51",
+   "lastOk": "2026-12-23 15:37",
    "error": ""
   },
   {
@@ -23624,7 +23624,7 @@
      }
     }
    ],
-   "lastOk": "2026-12-23 14:51",
+   "lastOk": "2026-12-23 15:37",
    "error": ""
   },
   {
@@ -23633,8 +23633,7 @@
    "type": "citynet",
    "action": "https://sido.jeonnam.go.kr/citynet/jsp/svp/mwMinwonOpen.do",
    "page": "https://www.jeonnam-gwangju.go.kr/contentsView.do?pageId=jngj88",
-   "status": "fail",
-   "error": "접속하지 못했습니다: HTTPSConnectionPool(host='sido.jeonnam.go.kr', port=443): Read timed out. (read timeout=40)",
+   "status": "ok",
    "items": [
     {
      "id": "202661300000006944",
@@ -29537,7 +29536,8 @@
      }
     }
    ],
-   "lastOk": "2026-12-23 12:32"
+   "lastOk": "2026-12-23 15:37",
+   "error": ""
   },
   {
    "code": "gb",
@@ -32472,7 +32472,7 @@
      }
     }
    ],
-   "lastOk": "2026-12-23 14:51",
+   "lastOk": "2026-12-23 15:37",
    "error": ""
   },
   {
@@ -35740,7 +35740,7 @@
      }
     }
    ],
-   "lastOk": "2026-12-23 14:51",
+   "lastOk": "2026-12-23 15:37",
    "error": ""
   }
  ]
