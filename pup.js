@@ -68,7 +68,7 @@
   /* ---- 초대 링크: 링크를 만든 순간의 강아지 모습을 주소 뒤에 담는다 (서버에 저장하지 않음) ---- */
   function myId() { if (!/^[a-z0-9]{8,16}$/.test(dog.id || "")) { dog.id = (rnd(2176782336).toString(36) + rnd(2176782336).toString(36) + "00000000").slice(0, 12); save(dog); } return dog.id; }
   function invite() {
-    var o = { v: 1, i: myId(), n: dog.name, b: dog.br, m: dog.mix, d: Math.round(growDays() * 100) / 100, h: hunger(), t: Date.now() };
+    var o = { v: 1, i: myId(), n: dog.name, b: dog.br, m: dog.mix, d: Math.round(growDays() * 100) / 100, h: hunger(), k: window.dogBrain ? window.dogBrain.habit() : 0, t: Date.now() };
     var b = btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
     return location.origin + location.pathname + "#friend=" + b;
   }
@@ -79,7 +79,7 @@
       var int = function (v, max) { return typeof v === "number" && v % 1 === 0 && v >= 0 && v <= max; };
       var name = typeof o.n === "string" ? o.n.replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 8) : "";
       if (o.v !== 1 || !/^[a-z0-9]{8,16}$/.test(o.i) || !name || !int(o.b, BREEDS.length - 1) || !Array.isArray(o.m) || !int(o.m[0], 4) || !int(o.m[1], 1) || !int(o.m[2], 3) || !int(o.h, 3) || !(o.d >= 0 && o.d < 1e5) || !(o.t > 0)) return null;
-      return { v: 1, i: o.i, n: name, b: o.b, m: [o.m[0], o.m[1], o.m[2]], d: o.d, h: o.h, t: o.t };
+      return { v: 1, i: o.i, n: name, b: o.b, m: [o.m[0], o.m[1], o.m[2]], d: o.d, h: o.h, k: int(o.k, 6) ? o.k : 0, t: o.t };
     } catch (e) { return null; }
   }
   function friendSide(f) {
@@ -215,6 +215,11 @@
     drink: function () { dog.drank = Date.now(); save(dog); render(); },
     hunger: function () { return hunger(); },
     id: myId, invite: invite, readInvite: readInvite, friendSide: friendSide,
+    friendFace: function (f, shut) {
+      var r = window.dogArt(BREEDS[f.b][0], f.m, { pose: "head", eyes: shut ? "shut" : "open", tongue: !shut, baby: 1 - Math.min(1, f.d / 30), hunger: f.h }), h = r.head, R = h.r * 1.9;
+      return '<svg viewBox="' + (h.x - R) + " " + (h.y - R * 1.12) + " " + R * 2 + " " + R * 2 + '" width="100%" height="100%">' + r.html + "</svg>";
+    },
+    friendTemper: function (f) { return window.dogBrain ? window.dogBrain.info(BREEDS[f.b][0]).temper : "씩씩"; },
     friendInfo: function (f) { return BREEDS[f.b][0] + " · " + stage(f.d); },
     face: function (nap) { return headSvg(Math.min(1, growDays() / 30), nap); },
     pet: function () { if (!dog.name) return ""; if (window.dogBrain) window.dogBrain.track("pet"); var v = now(); dog.full = v.full; dog.joy = Math.min(100, v.joy + 4); dog.at = Date.now(); save(dog); render(); return ["멍!", "헤헤 좋아요", "같이 뛰어요!", "왈왈!"][rnd(4)]; },

@@ -91,5 +91,35 @@
 
   function info(breed) { var v = BREED[breed] || [100, "씩씩"]; return { temper: v[1], stars: v[0] >= 125 ? "★★★" : v[0] >= 85 ? "★★☆" : "★☆☆" }; }
 
-  window.dogBrain = { info: info, who: who, energy: energy, spend: spend, add: add, track: track, line: line };
+  /* ---- 강아지끼리 대화 ---- */
+  function josa(n, a, b) { var c = n.charCodeAt(n.length - 1); return n + (c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 ? a : b); }
+  var OPEN = { "씩씩": "내가 앞장설게, 따라와!", "애교": "나 오늘 좀 귀엽지 않아용?", "똑똑": "저 파란 판이 전기를 만든대.", "활발": "심심해! 뭐 하고 놀까?!", "명랑": "오늘 기분 최고야~", "느긋": "햇볕이 딱 낮잠 각이야…", "의젓": "마당은 이상 없지?", "당돌": "여기 대장은 누구지?", "다정": "밥은 먹고 다녀?", "호기심": "저 산 너머엔 뭐가 있을까?", "도도": "흠, 내 털 윤기 좀 봐.", "장난꾸러기": "방금 네 간식 숨겼다!", "먹보": "너… 혹시 간식 있어?", "소심": "저기… 옆에 있어도 돼?" };
+  var REPLY = { "씩씩": "좋아, 같이 해 보자!", "애교": "헤헤, 완전 좋아용~", "똑똑": "음, 그건 따져 봐야겠는데?", "활발": "좋아좋아! 당장 가자!", "명랑": "하하, 너 재밌다!", "느긋": "응~ 천천히 생각해 볼게…", "의젓": "침착해. 다 잘될 거야.", "당돌": "흥, 내가 더 잘하거든!", "다정": "그랬구나. 옆에 있어 줄게.", "호기심": "정말? 더 말해 줘!", "도도": "…뭐, 나쁘지 않네.", "장난꾸러기": "히히, 그럼 장난 하나 칠까?", "먹보": "그 얘긴 간식 먹으면서 하자.", "소심": "으, 응… 그럴게." };
+  var HABIT = [null, ["조례를 꼼꼼히 봐.", "조례? 그거 먹는 거야?"], ["민원 소식을 잘 챙겨.", "민원? 멍멍 짖는 거랑 비슷해?"], ["땅 검토하느라 바빠.", "땅이라면 뼈다귀 묻기 좋겠다!"], ["장난감을 엄청 잘 던져 줘.", "부럽다! 나도 던져 달라고 할래."], ["쓰다듬기를 정말 잘해.", "좋겠다~ 나도 받고 싶어."], ["밥을 꼬박꼬박 챙겨 줘.", "그래서 네가 윤기가 나는구나!"]];
+  function habit() {                         // 주인이 가장 많이 한 일 (초대 링크에는 이 번호만 담긴다. 지역 이름은 담지 않는다)
+    var k = ["ord", "cw", "run", "toss", "pet", "feed"], best = 0, n = 2;
+    k.forEach(function (x, i) { if ((B.n[x] || 0) > n) { n = B.n[x]; best = i + 1; } });
+    return best;
+  }
+  var said = [];
+  function talk(a, b, c, first) {            // a, b = {name, temper, hungry, habit, baby} → [[말하는 쪽 0|1, 대사], …]
+    var md = kstDay().slice(5), h = new Date(Date.now() + 9 * 36e5).getUTCHours(), list = [];
+    function add(k, lines, w) { for (var i = 0; i < (w || 1); i++) list.push({ k: k, l: lines }); }
+    if (first) return [[0, josa(b.name, "아", "야") + ", 놀러 와 줘서 고마워!"], [1, "초대해 줘서 신나! " + (OPEN[b.temper] || "")], [0, REPLY[a.temper] || "좋아!"]];
+    add("temper", [[0, OPEN[a.temper] || "안녕!"], [1, REPLY[b.temper] || "좋아!"], [0, "그럼 같이 놀자!"]], 3);
+    add("temper2", [[1, OPEN[b.temper] || "안녕!"], [0, REPLY[a.temper] || "좋아!"], [1, "역시 " + josa(a.name, "이", "") + "다워!"]], 3);
+    if (b.hungry) add("hb", [[0, josa(b.name, "아", "야") + ", 너 왜 이렇게 홀쭉해졌어?"], [1, "주인이 밥을 깜빡했나 봐…"], [0, "내 밥 좀 나눠 줄게!"], [1, "정말? 너밖에 없어!"]], 4);
+    if (a.hungry) add("ha", [[1, josa(a.name, "아", "야") + ", 배에서 꼬르륵 소리 나는데?"], [0, "아직 밥을 못 먹었어…"], [1, "주인한테 같이 짖어 주자. 밥 주세요!"]], 4);
+    if (HABIT[b.habit]) add("kb", [[1, "우리 주인은 " + HABIT[b.habit][0]], [0, HABIT[b.habit][1]], [1, "그렇다니까!"]], 3);
+    if (HABIT[a.habit]) add("ka", [[0, "우리 주인은 " + HABIT[a.habit][0]], [1, HABIT[a.habit][1]], [0, "헤헤, 좀 자랑이야."]], 2);
+    if (b.baby) add("baby", [[0, "아기네~ 내가 지켜 줄게."], [1, "나도 금방 클 거야!"], [0, "그래, 밥 많이 먹어."]], 3);
+    if (c && c.temp != null && c.temp <= 3) add("cold", [[0, "으, 춥다… 꼭 붙어 있자."], [1, "좋아, 네 털 따뜻해 보여."], [0, "히히, 난로가 따로 없네."]], 2);
+    if (c && c.day && c.type === "clear") add("sun", [[1, "해 좋다! 패널도 신났겠는데?"], [0, "그럼 우리도 신나게 놀아야지!"]], 2);
+    if (h >= 19 || h < 6) add("night", [[0, "벌써 캄캄해졌네."], [1, "주인은 아직도 일해?"], [0, "우리가 옆에서 지켜 주자."]], 2);
+    if (md >= "12-18" && md <= "12-25") add("xmas", [[0, "곧 크리스마스래!"], [1, "선물로 뭐 받고 싶어?"], [0, "커다란 뼈다귀!"], [1, "나도 나도!"]], 3);
+    var fresh = list.filter(function (x) { return said.indexOf(x.k) < 0; }); if (!fresh.length) fresh = list;
+    var p = fresh[Math.floor(Math.random() * fresh.length)]; said.push(p.k); if (said.length > 3) said.shift(); return p.l;
+  }
+
+  window.dogBrain = { talk: talk, habit: habit, info: info, who: who, energy: energy, spend: spend, add: add, track: track, line: line };
 })();
