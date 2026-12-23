@@ -1,8 +1,8 @@
 {
- "updated": "2026-12-23 19:32",
+ "updated": "2026-12-23 20:11",
  "query": "태양광",
  "lookbackDays": 30,
- "siteTotal": 10415,
+ "siteTotal": 10416,
  "source": "환경영향평가정보지원시스템 소규모환경영향평가 사업조회",
  "sourceUrl": "https://www.eiass.go.kr/biz/base/info/perList.do?menu=biz&biz_gubn=M",
  "items": [
@@ -16,6 +16,17 @@
    "status": "본협의(진행)",
    "operator": "우저호 외 1개사",
    "firstSeen": "2026-12-23"
+  },
+  {
+   "id": "GG20260552_106796",
+   "perCd": "GG20260552",
+   "seq": "106796",
+   "title": "당진시 합덕읍 대합덕리 634-4번지 외 5필지 태양광 발전시설 조성사업",
+   "receipt": "2026-12-23",
+   "done": "",
+   "status": "본협의(진행)",
+   "firstSeen": "2026-12-23",
+   "operator": "신선의 외 9인"
   },
   {
    "id": "ND20260347_106792",
