@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-25 07:31",
+ "updated": "2026-12-25 08:12",
  "keyword": "전기사업허가",
  "lookbackDays": 30,
  "provinces": [
@@ -5260,7 +5260,7 @@
      }
     }
    ],
-   "lastOk": "2026-12-25 07:31",
+   "lastOk": "2026-12-25 08:12",
    "error": ""
   },
   {
@@ -7236,7 +7236,7 @@
      }
     }
    ],
-   "lastOk": "2026-12-25 07:31",
+   "lastOk": "2026-12-25 08:12",
    "error": ""
   },
   {
@@ -12704,7 +12704,7 @@
      }
     }
    ],
-   "lastOk": "2026-12-25 07:31",
+   "lastOk": "2026-12-25 08:12",
    "error": ""
   },
   {
@@ -22008,7 +22008,7 @@
      }
     }
    ],
-   "lastOk": "2026-12-25 07:31",
+   "lastOk": "2026-12-25 08:12",
    "error": ""
   },
   {
@@ -22018,7 +22018,7 @@
    "action": "http://minwon.jeonbuk.go.kr/citynet/jsp/svp/mwMinwonOpen.do",
    "page": "http://minwon.jeonbuk.go.kr/citynet/jsp/svp/home.jsp",
    "status": "fail",
-   "error": "사이트에 접속하지 못했습니다: HTTPConnectionPool(host='minwon.jeonbuk.go.kr', port=80): Max retries exceeded with url: /citynet/jsp/svp/mwMinwonOpen.do (Caused by ConnectTimeoutError(<HTTPConnection(host='minwon.jeonbuk.go.kr', port=80) at 0x7fd2938e6870>, 'Connection to minwon.jeonbuk.go.kr timed out. (connect ",
+   "error": "사이트에 접속하지 못했습니다: HTTPConnectionPool(host='minwon.jeonbuk.go.kr', port=80): Max retries exceeded with url: /citynet/jsp/svp/mwMinwonOpen.do (Caused by ConnectTimeoutError(<HTTPConnection(host='minwon.jeonbuk.go.kr', port=80) at 0x7fd1739514c0>, 'Connection to minwon.jeonbuk.go.kr timed out. (connect ",
    "items": [
     {
      "id": "202665400000006731",
@@ -29260,7 +29260,7 @@
      }
     }
    ],
-   "lastOk": "2026-12-25 07:31",
+   "lastOk": "2026-12-25 08:12",
    "error": ""
   },
   {
@@ -32140,7 +32140,7 @@
      }
     }
    ],
-   "lastOk": "2026-12-25 07:31",
+   "lastOk": "2026-12-25 08:12",
    "error": ""
   },
   {
@@ -32150,7 +32150,7 @@
    "action": "https://www.gyeongnam.go.kr/index.gyeong",
    "page": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000",
    "status": "fail",
-   "error": "사이트에 접속하지 못했습니다: HTTPSConnectionPool(host='www.gyeongnam.go.kr', port=443): Max retries exceeded with url: /index.gyeong (Caused by ConnectTimeoutError(<HTTPSConnection(host='www.gyeongnam.go.kr', port=443) at 0x7fd293d9a060>, 'Connection to www.gyeongnam.go.kr timed out. (connect timeout=10)'))",
+   "error": "사이트에 접속하지 못했습니다: HTTPSConnectionPool(host='www.gyeongnam.go.kr', port=443): Max retries exceeded with url: /index.gyeong (Caused by ConnectTimeoutError(<HTTPSConnection(host='www.gyeongnam.go.kr', port=443) at 0x7fd173a22180>, 'Connection to www.gyeongnam.go.kr timed out. (connect timeout=10)'))",
    "items": [
     {
      "id": "202664800000013929",
