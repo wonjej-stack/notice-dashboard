@@ -2,6 +2,7 @@
 
 - 인증키는 GitHub Secret(DATA_GO_KR_KEY)으로만 받습니다. 요청 주소에 키가 들어가므로 주소·예외 내용은 출력하지 않습니다.
 - 현재값은 초단기실황, 앞으로 6시간은 초단기예보, 그 뒤 시간과 일별 예보는 단기예보를 씁니다.
+- 한 곳도 못 받아도 저장된 자료가 4시간 이내면 경고만 남기고 성공으로 끝냅니다.
 - 일별 예보는 내일부터 4일치입니다. 새 발표에 마지막 날이 아직 없으면 앞선 발표분을 그대로 둡니다.
 """
 import json
@@ -21,6 +22,7 @@ KEY = unquote(os.environ.get("DATA_GO_KR_KEY", "").strip())
 OUT = Path(__file__).resolve().parent.parent / "data" / "weather.json"
 KST = timezone(timedelta(hours=9))
 DEADLINE = time.time() + 9 * 60      # 접속이 자꾸 끊겨도 9분 안에는 끝내고 받은 만큼 저장한다
+STALE_HOURS = 4                      # 이 시간 넘게 새 자료를 못 받았을 때만 실패로 알린다
 
 # 화면(scene.js)의 지역 목록과 이름이 같아야 합니다.
 REGIONS = [("서울", 37.57, 126.98), ("부산", 35.18, 129.08), ("대구", 35.87, 128.6), ("인천", 37.46, 126.71), ("광주", 35.16, 126.85),
@@ -177,6 +179,12 @@ def one(now, region, prev):
     return name, data, errors
 
 
+def age_hours(regions):
+    """저장된 자료 중 가장 최근에 받은 것이 몇 시간 전인지. 자료가 없으면 무한대."""
+    stamps = [datetime.fromisoformat(v["at"]).timestamp() for v in regions.values() if v.get("at")]
+    return (time.time() - max(stamps)) / 3600 if stamps else float("inf")
+
+
 def main():
     if not KEY:
         sys.exit("오류: DATA_GO_KR_KEY 가 없습니다.")
@@ -203,6 +211,11 @@ def main():
     for name, data in before.items():                                # 그래도 안 되면 직전 자료를 둔다
         regions.setdefault(name, data)
     if not fresh:
+        # 공공데이터포털 접속은 가끔 끊깁니다. 저장된 자료가 아직 쓸 만하면 알림(실패 처리) 없이 넘어갑니다.
+        hours_old = age_hours(before)
+        if hours_old < STALE_HOURS:
+            print(f"::warning::이번에는 받지 못해 {hours_old:.1f}시간 전 자료를 그대로 둡니다. {errors[0] if errors else ''}")
+            return
         print(f"::error::기상청 자료를 받지 못했습니다 ({fresh}/{len(REGIONS)}곳). {errors[0] if errors else ''}")
         sys.exit(1)
     strip = lambda all_: {k: {x: y for x, y in v.items() if x != "at"} for k, v in all_.items()}
