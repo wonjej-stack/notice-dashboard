@@ -1,11 +1,22 @@
 {
- "updated": "2026-12-24 11:52",
+ "updated": "2026-12-24 14:52",
  "query": "태양광",
  "lookbackDays": 30,
- "siteTotal": 10419,
+ "siteTotal": 10420,
  "source": "환경영향평가정보지원시스템 소규모환경영향평가 사업조회",
  "sourceUrl": "https://www.eiass.go.kr/biz/base/info/perList.do?menu=biz&biz_gubn=M",
  "items": [
+  {
+   "id": "ND20260346_106789",
+   "perCd": "ND20260346",
+   "seq": "106789",
+   "title": "밀양시 부북면 덕곡저수지 수상태양광 발전사업",
+   "receipt": "2026-12-24",
+   "done": "",
+   "status": "본협의(진행)",
+   "firstSeen": "2026-12-24",
+   "operator": "덕곡햇빛소득마을 협동조합"
+  },
   {
    "id": "WJ20260272_106810",
    "perCd": "WJ20260272",
@@ -498,8 +509,8 @@
    "receipt": "2026-12-15",
    "done": "",
    "status": "본협의(진행)",
-   "firstSeen": "2026-12-24",
-   "operator": "(주)썬글로우 외 1개업체"
+   "operator": "(주)썬글로우 외 1개업체",
+   "firstSeen": "2026-12-24"
   },
   {
    "id": "ND20260329_106658",
