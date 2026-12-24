@@ -1,8 +1,8 @@
 {
- "updated": "2026-12-24 08:17",
+ "updated": "2026-12-24 09:43",
  "query": "태양광",
  "lookbackDays": 30,
- "siteTotal": 10416,
+ "siteTotal": 10418,
  "source": "환경영향평가정보지원시스템 소규모환경영향평가 사업조회",
  "sourceUrl": "https://www.eiass.go.kr/biz/base/info/perList.do?menu=biz&biz_gubn=M",
  "items": [
@@ -71,6 +71,28 @@
    "status": "본협의(진행)",
    "operator": "(주)선승4발전",
    "firstSeen": "2026-12-23"
+  },
+  {
+   "id": "GG20260540_106742",
+   "perCd": "GG20260540",
+   "seq": "106742",
+   "title": "아산시 영인면 성내리 310-10번지 태양광발전시설 부지조성사업",
+   "receipt": "2026-12-23",
+   "done": "",
+   "status": "본협의(진행)",
+   "firstSeen": "2026-12-24",
+   "operator": "신동에너지 주식회사"
+  },
+  {
+   "id": "GG20260539_106741",
+   "perCd": "GG20260539",
+   "seq": "106741",
+   "title": "당진시 신평면 신당리 260-2번지 일원 태양광발전시설 부지조성사업",
+   "receipt": "2026-12-23",
+   "done": "",
+   "status": "본협의(진행)",
+   "firstSeen": "2026-12-24",
+   "operator": "삼합전설(주)외 1개소"
   },
   {
    "id": "HG20260820_106778",
