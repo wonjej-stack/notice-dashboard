@@ -31,9 +31,10 @@
   var sel = el("select"); sel.setAttribute("aria-label", "날씨 지역"); REG.forEach(function (r, i) { sel.appendChild(new Option(r[0], i)); });
   var saved = +store("wx-region"); sel.value = REG[saved] ? saved : 0;
   var demo = el("select"); demo.setAttribute("aria-label", "날씨 미리보기"); [["", window.SCENE_DEMO ? "날씨 바꿔보기" : "실제 날씨"], ["clear", "맑음 보기"], ["cloudy", "흐림 보기"], ["rain", "비 보기"], ["snow", "눈 보기"], ["night", "밤 보기"], ["day", "낮 보기"]].forEach(function (d) { demo.appendChild(new Option(d[1], d[0])); });
+  var season = el("select"); season.setAttribute("aria-label", "계절 미리보기"); season.appendChild(new Option("실제 계절", "")); [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].forEach(function (m) { season.appendChild(new Option(m + "월 보기", Math.round((m - 1) * 30.44 + 15))); });
   var line1 = el("div"), temp = el("b", "", ""), line2 = el("small", "", "날씨를 불러오는 중…");
   line1.appendChild(temp); line1.appendChild(sel); wxBox.appendChild(line1); wxBox.appendChild(line2);
-  var line3 = el("div"); line3.appendChild(demo); line3.style.marginTop = "6px"; wxBox.appendChild(line3);
+  var line3 = el("div"); line3.appendChild(demo); line3.appendChild(season); line3.style.marginTop = "6px"; wxBox.appendChild(line3);
   if (!window.SCENE_DEMO && !/[?&]preview=1(&|$)/.test(location.search)) line3.hidden = true;   // 날씨 미리보기는 ?preview=1 일 때만
 
   /* ---- 날씨 ---- */
@@ -125,15 +126,14 @@
 
   /* ---- 들판 그리기 ---- */
   var fc = el("canvas", "sc-front"); sc.appendChild(fc);
-  var cf = fc.getContext("2d"), cx = cv.getContext("2d"), W = 0, H = 0, clouds = [], drops = [], stars = [], blades = [], flowers = [];
+  var cf = fc.getContext("2d"), cx = cv.getContext("2d"), W = 0, H = 0, clouds = [], drops = [], stars = [], field = null;
   function R(a, b) { return a + Math.random() * (b - a); }
   function size() {
     var d = Math.min(2, devicePixelRatio || 1); W = sc.clientWidth; H = sc.clientHeight; cv.width = W * d; cv.height = H * d; cx.setTransform(d, 0, 0, d, 0, 0); fc.width = W * d; fc.height = H * d; cf.setTransform(d, 0, 0, d, 0, 0);
     clouds = []; for (var i = 0; i < 14; i++) clouds.push({ x: R(0, W), y: R(20, H * .4), s: R(.6, 1.5) });
     drops = []; for (i = 0; i < Math.min(420, W / 3); i++) drops.push({ x: R(0, W), y: R(0, H), v: R(.7, 1.3), p: R(0, 6.3) });
     stars = []; for (i = 0; i < 90; i++) stars.push({ x: R(0, W), y: R(0, H * .5), r: R(.4, 1.5), p: R(0, 6.3) });
-    blades = []; for (i = 0; i < W / 4; i++) blades.push({ x: R(0, W), y: R(H * .76, H), h: R(5, 14), p: R(0, 6.3) });
-    flowers = []; for (i = 0; i < W / 45; i++) flowers.push({ x: R(0, W), y: R(H * .8, H - 4), c: ["#fff", "#ffd45a", "#ff9fb2"][i % 3] });
+    field = window.fieldArt.make(W, H);
   }
   function mix(a, b, t) { function h(c) { return [1, 3, 5].map(function (i) { return parseInt(c.substr(i, 2), 16); }); } var x = h(a), y = h(b); return "#" + x.map(function (v, i) { return ("0" + Math.round(v + (y[i] - v) * t).toString(16)).slice(-2); }).join(""); }
   function hill(base, amp, f, ph, color) { cx.fillStyle = color; cx.beginPath(); cx.moveTo(0, H); for (var x = 0; x <= W + 10; x += 10) cx.lineTo(x, base + Math.sin(x * f + ph) * amp + Math.sin(x * f * 2.3 + ph) * amp * .35); cx.lineTo(W, H); cx.fill(); }
@@ -162,17 +162,14 @@
     clouds.slice(0, nc).forEach(function (c) { var x = (c.x + t * sp * c.s) % (W + 220) - 120, y = c.y, k = c.s; cx.globalAlpha = .84; cx.beginPath(); cx.moveTo(x, y + 14 * k);
       cx.bezierCurveTo(x - 22 * k, y + 14 * k, x - 18 * k, y - 10 * k, x + 8 * k, y - 8 * k); cx.bezierCurveTo(x + 12 * k, y - 32 * k, x + 50 * k, y - 34 * k, x + 58 * k, y - 10 * k);
       cx.bezierCurveTo(x + 78 * k, y - 18 * k, x + 100 * k, y + 14 * k, x + 76 * k, y + 14 * k); cx.closePath(); cx.fill(); }); cx.globalAlpha = 1;
-    // 산과 들 (계절에 따라 풀색이 다르다)
-    var winter = s.month === 12 || s.month <= 2, autumn = s.month >= 10 && s.month <= 11, spring = s.month >= 3 && s.month <= 5;
-    var grass = type === "snow" ? "#e8eef4" : winter ? "#b7a86a" : autumn ? "#c2a54e" : spring ? "#8fcb63" : "#5fae4c";
+    // 산과 들: 계절에 따라 풀의 색·양·꽃이 바뀌고, 날씨에 따라 젖거나 눈이 쌓인다 (field.js)
+    var F = window.fieldArt, day_ = season.value ? +season.value : F.doy(), S = F.season(day_);
+    var grass = type === "snow" ? "#e8eef4" : (type === "rain" || type === "thunder" || type === "sleet") ? mix(S.grass, "#2f4a44", .22) : S.grass;
     function dim(c) { return mix("#101a2e", c, .28 + .72 * tw); }
     hill(H * .62, 16, .006, 1, dim(type === "snow" ? "#b9c7d6" : "#5d7f8c")); hill(H * .68, 13, .009, 3.4, dim(mix(grass, "#35685a", .45)));
     var n = Math.floor(W / 52); for (var i = 0; i < n; i++) { var px = i * 52 + 8; if (px > W * .56 || px < W * .12) continue; panel(px, H * .715 + Math.sin(px * .009 + 3.4) * 6, .9, tw < .4); panel(px + 20, H * .75 + Math.sin(px * .009 + 3.4) * 4, 1.05, tw < .4); }
     hill(H * .78, 7, .004, 2, dim(grass));
-    cx.lineWidth = 1.4; cx.strokeStyle = dim(mix(grass, type === "snow" ? "#9fb0c0" : "#2f5d33", .42)); cx.beginPath();
-    var sway = 1.5 + (wx.ok ? wx.wind : 2);
-    blades.forEach(function (b) { var dx = Math.sin(t * (1 + sway * .18) + b.p + b.x * .02) * sway * 1.1; cx.moveTo(b.x, b.y); cx.quadraticCurveTo(b.x + dx * .3, b.y - b.h * .6, b.x + dx, b.y - b.h); }); cx.stroke();
-    if (!winter && type !== "snow") flowers.forEach(function (f) { cx.fillStyle = dim(f.c); cx.beginPath(); cx.arc(f.x, f.y, 2.4, 0, 7); cx.fill(); });
+    F.draw(cx, field, { W: W, H: H, t: t, day: day_, type: type, tw: tw, sway: 1.5 + (wx.ok ? wx.wind : 2), temp: demo.value ? null : wx.temp, dim: dim });
     // 비·눈·안개·번개
     if (type === "rain" || type === "thunder" || type === "sleet") { cf.strokeStyle = "rgba(205,225,255,.65)"; cf.lineWidth = 1.2; cf.beginPath(); drops.forEach(function (d) { var y = (d.y + t * 520 * d.v) % H, x = (d.x + y * .18) % W; cf.moveTo(x, y); cf.lineTo(x - 3, y - 13); }); cf.stroke(); }
     if (type === "snow" || type === "sleet") { cf.fillStyle = "#fff"; drops.forEach(function (d) { var y = (d.y + t * 42 * d.v) % H, x = (d.x + Math.sin(t + d.p) * 16 + t * sp * .4) % W; cf.beginPath(); cf.arc(x, y, 1.2 + d.v, 0, 7); cf.fill(); }); }
@@ -191,5 +188,5 @@
 
   window.PUP_COMPACT = true;
   window.sceneApi = { setSrc: setSrc, sc: sc, smpBox: smpBox, head: head, left: left, sel: sel, demo: demo, width: function () { return W; }, height: function () { return H; }, wx: function () { return wx; }, sun: sun, label: WX, region: function () { return REG[sel.value][0]; }, smpText: function () { return smpNow.textContent; }, resize: function () { size(); drawSmp(); } };
-  if (!window.SCENE_DEMO) { ["dogart.js", "pup.js", "brain.js", "game.js", "xmas.js"].forEach(function (f) { var p = el("script"); p.src = f + "?v=1224a"; p.async = false; document.body.appendChild(p); }); }
+  if (!window.SCENE_DEMO) { ["dogart.js", "pup.js", "brain.js", "game.js", "xmas.js"].forEach(function (f) { var p = el("script"); p.src = f + "?v=1224b"; p.async = false; document.body.appendChild(p); }); }
 })();

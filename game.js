@@ -44,7 +44,7 @@
   var st = el("style"); st.textContent =
     '.gm-obj{position:absolute;bottom:14px;border:0;background:none;padding:0}.gm-obj svg{display:block}.gm-obj .dim{filter:brightness(var(--dim,1))}.gm-obj.lit .lamp{fill:#ffd66b}' +
     '.gm-nap{position:absolute;width:158px;height:121px;bottom:6px;z-index:5;pointer-events:none}.gm-nap[hidden]{display:none}.gm-nap svg{display:block;transform-origin:50% 95%;animation:gmbreathe 3.4s ease-in-out infinite}@keyframes gmbreathe{50%{transform:scaleY(1.04)}}' +
-    '.gm-nap b{position:absolute;color:#fff;font:800 12px sans-serif;text-shadow:0 1px 3px rgba(0,0,0,.6);opacity:0;animation:gmz 3s ease-out infinite}.gm-nap b+b{animation-delay:1s;font-size:15px}.gm-nap b+b+b{animation-delay:2s;font-size:18px}@keyframes gmz{0%{opacity:0;transform:translate(0,0)}25%{opacity:1}100%{opacity:0;transform:translate(14px,-30px)}}' +
+    '.gm-nap:not(.awake) .pup-tail{animation:none}.gm-nap b{position:absolute;color:#fff;font:800 12px sans-serif;text-shadow:0 1px 3px rgba(0,0,0,.6);opacity:0;animation:gmz 3s ease-out infinite}.gm-nap b+b{animation-delay:1s;font-size:15px}.gm-nap b+b+b{animation-delay:2s;font-size:18px}@keyframes gmz{0%{opacity:0;transform:translate(0,0)}25%{opacity:1}100%{opacity:0;transform:translate(14px,-30px)}}' +
     '@media(max-width:700px){.gm-nap{width:108px;height:83px}}@media(prefers-reduced-motion:reduce){.gm-nap svg,.gm-nap b{animation:none}.gm-nap b{opacity:1}}' +
     '.gm-house{cursor:pointer}.gm-face{position:absolute;pointer-events:none}.gm-face svg{display:block;border-radius:50% 50% 0 0}' +
     '.gm-bar{display:flex;gap:6px;margin-top:8px;pointer-events:auto;text-shadow:none}.gm-bar button,.gm-mode button{font:inherit;font-size:13px;font-weight:700;border:0;cursor:pointer}' +
@@ -67,6 +67,7 @@
     '.sc{isolation:isolate}.sc canvas.sc-front{z-index:2000}.sc-info{z-index:2010}.gm-bar{flex-wrap:wrap}' +
     '.sc.arranging .gm-move{outline:2px dashed #fff;outline-offset:3px;border-radius:6px;cursor:move;touch-action:none}.sc.arranging .gm-move::before{content:"";position:absolute;inset:-12px}.sc.arranging .gm-toy,.sc.arranging .sc-dog{pointer-events:none}.sc.arranging .gm-toy{opacity:.35}' +
     '.gm-bar button[aria-pressed=true]{background:#ffc83d}.gm-bar button[hidden],.gm-hint[hidden]{display:none}.gm-hint{margin-top:6px;font-size:12px;font-weight:700}' +
+    '.gm-tw{animation:gmtw .9s ease-in-out infinite alternate}@keyframes gmtw{from{opacity:.15}to{opacity:1}}.gm-star{animation:gmtw 1.8s ease-in-out infinite alternate;animation-name:gmglow}@keyframes gmglow{from{opacity:.75}to{opacity:1}}@media(prefers-reduced-motion:reduce){.gm-tw,.gm-star{animation:none}}' +
     '.gm-plate{position:absolute;left:50%;transform:translateX(-50%);font-size:10px;font-weight:800;line-height:1.3;color:#fff;white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.5);pointer-events:none}' +
     '.gm-tag{position:absolute;left:0;bottom:1px;font-size:11px;font-weight:700;color:#fff;background:rgba(20,29,64,.72);border-radius:999px;padding:1px 8px;white-space:nowrap;pointer-events:none}.gm-tag[hidden]{display:none}.sc-dog.gm-guest[hidden]{display:none}' +
     '.gm-row{display:flex;gap:6px;margin:4px 0;align-items:center}.gm-shop input{font:inherit;font-size:13px;border:1px solid #c9d2e3;border-radius:8px;padding:6px 8px;min-width:0;flex:1;color:#16202e;background:#fff}.gm-friend button{white-space:nowrap;flex:none}.gm-friend{justify-content:space-between;border:1px solid #e1e6f0;border-radius:10px;padding:6px 10px;font-size:13px}' +
@@ -261,11 +262,30 @@
     var t = objs.bowl && objs.bowl.e.querySelector("text"); if (t) t.textContent = api.name();
   }
 
+  /* ---- 크리스마스 트리: 2026년 12월 25일(한국시간)까지 ---- */
+  var XMAS_UNTIL = Date.parse("2026-12-26T00:00:00+09:00");
+  var TREE = (function () {
+    var dot = function (x, y, c, r) { return '<circle cx="' + x + '" cy="' + y + '" r="' + (r || 4.2) + '" fill="' + c + '"/><circle cx="' + (x - 1.3) + '" cy="' + (y - 1.3) + '" r="1.2" fill="#fff" opacity=".8"/>'; };
+    var lamp = function (x, y, c, late) { return '<g class="gm-tw" style="animation-delay:-' + late + 's"><circle cx="' + x + '" cy="' + y + '" r="4.6" fill="' + c + '" opacity=".35"/><circle cx="' + x + '" cy="' + y + '" r="2.1" fill="' + c + '"/></g>'; };
+    var tier = function (top, bot, half, fill) { var w = half * 2 / 4, d = "M56 " + top + " Q" + (56 + half * .45) + " " + (bot - 18) + " " + (56 + half) + " " + bot; for (var i = 0; i < 4; i++) d += " q" + -w / 2 + " 9 " + -w + " 0"; return '<path d="' + d + " Q" + (56 - half * .45) + " " + (bot - 18) + " 56 " + top + 'Z" fill="' + fill + '" stroke="#17533a" stroke-width="1.4" stroke-linejoin="round"/>'; };
+    var art = '<ellipse cx="56" cy="151" rx="46" ry="5" fill="#000" opacity=".16"/>' +
+      '<rect x="49" y="120" width="14" height="22" fill="#8a5a34"/><path d="M40 136 H72 L68 152 H44Z" fill="#c4242b"/><path d="M39 136 H73" stroke="#ffd24d" stroke-width="4" stroke-linecap="round"/>' +
+      tier(66, 130, 50, "#1f6f4a") + tier(42, 100, 40, "#258057") + tier(18, 68, 29, "#2c9163") +
+      '<path d="M37 60 Q56 72 74 56 M27 90 Q56 108 83 84 M18 120 Q58 140 96 110" fill="none" stroke="#ffd24d" stroke-width="1.8" stroke-linecap="round" opacity=".9"/>' +
+      dot(46, 50, "#e0533d") + dot(65, 45, "#5fb6e8", 3.6) + dot(38, 84, "#ffd24d") + dot(60, 80, "#e0533d") + dot(77, 90, "#f27a9b", 3.8) + dot(30, 116, "#5fb6e8") + dot(54, 113, "#f27a9b") + dot(79, 119, "#e0533d") + dot(66, 104, "#ffd24d", 3.4) +
+      '<rect x="12" y="135" width="21" height="17" rx="2" fill="#3f7fd6"/><path d="M22.5 135 V152 M12 142 H33" stroke="#fff" stroke-width="3"/><path d="M22.5 135 q-9 -9 -6 0 M22.5 135 q9 -9 6 0" fill="none" stroke="#fff" stroke-width="2"/>' +
+      '<rect x="81" y="138" width="17" height="14" rx="2" fill="#e0533d"/><path d="M89.5 138 V152 M81 144 H98" stroke="#ffd24d" stroke-width="2.6"/><path d="M89.5 138 q-7 -8 -5 0 M89.5 138 q7 -8 5 0" fill="none" stroke="#ffd24d" stroke-width="1.8"/>';
+    var glow = lamp(55, 36, "#fff3a8", 0) + lamp(40, 64, "#ffb3b3", .5) + lamp(72, 66, "#bfe8ff", 1) + lamp(48, 95, "#fff3a8", .8) + lamp(73, 76, "#fff3a8", 1.3) + lamp(22, 123, "#ffb3b3", .2) + lamp(43, 124, "#bfe8ff", 1.1) + lamp(68, 126, "#fff3a8", .6) + lamp(91, 122, "#bfe8ff", 1.5) +
+      '<g class="gm-star"><circle cx="56" cy="17" r="14" fill="#ffe27a" opacity=".3"/><path d="M56 3 L60 12.5 L70 13.3 L62.4 19.8 L64.8 29.6 L56 24.3 L47.2 29.6 L49.6 19.8 L42 13.3 L52 12.5Z" fill="#ffd24d" stroke="#d99a12" stroke-width="1.2" stroke-linejoin="round"/></g>';
+    return { n: "크리스마스 트리", w: 112, h: 156, art: art, night: glow };
+  })();
+  setInterval(function () { if (Date.now() >= XMAS_UNTIL && objs.xtree) { objs.xtree.e.remove(); delete objs.xtree; } }, 30000);
+
   /* ---- 들판에 놓기 ---- */
   var objs = {}, house, face, houseX = 0, built = false;
   function K() { return A.width() < 700 ? .62 : 1; }
   /* 물건 위치: x 는 가로, d 는 안쪽(화면 위쪽)으로 들어간 깊이. 옮긴 위치는 PC·휴대전화 화면을 따로 이 브라우저에 저장한다 */
-  var MOVABLE = { house: 1, bowl: 1, puddle: 1, feeder: 1, fountain: 1, hurdle: 1, tunnel: 1, slide: 1, pool: 1 };
+  var MOVABLE = { xtree: 1, house: 1, bowl: 1, puddle: 1, feeder: 1, fountain: 1, hurdle: 1, tunnel: 1, slide: 1, pool: 1 };
   var arranging = false, drag = null;
   function lay() { return A.width() < 700 ? "m" : "w"; }
   function maxD() { return Math.round(A.height() * .22); }
@@ -305,9 +325,13 @@
     var W = A.width(), narrow = W < 700, k = K(), h = HOUSE[S.house] || HOUSE.h0;
     var hx = narrow ? W - h.w * k / 2 - 6 : W * .83;
     house = place("house", h, hx, 14, 0, 1); house.classList.add("gm-house"); houseX = objs.house.x;
-    house.onclick = tap(function () { if (inside) speak(wet ? "그치면 나갈래요" : BR.line("sleep"), houseX); });
+    house.onclick = tap(function () { if (inside) speak(wet ? "그치면 나갈래요" : BR.line(awake ? "loafBusy" : "sleep"), houseX); });
     face = el("div", "gm-face"); var fs = 40 * k; face.style.width = fs + "px"; face.style.height = fs + "px"; face.style.left = h.door[0] * k - fs / 2 + "px"; face.style.top = (h.door[1] * k - fs * .5) + "px"; face.hidden = true; house.appendChild(face); inside = false; key = "";
     if (nap) nap.remove(); nap = el("div", "gm-nap"); nap.hidden = true; sc.appendChild(nap); napKey = "";
+    if (Date.now() < XMAS_UNTIL) {      // 집 오른쪽 뒤에 트리. 휴대전화는 집이 오른쪽 끝이라 집 뒤에 세운다
+      var tr = place("xtree", TREE, narrow ? W - 40 : W * .935, 14, maxD() * (narrow ? .95 : .45), 0); tr.style.cursor = "pointer";
+      tr.onclick = tap(function () { if (window.pupApi && window.pupApi.name() && !inside) speak(pickOne(["메리 크리스마스!", "트리 반짝반짝 예뻐요!", "선물 상자 열어 봐도 돼요?"]), x); });
+    }
     Object.keys(PLAY).forEach(function (id) { if (S.own[id]) place(id, PLAY[id], W * PLAY[id].at[narrow ? 1 : 0] + PLAY[id].w * k / 2, 14, narrow ? PLAY[id].up || 0 : 0, PLAY[id].z > 4 ? 1 : -2); });
     Object.keys(TOY).forEach(function (id) { if (S.own[id]) throwable(id, place(id, TOY[id], W * TOY[id].at[narrow ? 1 : 0] + 20, 8, 0, 4)); });
     var bs = window.pupApi && window.pupApi.grow ? .6 + .4 * window.pupApi.grow() : 1;      // 아기 때는 밥그릇도 작게
@@ -367,7 +391,7 @@
   function drink(id, byClick) {              // 웅덩이(왼쪽을 보고)나 급수기(오른쪽을 보고)로 가서 마신다
     var o = objs[id]; if (plain() || arranging || !o || !window.pupApi) return;
     if (byClick) {
-      if (inside) { speak(wet ? "그치면 나갈래요" : BR.line("sleep"), houseX); return; }
+      if (inside) { speak(wet ? "그치면 나갈래요" : BR.line(awake ? "loafBusy" : "sleep"), houseX); return; }
       if (drinking()) return;
       if (window.pupApi.water() > .9) { speak("지금은 목 안 말라요", x); return; }
     }
@@ -405,12 +429,12 @@
     };
     e.onpointerup = e.onpointercancel = function (ev) {
       if (!pts) return; var a = pts[0], b = pts[pts.length - 1], tm = Math.max(30, performance.now() - a.t) / 1000; pts = null; o.held = false;
-      if (!moved) { if (window.pupApi.name() && !inside && !shelter && !eating()) { release(); q = []; lastAct = ""; byUser = true; plan(id); } else { if (window.pupApi.name() && BR.energy().resting) speak(BR.line("sleepy"), houseX); joinToy(id); } return; }
+      if (!moved) { if (window.pupApi.name() && !inside && !shelter && !eating()) { release(); q = []; lastAct = ""; byUser = true; plan(id); } else { if (window.pupApi.name() && BR.energy().resting) speak(BR.line(awake ? "loafBusy" : "sleepy"), houseX); joinToy(id); } return; }
       var cap = function (v) { return Math.max(-1400, Math.min(1400, v)); };
       o.free = { vx: cap((b.x - a.x) / tm), vy: cap((a.y - b.y) / tm), disc: id === "disc" }; BR.track("toss");
       if (id === "disc") { o.free.vx = Math.max(-750, Math.min(750, o.free.vx)); o.free.vy = Math.max(420, Math.min(700, Math.abs(o.free.vy))); o.h = Math.max(1, o.h || 0); }   // 원반은 살짝 떠오른다
       if (wet) speak("비 오니까 그치면 놀아요", houseX);
-      else if (BR.energy().resting) speak(BR.line("sleepy"), houseX);
+      else if (BR.energy().resting) speak(BR.line(awake ? "loafBusy" : "sleepy"), houseX);
       else if (window.pupApi && window.pupApi.name() && !eating()) { release(); lastAct = id; usedAt[id] = now; BR.spend({ disc: 18, ball: 14, bone: 10 }[id]); fetch_(id); speak(BR.line("fetch"), x); }
       joinToy(id);      // 내 강아지가 쉬는 중이어도 친구들은 쫓아간다
     };
@@ -510,7 +534,7 @@
     if (wet) { g.text = "비 그치면 먹을게!"; return; }
     if (gFull(g.f) >= .7) { g.text = "아직 배불러요."; return; }      // 내 강아지와 같이 게이지가 70% 아래면 먹는다
     g.f.fed = Date.now(); store(FKEY, JSON.stringify(friends));
-    if (g.rest) { var c = objs["crate_" + id]; if (c && g.rest.state === "in") { g.x = inField(c.x); g.dep = c.d; } g.rest = null; }
+    if (g.rest) { var c = objs["crate_" + id]; if (c && g.rest.state === "in" && !g.rest.awake) { g.x = inField(c.x); g.dep = c.d; } g.rest = null; }
     g.play = g.to = null; g.y = 0; g.energy = Math.min(100, g.energy + 25); g.nap = Math.max(g.nap, 40);
     var s = bowlSpot(g); g.text = "밥이다!"; bowlFood(objs["gbowl_" + id], 1);
     g.path = [{ to: s.to - s.face * 30, d: s.d }, { to: s.to, d: s.d, slow: .5 }, { eat: 5, left: 5, face: s.face }, { wait: .8, say: pickOne(["잘 먹었습니다!", "배부르다~ 고마워!", "여기 밥 맛있다!"]) }];
@@ -519,7 +543,7 @@
     if (dining(g)) return false;
     if (!g.rest) return true;
     if (g.rest.state === "in" && g.rest.t < 6) return false;
-    var c = objs["crate_" + g.f.i]; if (c && g.rest.state === "in") { g.x = inField(c.x); g.dep = c.d; }
+    var c = objs["crate_" + g.f.i]; if (c && g.rest.state === "in" && !g.rest.awake) { g.x = inField(c.x); g.dep = c.d; }
     g.rest = null; g.energy = Math.max(g.energy, 70); return true;
   }
   function joinToy(id) {            // 장난감: 놀러 온 강아지들도 같이 쫓아간다
@@ -554,7 +578,7 @@
       e.onclick = tap(function () {
         var g = guests.filter(function (x) { return x.f.i === f.i; })[0]; if (!g || wet) return;
         if (dining(g)) return;
-        if (g.rest) g.text = "쿨쿨… 조금만 더…"; else { g.rest = { state: "go" }; g.play = g.path = g.to = null; g.text = "그럼 좀 쉴게!"; }
+        if (g.rest) g.text = g.rest.awake ? "지금 쉬는 중이야~" : "쿨쿨… 조금만 더…"; else { g.rest = { state: "go" }; g.play = g.path = g.to = null; g.text = "그럼 좀 쉴게!"; }
       });
       var bid = "gbowl_" + f.i; MOVABLE[bid] = 1;
       var art = BOWL.art.replace("#e0533d", CRATE_COLOR[i % 3]).replace('stroke="#b83c29"', 'stroke="#000" stroke-opacity=".25"');
@@ -644,7 +668,8 @@
         g.x += dx * st_ / dist; g.dep += dd * st_ / dist; moving = dt > 0; return false;
       };
       g.h = gHunger(g.f);
-      if (g.shown !== g.h) { g.shown = g.h; g.e.innerHTML = window.pupApi.friendSide(asNow(g)); }
+      var pose = g.rest && g.rest.state === "in" && g.rest.awake ? "lie" : "";
+      if (g.shown !== g.h + pose) { g.shown = g.h + pose; g.e.innerHTML = window.pupApi.friendSide(asNow(g), pose); }
       var bowl = objs["gbowl_" + g.f.i], slow = g.h >= 2 ? .6 : 1;
       if (g.h && bowl && !arranging && !rain && !scene && !g.rest && !g.path && !g.play && ms > g.beg) {     // 배고프면 가끔 밥그릇 앞에서 조른다
         g.beg = ms + R(35000, 60000); g.to = null; var sp = bowlSpot(g);
@@ -663,12 +688,13 @@
       if (arranging) {}
       else if (g.rest) {
         var rs = g.rest; g.y = 0;
-        if (rs.state === "go") { if (!home || walk(inField(home.x), home.d, rain ? 260 : 120 * slow) || !dt) { rs.state = "in"; rs.t = 0; rs.len = R(14, 26); rs.snore = 2; } }
+        if (rs.state === "go") { if (!home || walk(inField(home.x), home.d, rain ? 260 : 120 * slow) || !dt) { rs.state = "in"; rs.t = 0; rs.len = R(16, 32); rs.snore = 2; rs.awake = !rain && Math.random() < .5; if (rs.awake && home) { g.x = inField(home.x + 40 * K()); g.dep = Math.max(0, home.d - 14); g.dir = 1; } } }
         else {
-          rs.t += dt; if (!rain && !scene && (rs.snore -= dt) <= 0) { rs.snore = 9; g.text = "쿨쿨…"; }
-          if (!rain && (rs.rain || rs.t > rs.len)) { if (home) { g.x = inField(home.x); g.dep = home.d; } g.rest = null; g.energy = 100; g.wait = 1; g.text = rs.rain ? "비 그쳤다!" : "푹 쉬었어!"; }
+          if (rain) rs.awake = false;
+          rs.t += dt; if (!rain && !scene && (rs.snore -= dt) <= 0) { rs.snore = rs.awake ? 13 : 9; g.text = rs.awake ? pickOne(["여기서 구경 중이야~", "안 자, 쉬는 거야.", "이 마당 편하다."]) : "쿨쿨…"; }
+          if (!rain && (rs.rain || rs.t > rs.len)) { if (home && !rs.awake) { g.x = inField(home.x); g.dep = home.d; } g.rest = null; g.energy = 100; g.wait = 1; g.text = rs.rain ? "비 그쳤다!" : "푹 쉬었어!"; }
         }
-        hide = !!(g.rest && g.rest.state === "in");
+        hide = !!(g.rest && g.rest.state === "in" && !g.rest.awake);
       }
       else if (g.path) {
         var m = g.path[0];
@@ -724,7 +750,7 @@
     });
   }
 
-  var lastPlain = 0, begAt = 0, drinkAt = 0, autoAt = 0, shelter = false, greeted = false, snoreAt = 0, chatAt = 0;
+  var lastPlain = 0, begAt = 0, drinkAt = 0, autoAt = 0, shelter = false, greeted = false, snoreAt = 0, chatAt = 0, awake = false, restTurn = 0;
   window.sceneHook = function (ms, dt, type, tw) {
     now = ms; var api = window.pupApi;
     if (ms - statAt > 1000) { statAt = ms; paintStat(); }
@@ -744,7 +770,9 @@
       greeted = true;
     }
     if (!greeted && !plain() && ms > 1500) { greeted = true; speak(BR.line("greet", ctx()), x); chatAt = ms + 25000; }
-    if (inside && tired && !wet && ms > snoreAt) { snoreAt = ms + 9000; speak(BR.line("sleep"), houseX); }
+    if (!(inside && tired && !wet)) { restTurn = 0; awake = false; }
+    else if (ms > restTurn) { awake = restTurn ? !awake : Math.random() < .5; restTurn = ms + R(20000, 40000); snoreAt = ms + 2500; }      // 쉴 때는 자기도 하고, 눈 뜨고 엎드려 있기도 한다
+    if (inside && tired && !wet && ms > snoreAt) { snoreAt = ms + (awake ? 12000 : 9000); speak(BR.line(awake ? "loaf" : "sleep"), houseX); }
     if (!shelter && !scene && ms > chatAt && ms > sayUntil && !plain()) { if (chatAt) speak(api.hunger() ? "꼬르륵… 밥 주세요." : BR.line("idle", ctx()), x); chatAt = ms + R(22000, 40000); }
     var moving = false, day = tw > .5;
     if (dt && !arranging && !wet && !plain() && ms > 2500) social(ms);
@@ -769,12 +797,16 @@
     if (objs.pool) objs.pool.e.style.zIndex = Z(objs.pool.d, (lastAct === "pool" && q.length && !drinking() && !eating()) || (lastAct === "pool" && guests.some(function (g) { return g.path; })) ? 2 : -2);      // 물에 들어갈 때만 풀장이 앞
     dogBtn.classList.toggle("jump", !!(q[0] && q[0].jump));
     dogBtn.hidden = inside;
-    var asleep = inside && tired, lying = asleep && !wet;        // 비·눈일 때는 집 안에서 얼굴만 (자면 눈 감은 얼굴)
+    var asleep = inside && tired && !awake, lying = inside && tired && !wet;        // 비·눈일 때는 집 안에서 얼굴만 (자면 눈 감은 얼굴)
     face.hidden = !inside || lying;
     if (!face.hidden && faceKey !== key + asleep) { faceKey = key + asleep; face.innerHTML = api.face(asleep); }
     nap.hidden = !lying;
     if (lying) {
-      if (napKey !== key) { napKey = key; var z = api.sleep(); nap.innerHTML = z.svg; [0, 1, 2].forEach(function () { var b = el("b", "", "z"); b.style.left = z.x * 100 + "%"; b.style.top = z.y * 100 + "%"; nap.appendChild(b); }); }
+      if (napKey !== key + awake) {
+        napKey = key + awake; nap.classList.toggle("awake", awake);
+        if (awake) nap.innerHTML = api.loaf();
+        else { var z = api.sleep(); nap.innerHTML = z.svg; [0, 1, 2].forEach(function () { var b = el("b", "", "z"); b.style.left = z.x * 100 + "%"; b.style.top = z.y * 100 + "%"; nap.appendChild(b); }); }
+      }
       nap.style.bottom = 6 + houseD() + "px"; nap.style.zIndex = Z(houseD(), 2);
       nap.style.left = Math.min(houseX - nap.offsetWidth / 2, A.width() - nap.offsetWidth * .9) + "px"; nap.style.filter = "brightness(" + (.7 + .3 * tw) + ")";
     }

@@ -56,11 +56,11 @@
     var X = function (x) { return 80 + (x - 103) * k; };
     return '<svg viewBox="0 0 160 122" width="100%" height="100%" overflow="visible"><ellipse cx="' + X(r.sh) + '" cy="117" rx="' + 52 * k + '" ry="4" fill="#000" opacity=".16"/><g transform="translate(80 116) scale(' + k + ') translate(-103 -158)">' + r.html + "</g></svg>";
   }
-  function side(g, nap) {                // 들판의 옆모습 (오른쪽을 봄). nap: 엎드려 눈 감고 자는 모습
-    var r = art(g, { pose: nap ? "nap" : "stand" }), k = .8 * grown(g);
+  function side(g, pose) {               // 들판의 옆모습 (오른쪽을 봄). pose "nap": 엎드려 자기, "lie": 눈 뜨고 엎드리기
+    var r = art(g, { pose: pose || "stand" }), k = .8 * grown(g);
     var X = function (x) { return 80 + (x - 103) * k; }, Y = function (y) { return 116 + (y - 158) * k; };
     lastHead = { x: X(r.head.x), y: Y(r.head.y), r: r.head.r * k };
-    if (!nap) { lastMouth = X(r.mouth[0]) - 80; lastMouthY = Y(r.mouth[1]); metricKey = mkey(g); }
+    if (!pose) { lastMouth = X(r.mouth[0]) - 80; lastMouthY = Y(r.mouth[1]); metricKey = mkey(g); }
     return fieldSvg(r, k);
   }
   function metric() { var g = Math.min(1, growDays() / 30); if (metricKey !== mkey(g)) side(g); }
@@ -82,11 +82,11 @@
       return { v: 1, i: o.i, n: name, b: o.b, m: [o.m[0], o.m[1], o.m[2]], d: o.d, h: o.h, k: int(o.k, 6) ? o.k : 0, t: o.t };
     } catch (e) { return null; }
   }
-  function friendArt(f) {
+  function friendArt(f, pose) {
     var br = BREEDS[f.b], g = Math.min(1, f.d / 30);
-    return { r: window.dogArt(br[0], f.m, { baby: 1 - g, collar: g >= .33, hunger: f.h }), k: .8 * lerp(0.42, 1, g) * lerp(1, br[1], g) };
+    return { r: window.dogArt(br[0], f.m, { pose: pose || "stand", baby: 1 - g, collar: g >= .33, hunger: f.h }), k: .8 * lerp(0.42, 1, g) * lerp(1, br[1], g) };
   }
-  function friendSide(f) { var a = friendArt(f); return fieldSvg(a.r, a.k); }
+  function friendSide(f, pose) { var a = friendArt(f, pose); return fieldSvg(a.r, a.k); }
   function friendMouth(f) { var a = friendArt(f); return (a.r.mouth[0] - 103) * a.k; }      // 밥그릇 앞에 설 자리를 맞춘다
 
   var CSS = '.pup-wrap{position:fixed;right:16px;bottom:16px;z-index:50;font-family:inherit;color:#1a2321}' +
@@ -225,7 +225,8 @@
     face: function (nap) { return headSvg(Math.min(1, growDays() / 30), nap); },
     pet: function () { if (!dog.name) return ""; if (window.dogBrain) window.dogBrain.track("pet"); var v = now(); dog.full = v.full; dog.joy = Math.min(100, v.joy + 4); dog.at = Date.now(); save(dog); render(); return ["멍!", "헤헤 좋아요", "같이 뛰어요!", "왈왈!"][rnd(4)]; },
     full: function () { return now().full / 100; },
-    sleep: function () { var v = side(Math.min(1, growDays() / 30), true), h = lastHead; return { svg: v, x: (h.x + h.r * .5) / 160, y: (h.y - h.r * 1.2) / 122 }; },
+    loaf: function () { return side(Math.min(1, growDays() / 30), "lie"); },
+    sleep: function () { var v = side(Math.min(1, growDays() / 30), "nap"), h = lastHead; return { svg: v, x: (h.x + h.r * .5) / 160, y: (h.y - h.r * 1.2) / 122 }; },
     key: function () { return [dog.br, dog.name, Math.round(Math.min(1, growDays() / 30) * 50), hunger()].join("|"); }
   };
   render();

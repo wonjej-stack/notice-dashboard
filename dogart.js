@@ -451,12 +451,12 @@
      반환: { html, mouth:[x,y], head:{x,y,r}, sh:몸 중심 x } */
   window.dogArt = function (name, mixv, opt) {
     opt = opt || {};
-    var S = breed(name, mixv), d = Canvas(S.line), pose = opt.pose || "stand", nap = pose === "nap";
+    var S = breed(name, mixv), d = Canvas(S.line), pose = opt.pose || "stand", nap = pose === "nap", lie = pose === "lie", down = nap || lie;      // nap: 자는 모습, lie: 눈 뜨고 엎드린 모습
     d.nap = nap;
     var hungry = opt.hunger || 0, sad = hungry >= 1 && !nap; d.sad = sad;      // 배고픔 1: 처진 귀·꼬리, 2: 홀쭉한 배, 3: 갈비뼈
     var o = { eyes: opt.eyes || (nap ? "shut" : "open"), tongue: opt.tongue !== false && !nap && !hungry };
     var hs = 1 + .17 * (opt.baby || 0), px = S.neck[0], py = S.neck[1];
-    var headBottom = py + (S.hy + S.h - py) * hs, dyB = nap ? Math.max(0, 156 - S.bb) : 0, dyH = nap ? Math.max(0, 153 - headBottom) : sad ? 4 : 0, dxH = nap ? 2 : 0;
+    var headBottom = py + (S.hy + S.h - py) * hs, dyB = down ? Math.max(0, 156 - S.bb) : 0, dyH = nap ? Math.max(0, 153 - headBottom) : lie ? Math.min(dyB, Math.max(0, 153 - headBottom)) : sad ? 4 : 0, dxH = nap ? 2 : 0;
     var headT = "translate(" + n1(dxH) + " " + n1(dyH) + ") translate(" + px + " " + py + ") scale(" + hs.toFixed(3) + ") translate(" + -px + " " + -py + ")";
     var at = function (p) { return [dxH + px + (p[0] - px) * hs, dyH + py + (p[1] - py) * hs]; };
     var hc = at([S.hx + S.w * .12, S.hy]), res = { mouth: at(S.mouth), head: { x: hc[0], y: hc[1], r: S.w * 1.12 * hs }, sh: S.sh };
@@ -480,8 +480,9 @@
         for (var ri = 0; ri < 4; ri++) { ribs += Q("M", rx + ri * 8, ry - 9, "q", -6, 9, -1, 19); light += Q("M", rx + ri * 8 + 2.2, ry - 9, "q", -6, 9, -1, 19); }
         d.inside(body, '<path d="' + light + '" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".5"/><path d="' + ribs + '" fill="none" stroke="' + S.line + '" stroke-width="1.9" stroke-linecap="round" opacity=".75"/>');
       }
-      legs(d, S.legs);
-    } else {                                     // 엎드려 자기: 접은 뒷다리 + 턱을 괸 앞발
+      if (!lie) legs(d, S.legs);
+    }
+    if (down) {                                  // 엎드리기: 접은 뒷다리 (+ 자면 턱을 괸 앞발, 깨어 있으면 앞으로 뻗은 앞발)
       var L = S.legs, hipx = L.h[0] + 4, w = L.w, paw = L.sock || L.c, chin = at([S.hx + S.w * .2, S.hy + S.h * .86]);
       d.part("near");
       if (!S.skirt) {
@@ -489,13 +490,15 @@
         d.mark(Q("M", hipx - w * 1.6, 135, "C", hipx + w * .6, 124, hipx + w * 2.6, 134, hipx + w * 1.8, 150), 1.4, .45);
       }
       d.add(El(hipx + w * 2.1, 153, w * 1.8, 4.6), paw);
+      if (lie) { var fx = L.f[0]; d.add(El(fx + 13, 152, w * 2.5, 4.8), L.far); d.add(El(fx + 18, 154, w * 2.6, 4.8), paw); }
     }
 
-    var wrapB = nap ? "translate(0 " + n1(dyB) + ")" : hungry >= 2 ? "translate(0 " + (py - 4) + ") scale(1 .68) translate(0 " + (4 - py) + ")" : "", piv = [T[0], T[1]];
-    var tailT = nap ? "translate(0 " + n1(Math.min(dyB, 158 - T[1] - 6)) + ") rotate(" + T[2] + " " + T[0] + " " + T[1] + ")" : sad ? "rotate(" + n1(T[2] * .75) + " " + T[0] + " " + T[1] + ")" : "";
+    var wrapB = down ? "translate(0 " + n1(dyB) + ")" : hungry >= 2 ? "translate(0 " + (py - 4) + ") scale(1 .68) translate(0 " + (4 - py) + ")" : "", piv = [T[0], T[1]];
+    var tailT = down ? "translate(0 " + n1(Math.min(dyB, 158 - T[1] - 6)) + ") rotate(" + T[2] + " " + T[0] + " " + T[1] + ")" : sad ? "rotate(" + n1(T[2] * .75) + " " + T[0] + " " + T[1] + ")" : "";
     var html = d.defs();
     if (!nap) {
       var parts = [["tail", piv, tailT], ["far"], ["body", null, wrapB], ["near"]];
+      if (lie) parts.splice(1, 1);
       parts.forEach(function (p) { html += d.out(p[0], 0, p[1], p[2]); });
       html += d.out("head", 0, [px, py], headT);
       parts.forEach(function (p) { html += d.out(p[0], 1, p[1], p[2]); });
