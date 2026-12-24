@@ -1233,6 +1233,9 @@ ul.list a, ul.list button.item { padding:12px 4px; }
       rows.forEach(function (r) {      // ‘주거밀집지역 및 자연취락지구로부터 500미터 … (10호 미만인 경우 100미터)’ 는 주택 기준이기도 하다(강진군)
         if (!r.def && r.cat === "자연취락지구" && /주거\s*밀집\s*지역\s*(?:및|,|과|와)\s*자연\s*취락/.test(r.text || "") && /\(\s*\d+\s*호\s*미만/.test(r.text || "")) { r.cat = "주택 및 자연취락지구"; r.ci = 0; }
       });
+      rows.forEach(function (r) {      // ‘10호 이상 주택(…), 공공시설(…)이 입지하지 아니할 것’ 처럼 한 기준에 둘 다 걸리면 제목에 함께 쓴다(포천시)
+        if (!r.def && r.cat === "주택·주거밀집지역" && /(?:주택|주거\s*밀집\s*지역)(?:\([^()]*\))?\s*(?:[,，ㆍ·]|및|또는)\s*공공\s*(?:시설|청사)/.test(r.text || "")) r.cat = "주택 및 공공시설";
+      });
       var flat = function (t) { return String(t || "").replace(/^…/, "").replace(/[^가-힣0-9]/g, ""); };
       rows.forEach(function (r) {
         if (r.def) return;
@@ -1328,7 +1331,7 @@ ul.list a, ul.list button.item { padding:12px 4px; }
     }
     function renderSolar(box, d) {
       box.textContent = "";
-      var head = el("div", "st", "☀ 태양광 설치기준"); head.appendChild(el("small", "", "거리·경사 기준 자동 정리 · 전체 원문은 아래 버튼 · 요약규칙 12/24-a"));
+      var head = el("div", "st", "☀ 태양광 설치기준"); head.appendChild(el("small", "", "거리·경사 기준 자동 정리 · 전체 원문은 아래 버튼 · 요약규칙 12/24-b"));
       box.appendChild(head);
       var law = d.law || [], byl = (d.byl || []).filter(function (b) { return b.groups && b.groups.length; });
       if (!law.length && !byl.length) {
