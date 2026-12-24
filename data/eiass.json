@@ -1,8 +1,8 @@
 {
- "updated": "2026-12-24 09:43",
+ "updated": "2026-12-24 11:52",
  "query": "태양광",
  "lookbackDays": 30,
- "siteTotal": 10418,
+ "siteTotal": 10419,
  "source": "환경영향평가정보지원시스템 소규모환경영향평가 사업조회",
  "sourceUrl": "https://www.eiass.go.kr/biz/base/info/perList.do?menu=biz&biz_gubn=M",
  "items": [
@@ -80,8 +80,8 @@
    "receipt": "2026-12-23",
    "done": "",
    "status": "본협의(진행)",
-   "firstSeen": "2026-12-24",
-   "operator": "신동에너지 주식회사"
+   "operator": "신동에너지 주식회사",
+   "firstSeen": "2026-12-24"
   },
   {
    "id": "GG20260539_106741",
@@ -91,8 +91,8 @@
    "receipt": "2026-12-23",
    "done": "",
    "status": "본협의(진행)",
-   "firstSeen": "2026-12-24",
-   "operator": "삼합전설(주)외 1개소"
+   "operator": "삼합전설(주)외 1개소",
+   "firstSeen": "2026-12-24"
   },
   {
    "id": "HG20260820_106778",
@@ -489,6 +489,17 @@
    "status": "본협의(진행)",
    "operator": "장정순 외 11인",
    "firstSeen": "2026-12-16"
+  },
+  {
+   "id": "GG20260542_106751",
+   "perCd": "GG20260542",
+   "seq": "106751",
+   "title": "공주시 이인면 발양리 545-2번지 일원 태양광발전시설 건립",
+   "receipt": "2026-12-15",
+   "done": "",
+   "status": "본협의(진행)",
+   "firstSeen": "2026-12-24",
+   "operator": "(주)썬글로우 외 1개업체"
   },
   {
    "id": "ND20260329_106658",
