@@ -761,8 +761,8 @@ ul.list a, ul.list button.item { padding:12px 4px; }
       var o2 = [];
       out.forEach(function (x) {      // 개정 표시만 따로 떨어진 것은 앞 문장 뒤에 붙인다
         x = x.trim();
-        var t = /^\u2039[^\u203a]*\u203a/.exec(x);
-        if (t && o2.length) { o2[o2.length - 1] += " " + t[0]; x = x.slice(t[0].length).trim(); }
+        var t = /^(?:\u2039[^\u203a]*\u203a\s*)+/.exec(x);      // 개정 표시가 여러 개 이어지면 모두 붙인다(마지막 개정 날짜가 빠지지 않게)
+        if (t && o2.length) { o2[o2.length - 1] += " " + t[0].trim(); x = x.slice(t[0].length).trim(); }
         if (x) o2.push(x);
       });
       return o2.map(function (x) { return x.replace(/^에\s*(?:따른|따라|의한|의하여)\s*/, "").replace(/\u2039([^\u203a]*)\u203a/g, function (q, i) { return "<" + i.replace(/\u2024/g, ".") + ">"; }); }).filter(function (x) { return x; });      // 법령 이름을 지우고 남은 앞머리 "에 따른"만 뗀다(내용은 그대로)
@@ -1335,7 +1335,7 @@ ul.list a, ul.list button.item { padding:12px 4px; }
     }
     function renderSolar(box, d) {
       box.textContent = "";
-      var head = el("div", "st", "☀ 태양광 설치기준"); head.appendChild(el("small", "", "거리·경사 기준 자동 정리 · 전체 원문은 아래 버튼 · 요약규칙 12/24-c"));
+      var head = el("div", "st", "☀ 태양광 설치기준"); head.appendChild(el("small", "", "거리·경사 기준 자동 정리 · 전체 원문은 아래 버튼 · 요약규칙 12/25-a"));
       box.appendChild(head);
       var law = d.law || [], byl = (d.byl || []).filter(function (b) { return b.groups && b.groups.length; });
       if (!law.length && !byl.length) {
