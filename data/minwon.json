@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-25 09:38",
+ "updated": "2026-12-25 11:53",
  "keyword": "전기사업허가",
  "lookbackDays": 30,
  "provinces": [
@@ -5260,7 +5260,7 @@
      }
     }
    ],
-   "lastOk": "2026-12-25 09:38",
+   "lastOk": "2026-12-25 11:53",
    "error": ""
   },
   {
@@ -7236,7 +7236,7 @@
      }
     }
    ],
-   "lastOk": "2026-12-25 09:38",
+   "lastOk": "2026-12-25 11:53",
    "error": ""
   },
   {
@@ -12704,7 +12704,7 @@
      }
     }
    ],
-   "lastOk": "2026-12-25 09:38",
+   "lastOk": "2026-12-25 11:53",
    "error": ""
   },
   {
@@ -22008,7 +22008,7 @@
      }
     }
    ],
-   "lastOk": "2026-12-25 09:38",
+   "lastOk": "2026-12-25 11:53",
    "error": ""
   },
   {
@@ -23256,7 +23256,7 @@
      }
     }
    ],
-   "lastOk": "2026-12-25 09:38",
+   "lastOk": "2026-12-25 11:53",
    "error": ""
   },
   {
@@ -23265,8 +23265,7 @@
    "type": "citynet",
    "action": "https://sido.jeonnam.go.kr/citynet/jsp/svp/mwMinwonOpen.do",
    "page": "https://www.jeonnam-gwangju.go.kr/contentsView.do?pageId=jngj88",
-   "status": "fail",
-   "error": "접속하지 못했습니다: 503 Server Error: Service Temporarily Unavailable for url: https://sido.jeonnam.go.kr/citynet/jsp/svp/mwMinwonOpen.do",
+   "status": "ok",
    "items": [
     {
      "id": "202661300000006971",
@@ -29261,7 +29260,8 @@
      }
     }
    ],
-   "lastOk": "2026-12-25 08:12"
+   "lastOk": "2026-12-25 11:53",
+   "error": ""
   },
   {
    "code": "gb",
@@ -32149,12 +32149,242 @@
    "type": "gyeongnam",
    "action": "https://www.gyeongnam.go.kr/index.gyeong",
    "page": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000",
-   "status": "fail",
-   "error": "사이트에 접속하지 못했습니다: HTTPSConnectionPool(host='www.gyeongnam.go.kr', port=443): Max retries exceeded with url: /index.gyeong (Caused by ConnectTimeoutError(<HTTPSConnection(host='www.gyeongnam.go.kr', port=443) at 0x7f3b1323db50>, 'Connection to www.gyeongnam.go.kr timed out. (connect timeout=10)'))",
+   "status": "ok",
    "items": [
     {
+     "id": "202664800000013968",
+     "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-12-23&takeYmdEnd=2026-12-25&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=1&mode=view&mwTakeNo=202664800000013968",
+     "no": "2026-6480000-0013968",
+     "receipt": "2026-12-24",
+     "title": "전기사업허가-시설용량 3천킬로와트 이하-시도민원",
+     "deadline": "2027-03-25",
+     "step": "신청내용",
+     "stage": "1/3",
+     "status": "처리중",
+     "firstSeen": "2026-12-25",
+     "detail": {
+      "v": 3,
+      "steps": [
+       "신청내용",
+       "처리중",
+       "결과처리"
+      ],
+      "fields": [
+       [
+        "민원사무명",
+        "전기사업허가-시설용량 3천킬로와트 이하-시도민원"
+       ],
+       [
+        "처리담당자",
+        "장지욱"
+       ],
+       [
+        "처리부서",
+        "경상남도 균형발전단"
+       ],
+       [
+        "처리기한",
+        "2027-03-25"
+       ]
+      ],
+      "sections": [
+       {
+        "title": "신청내용",
+        "lines": [
+         [
+          "민원접수번호",
+          "2026-6480000-0013968"
+         ],
+         [
+          "접수일시",
+          "2026년12월24일"
+         ],
+         [
+          "민원유형",
+          "허가"
+         ],
+         [
+          "접수구분",
+          "직접방문"
+         ],
+         [
+          "성명(대표자)",
+          "엔에이치아이태양광2호"
+         ],
+         [
+          "우편번호",
+          "62414"
+         ],
+         [
+          "처리완료일",
+          "2027년03월25일"
+         ],
+         [
+          "처리부서",
+          "경상남도 균형발전단"
+         ]
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "id": "202664800000013967",
+     "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-12-23&takeYmdEnd=2026-12-25&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=1&mode=view&mwTakeNo=202664800000013967",
+     "no": "2026-6480000-0013967",
+     "receipt": "2026-12-24",
+     "title": "전기사업허가-시설용량 3천킬로와트 이하-시도민원",
+     "deadline": "2027-03-25",
+     "step": "신청내용",
+     "stage": "1/3",
+     "status": "처리중",
+     "firstSeen": "2026-12-25",
+     "detail": {
+      "v": 3,
+      "steps": [
+       "신청내용",
+       "처리중",
+       "결과처리"
+      ],
+      "fields": [
+       [
+        "민원사무명",
+        "전기사업허가-시설용량 3천킬로와트 이하-시도민원"
+       ],
+       [
+        "처리담당자",
+        "장지욱"
+       ],
+       [
+        "처리부서",
+        "경상남도 균형발전단"
+       ],
+       [
+        "처리기한",
+        "2027-03-25"
+       ]
+      ],
+      "sections": [
+       {
+        "title": "신청내용",
+        "lines": [
+         [
+          "민원접수번호",
+          "2026-6480000-0013967"
+         ],
+         [
+          "접수일시",
+          "2026년12월24일"
+         ],
+         [
+          "민원유형",
+          "허가"
+         ],
+         [
+          "접수구분",
+          "직접방문"
+         ],
+         [
+          "성명(대표자)",
+          "주식회사 연호"
+         ],
+         [
+          "우편번호",
+          "52934"
+         ],
+         [
+          "처리완료일",
+          "2027년03월25일"
+         ],
+         [
+          "처리부서",
+          "경상남도 균형발전단"
+         ]
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "id": "202664800000013966",
+     "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-12-23&takeYmdEnd=2026-12-25&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=1&mode=view&mwTakeNo=202664800000013966",
+     "no": "2026-6480000-0013966",
+     "receipt": "2026-12-24",
+     "title": "전기사업허가-시설용량 3천킬로와트 이하-시도민원",
+     "deadline": "2027-03-25",
+     "step": "신청내용",
+     "stage": "1/3",
+     "status": "처리중",
+     "firstSeen": "2026-12-25",
+     "detail": {
+      "v": 3,
+      "steps": [
+       "신청내용",
+       "처리중",
+       "결과처리"
+      ],
+      "fields": [
+       [
+        "민원사무명",
+        "전기사업허가-시설용량 3천킬로와트 이하-시도민원"
+       ],
+       [
+        "처리담당자",
+        "장지욱"
+       ],
+       [
+        "처리부서",
+        "경상남도 균형발전단"
+       ],
+       [
+        "처리기한",
+        "2027-03-25"
+       ]
+      ],
+      "sections": [
+       {
+        "title": "신청내용",
+        "lines": [
+         [
+          "민원접수번호",
+          "2026-6480000-0013966"
+         ],
+         [
+          "접수일시",
+          "2026년12월24일"
+         ],
+         [
+          "민원유형",
+          "허가"
+         ],
+         [
+          "접수구분",
+          "직접방문"
+         ],
+         [
+          "성명(대표자)",
+          "정일권"
+         ],
+         [
+          "우편번호",
+          "52633"
+         ],
+         [
+          "처리완료일",
+          "2027년03월25일"
+         ],
+         [
+          "처리부서",
+          "경상남도 균형발전단"
+         ]
+        ]
+       }
+      ]
+     }
+    },
+    {
      "id": "202664800000013929",
-     "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-12-22&takeYmdEnd=2026-12-24&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=1&mode=view&mwTakeNo=202664800000013929",
+     "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-12-23&takeYmdEnd=2026-12-25&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=1&mode=view&mwTakeNo=202664800000013929",
      "no": "2026-6480000-0013929",
      "receipt": "2026-12-24",
      "title": "전기사업허가-시설용량 3천킬로와트 이하-시도민원",
@@ -32227,7 +32457,7 @@
     },
     {
      "id": "202664800000013900",
-     "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-12-22&takeYmdEnd=2026-12-24&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=1&mode=view&mwTakeNo=202664800000013900",
+     "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-12-23&takeYmdEnd=2026-12-25&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=1&mode=view&mwTakeNo=202664800000013900",
      "no": "2026-6480000-0013900",
      "receipt": "2026-12-23",
      "title": "전기사업허가사항변경-시설용량 3천킬로와트 이하-시도민원",
@@ -32304,7 +32534,7 @@
     },
     {
      "id": "202664800000013899",
-     "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-12-22&takeYmdEnd=2026-12-24&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=1&mode=view&mwTakeNo=202664800000013899",
+     "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-12-23&takeYmdEnd=2026-12-25&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=1&mode=view&mwTakeNo=202664800000013899",
      "no": "2026-6480000-0013899",
      "receipt": "2026-12-23",
      "title": "전기사업허가사항변경-시설용량 3천킬로와트 이하-시도민원",
@@ -32401,7 +32631,7 @@
     },
     {
      "id": "202664800000013811",
-     "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-12-15&takeYmdEnd=2026-12-21&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=1&mode=view&mwTakeNo=202664800000013811",
+     "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-12-16&takeYmdEnd=2026-12-22&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=1&mode=view&mwTakeNo=202664800000013811",
      "no": "2026-6480000-0013811",
      "receipt": "2026-12-21",
      "title": "전기사업허가사항변경-시설용량 3천킬로와트 이하-시도민원",
@@ -32478,7 +32708,7 @@
     },
     {
      "id": "202664800000013777",
-     "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-12-15&takeYmdEnd=2026-12-21&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=1&mode=view&mwTakeNo=202664800000013777",
+     "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-12-16&takeYmdEnd=2026-12-22&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=1&mode=view&mwTakeNo=202664800000013777",
      "no": "2026-6480000-0013777",
      "receipt": "2026-12-20",
      "title": "전기사업허가-시설용량 3천킬로와트 이하-시도민원",
@@ -32555,7 +32785,7 @@
     },
     {
      "id": "202664800000013776",
-     "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-12-15&takeYmdEnd=2026-12-21&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=1&mode=view&mwTakeNo=202664800000013776",
+     "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-12-16&takeYmdEnd=2026-12-22&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=1&mode=view&mwTakeNo=202664800000013776",
      "no": "2026-6480000-0013776",
      "receipt": "2026-12-20",
      "title": "전기사업허가-시설용량 3천킬로와트 이하-시도민원",
@@ -32632,7 +32862,7 @@
     },
     {
      "id": "202664800000013775",
-     "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-12-15&takeYmdEnd=2026-12-21&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=1&mode=view&mwTakeNo=202664800000013775",
+     "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-12-16&takeYmdEnd=2026-12-22&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=1&mode=view&mwTakeNo=202664800000013775",
      "no": "2026-6480000-0013775",
      "receipt": "2026-12-20",
      "title": "전기사업허가-시설용량 3천킬로와트 이하-시도민원",
@@ -32709,7 +32939,7 @@
     },
     {
      "id": "202664800000013774",
-     "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-12-15&takeYmdEnd=2026-12-21&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=1&mode=view&mwTakeNo=202664800000013774",
+     "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-12-16&takeYmdEnd=2026-12-22&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=1&mode=view&mwTakeNo=202664800000013774",
      "no": "2026-6480000-0013774",
      "receipt": "2026-12-20",
      "title": "전기사업허가-시설용량 3천킬로와트 이하-시도민원",
@@ -32786,7 +33016,7 @@
     },
     {
      "id": "202664800000013771",
-     "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-12-15&takeYmdEnd=2026-12-21&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=1&mode=view&mwTakeNo=202664800000013771",
+     "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-12-16&takeYmdEnd=2026-12-22&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=1&mode=view&mwTakeNo=202664800000013771",
      "no": "2026-6480000-0013771",
      "receipt": "2026-12-18",
      "title": "전기사업허가사항변경-시설용량 3천킬로와트 이하-시도민원",
@@ -32863,7 +33093,7 @@
     },
     {
      "id": "202664800000013743",
-     "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-12-15&takeYmdEnd=2026-12-21&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=1&mode=view&mwTakeNo=202664800000013743",
+     "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-12-16&takeYmdEnd=2026-12-22&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=1&mode=view&mwTakeNo=202664800000013743",
      "no": "2026-6480000-0013743",
      "receipt": "2026-12-17",
      "title": "전기사업허가-시설용량 3천킬로와트 이하-시도민원",
@@ -32940,7 +33170,7 @@
     },
     {
      "id": "202664800000013742",
-     "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-12-15&takeYmdEnd=2026-12-21&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=1&mode=view&mwTakeNo=202664800000013742",
+     "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-12-16&takeYmdEnd=2026-12-22&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=1&mode=view&mwTakeNo=202664800000013742",
      "no": "2026-6480000-0013742",
      "receipt": "2026-12-17",
      "title": "전기사업허가-시설용량 3천킬로와트 이하-시도민원",
@@ -33017,7 +33247,7 @@
     },
     {
      "id": "202664800000013741",
-     "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-12-15&takeYmdEnd=2026-12-21&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=1&mode=view&mwTakeNo=202664800000013741",
+     "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-12-16&takeYmdEnd=2026-12-22&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=1&mode=view&mwTakeNo=202664800000013741",
      "no": "2026-6480000-0013741",
      "receipt": "2026-12-17",
      "title": "전기사업허가사항변경-시설용량 3천킬로와트 이하-시도민원",
@@ -33094,7 +33324,7 @@
     },
     {
      "id": "202664800000013736",
-     "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-12-15&takeYmdEnd=2026-12-21&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=1&mode=view&mwTakeNo=202664800000013736",
+     "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-12-16&takeYmdEnd=2026-12-22&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=1&mode=view&mwTakeNo=202664800000013736",
      "no": "2026-6480000-0013736",
      "receipt": "2026-12-17",
      "title": "전기사업허가사항변경-시설용량 3천킬로와트 이하-시도민원",
@@ -33191,7 +33421,7 @@
     },
     {
      "id": "202664800000013662",
-     "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-12-15&takeYmdEnd=2026-12-21&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=2&mode=view&mwTakeNo=202664800000013662",
+     "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-12-16&takeYmdEnd=2026-12-22&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=2&mode=view&mwTakeNo=202664800000013662",
      "no": "2026-6480000-0013662",
      "receipt": "2026-12-16",
      "title": "전기사업허가-시설용량 3천킬로와트 이하-시도민원",
@@ -33268,7 +33498,7 @@
     },
     {
      "id": "202664800000013655",
-     "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-12-15&takeYmdEnd=2026-12-21&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=2&mode=view&mwTakeNo=202664800000013655",
+     "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-12-16&takeYmdEnd=2026-12-22&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=2&mode=view&mwTakeNo=202664800000013655",
      "no": "2026-6480000-0013655",
      "receipt": "2026-12-16",
      "title": "전기사업허가-시설용량 3천킬로와트 이하-시도민원",
@@ -33345,7 +33575,7 @@
     },
     {
      "id": "202664800000013636",
-     "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-12-15&takeYmdEnd=2026-12-21&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=2&mode=view&mwTakeNo=202664800000013636",
+     "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-12-16&takeYmdEnd=2026-12-22&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=2&mode=view&mwTakeNo=202664800000013636",
      "no": "2026-6480000-0013636",
      "receipt": "2026-12-16",
      "title": "전기사업허가사항변경-시설용량 3천킬로와트 이하-시도민원",
@@ -33450,7 +33680,7 @@
     },
     {
      "id": "202664800000013628",
-     "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-12-15&takeYmdEnd=2026-12-21&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=2&mode=view&mwTakeNo=202664800000013628",
+     "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-12-16&takeYmdEnd=2026-12-22&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=2&mode=view&mwTakeNo=202664800000013628",
      "no": "2026-6480000-0013628",
      "receipt": "2026-12-16",
      "title": "전기사업허가-시설용량 3천킬로와트 이하-시도민원",
@@ -33527,7 +33757,7 @@
     },
     {
      "id": "202664800000013608",
-     "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-12-15&takeYmdEnd=2026-12-21&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=2&mode=view&mwTakeNo=202664800000013608",
+     "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-12-09&takeYmdEnd=2026-12-15&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=1&mode=view&mwTakeNo=202664800000013608",
      "no": "2026-6480000-0013608",
      "receipt": "2026-12-15",
      "title": "전기사업허가사항변경-시설용량 3천킬로와트 이하-시도민원",
@@ -33632,7 +33862,7 @@
     },
     {
      "id": "202664800000013580",
-     "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-12-15&takeYmdEnd=2026-12-21&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=2&mode=view&mwTakeNo=202664800000013580",
+     "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-12-09&takeYmdEnd=2026-12-15&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=1&mode=view&mwTakeNo=202664800000013580",
      "no": "2026-6480000-0013580",
      "receipt": "2026-12-15",
      "title": "전기사업허가-시설용량 3천킬로와트 이하-시도민원",
@@ -33729,7 +33959,7 @@
     },
     {
      "id": "202664800000013432",
-     "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-12-08&takeYmdEnd=2026-12-14&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=1&mode=view&mwTakeNo=202664800000013432",
+     "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-12-09&takeYmdEnd=2026-12-15&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=1&mode=view&mwTakeNo=202664800000013432",
      "no": "2026-6480000-0013432",
      "receipt": "2026-12-09",
      "title": "전기사업허가-시설용량 3천킬로와트 이하-시도민원",
@@ -33806,7 +34036,7 @@
     },
     {
      "id": "202664800000013361",
-     "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-12-08&takeYmdEnd=2026-12-14&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=1&mode=view&mwTakeNo=202664800000013361",
+     "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-12-02&takeYmdEnd=2026-12-08&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=1&mode=view&mwTakeNo=202664800000013361",
      "no": "2026-6480000-0013361",
      "receipt": "2026-12-08",
      "title": "전기사업허가-시설용량 3천킬로와트 이하-시도민원",
@@ -33883,7 +34113,7 @@
     },
     {
      "id": "202664800000013360",
-     "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-12-08&takeYmdEnd=2026-12-14&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=1&mode=view&mwTakeNo=202664800000013360",
+     "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-12-02&takeYmdEnd=2026-12-08&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=1&mode=view&mwTakeNo=202664800000013360",
      "no": "2026-6480000-0013360",
      "receipt": "2026-12-08",
      "title": "전기사업허가-시설용량 3천킬로와트 이하-시도민원",
@@ -33960,7 +34190,7 @@
     },
     {
      "id": "202664800000013335",
-     "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-12-08&takeYmdEnd=2026-12-14&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=1&mode=view&mwTakeNo=202664800000013335",
+     "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-12-02&takeYmdEnd=2026-12-08&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=1&mode=view&mwTakeNo=202664800000013335",
      "no": "2026-6480000-0013335",
      "receipt": "2026-12-08",
      "title": "전기사업허가-시설용량 3천킬로와트 이하-시도민원",
@@ -34037,7 +34267,7 @@
     },
     {
      "id": "202664800000013334",
-     "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-12-08&takeYmdEnd=2026-12-14&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=1&mode=view&mwTakeNo=202664800000013334",
+     "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-12-02&takeYmdEnd=2026-12-08&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=1&mode=view&mwTakeNo=202664800000013334",
      "no": "2026-6480000-0013334",
      "receipt": "2026-12-08",
      "title": "전기사업허가-시설용량 3천킬로와트 이하-시도민원",
@@ -34114,7 +34344,7 @@
     },
     {
      "id": "202664800000013333",
-     "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-12-08&takeYmdEnd=2026-12-14&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=1&mode=view&mwTakeNo=202664800000013333",
+     "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-12-02&takeYmdEnd=2026-12-08&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=1&mode=view&mwTakeNo=202664800000013333",
      "no": "2026-6480000-0013333",
      "receipt": "2026-12-08",
      "title": "전기사업허가-시설용량 3천킬로와트 이하-시도민원",
@@ -34191,7 +34421,7 @@
     },
     {
      "id": "202664800000013332",
-     "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-12-08&takeYmdEnd=2026-12-14&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=1&mode=view&mwTakeNo=202664800000013332",
+     "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-12-02&takeYmdEnd=2026-12-08&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=1&mode=view&mwTakeNo=202664800000013332",
      "no": "2026-6480000-0013332",
      "receipt": "2026-12-08",
      "title": "전기사업허가-시설용량 3천킬로와트 이하-시도민원",
@@ -34268,7 +34498,7 @@
     },
     {
      "id": "202664800000013331",
-     "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-12-08&takeYmdEnd=2026-12-14&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=1&mode=view&mwTakeNo=202664800000013331",
+     "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-12-02&takeYmdEnd=2026-12-08&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=1&mode=view&mwTakeNo=202664800000013331",
      "no": "2026-6480000-0013331",
      "receipt": "2026-12-08",
      "title": "전기사업허가-시설용량 3천킬로와트 이하-시도민원",
@@ -34345,7 +34575,7 @@
     },
     {
      "id": "202664800000013330",
-     "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-12-08&takeYmdEnd=2026-12-14&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=1&mode=view&mwTakeNo=202664800000013330",
+     "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-12-02&takeYmdEnd=2026-12-08&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=1&mode=view&mwTakeNo=202664800000013330",
      "no": "2026-6480000-0013330",
      "receipt": "2026-12-08",
      "title": "전기사업허가-시설용량 3천킬로와트 이하-시도민원",
@@ -34422,7 +34652,7 @@
     },
     {
      "id": "202664800000013309",
-     "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-12-01&takeYmdEnd=2026-12-07&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=1&mode=view&mwTakeNo=202664800000013309",
+     "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-12-02&takeYmdEnd=2026-12-08&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=1&mode=view&mwTakeNo=202664800000013309",
      "no": "2026-6480000-0013309",
      "receipt": "2026-12-07",
      "title": "전기사업허가-시설용량 3천킬로와트 이하-시도민원",
@@ -34499,7 +34729,7 @@
     },
     {
      "id": "202664800000013220",
-     "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-12-01&takeYmdEnd=2026-12-07&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=1&mode=view&mwTakeNo=202664800000013220",
+     "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-12-02&takeYmdEnd=2026-12-08&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=1&mode=view&mwTakeNo=202664800000013220",
      "no": "2026-6480000-0013220",
      "receipt": "2026-12-04",
      "title": "전기사업허가-시설용량 3천킬로와트 이하-시도민원",
@@ -34576,7 +34806,7 @@
     },
     {
      "id": "202664800000013207",
-     "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-12-01&takeYmdEnd=2026-12-07&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=1&mode=view&mwTakeNo=202664800000013207",
+     "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-12-02&takeYmdEnd=2026-12-08&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=2&mode=view&mwTakeNo=202664800000013207",
      "no": "2026-6480000-0013207",
      "receipt": "2026-12-04",
      "title": "전기사업허가-시설용량 3천킬로와트 이하-시도민원",
@@ -34653,7 +34883,7 @@
     },
     {
      "id": "202664800000013168",
-     "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-12-01&takeYmdEnd=2026-12-07&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=1&mode=view&mwTakeNo=202664800000013168",
+     "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-12-02&takeYmdEnd=2026-12-08&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=2&mode=view&mwTakeNo=202664800000013168",
      "no": "2026-6480000-0013168",
      "receipt": "2026-12-03",
      "title": "전기사업허가-시설용량 3천킬로와트 이하-시도민원",
@@ -34730,7 +34960,7 @@
     },
     {
      "id": "202664800000013094",
-     "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-12-01&takeYmdEnd=2026-12-07&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=1&mode=view&mwTakeNo=202664800000013094",
+     "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-12-02&takeYmdEnd=2026-12-08&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=2&mode=view&mwTakeNo=202664800000013094",
      "no": "2026-6480000-0013094",
      "receipt": "2026-12-02",
      "title": "전기사업허가사항변경-시설용량 3천킬로와트 이하-시도민원",
@@ -34835,7 +35065,7 @@
     },
     {
      "id": "202664800000013089",
-     "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-12-01&takeYmdEnd=2026-12-07&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=1&mode=view&mwTakeNo=202664800000013089",
+     "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-12-02&takeYmdEnd=2026-12-08&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=2&mode=view&mwTakeNo=202664800000013089",
      "no": "2026-6480000-0013089",
      "receipt": "2026-12-02",
      "title": "전기사업허가-시설용량 3천킬로와트 이하-시도민원",
@@ -34912,7 +35142,7 @@
     },
     {
      "id": "202664800000013087",
-     "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-12-01&takeYmdEnd=2026-12-07&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=1&mode=view&mwTakeNo=202664800000013087",
+     "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-12-02&takeYmdEnd=2026-12-08&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=2&mode=view&mwTakeNo=202664800000013087",
      "no": "2026-6480000-0013087",
      "receipt": "2026-12-02",
      "title": "전기사업허가-시설용량 3천킬로와트 이하-시도민원",
@@ -34989,7 +35219,7 @@
     },
     {
      "id": "202664800000013068",
-     "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-12-01&takeYmdEnd=2026-12-07&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=1&mode=view&mwTakeNo=202664800000013068",
+     "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-11-25&takeYmdEnd=2026-12-01&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=1&mode=view&mwTakeNo=202664800000013068",
      "no": "2026-6480000-0013068",
      "receipt": "2026-12-01",
      "title": "전기사업허가-시설용량 3천킬로와트 이하-시도민원",
@@ -35066,7 +35296,7 @@
     },
     {
      "id": "202664800000013031",
-     "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-11-24&takeYmdEnd=2026-11-30&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=1&mode=view&mwTakeNo=202664800000013031",
+     "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-11-25&takeYmdEnd=2026-12-01&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=1&mode=view&mwTakeNo=202664800000013031",
      "no": "2026-6480000-0013031",
      "receipt": "2026-11-30",
      "title": "전기사업허가-시설용량 3천킬로와트 이하-시도민원",
@@ -35143,7 +35373,7 @@
     },
     {
      "id": "202664800000012937",
-     "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-11-24&takeYmdEnd=2026-11-30&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=1&mode=view&mwTakeNo=202664800000012937",
+     "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-11-25&takeYmdEnd=2026-12-01&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=1&mode=view&mwTakeNo=202664800000012937",
      "no": "2026-6480000-0012937",
      "receipt": "2026-11-27",
      "title": "전기사업허가사항변경-시설용량 3천킬로와트 이하-시도민원",
@@ -35220,7 +35450,7 @@
     },
     {
      "id": "202664800000012869",
-     "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-11-24&takeYmdEnd=2026-11-30&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=1&mode=view&mwTakeNo=202664800000012869",
+     "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-11-25&takeYmdEnd=2026-12-01&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=1&mode=view&mwTakeNo=202664800000012869",
      "no": "2026-6480000-0012869",
      "receipt": "2026-11-26",
      "title": "전기사업허가사항변경-시설용량 3천킬로와트 이하-시도민원",
@@ -35325,7 +35555,7 @@
     },
     {
      "id": "202664800000012853",
-     "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-11-24&takeYmdEnd=2026-11-30&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=1&mode=view&mwTakeNo=202664800000012853",
+     "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-11-25&takeYmdEnd=2026-12-01&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=1&mode=view&mwTakeNo=202664800000012853",
      "no": "2026-6480000-0012853",
      "receipt": "2026-11-26",
      "title": "전기사업허가-시설용량 3천킬로와트 이하-시도민원",
@@ -35426,7 +35656,7 @@
     },
     {
      "id": "202664800000012830",
-     "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-11-24&takeYmdEnd=2026-11-30&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=1&mode=view&mwTakeNo=202664800000012830",
+     "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-11-25&takeYmdEnd=2026-12-01&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=1&mode=view&mwTakeNo=202664800000012830",
      "no": "2026-6480000-0012830",
      "receipt": "2026-11-25",
      "title": "전기사업허가사항변경-시설용량 3천킬로와트 이하-시도민원",
@@ -35531,7 +35761,7 @@
     },
     {
      "id": "202664800000012816",
-     "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-11-24&takeYmdEnd=2026-11-30&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=1&mode=view&mwTakeNo=202664800000012816",
+     "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-11-25&takeYmdEnd=2026-12-01&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=1&mode=view&mwTakeNo=202664800000012816",
      "no": "2026-6480000-0012816",
      "receipt": "2026-11-25",
      "title": "전기사업허가-시설용량 3천킬로와트 이하-시도민원",
@@ -35607,7 +35837,8 @@
      }
     }
    ],
-   "lastOk": "2026-12-24 14:53"
+   "lastOk": "2026-12-25 11:53",
+   "error": ""
   }
  ]
 }
