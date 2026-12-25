@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-25 11:53",
+ "updated": "2026-12-25 12:36",
  "keyword": "전기사업허가",
  "lookbackDays": 30,
  "provinces": [
@@ -5260,7 +5260,7 @@
      }
     }
    ],
-   "lastOk": "2026-12-25 11:53",
+   "lastOk": "2026-12-25 12:36",
    "error": ""
   },
   {
@@ -7236,7 +7236,7 @@
      }
     }
    ],
-   "lastOk": "2026-12-25 11:53",
+   "lastOk": "2026-12-25 12:36",
    "error": ""
   },
   {
@@ -12704,7 +12704,7 @@
      }
     }
    ],
-   "lastOk": "2026-12-25 11:53",
+   "lastOk": "2026-12-25 12:36",
    "error": ""
   },
   {
@@ -22008,7 +22008,7 @@
      }
     }
    ],
-   "lastOk": "2026-12-25 11:53",
+   "lastOk": "2026-12-25 12:36",
    "error": ""
   },
   {
@@ -23256,7 +23256,7 @@
      }
     }
    ],
-   "lastOk": "2026-12-25 11:53",
+   "lastOk": "2026-12-25 12:36",
    "error": ""
   },
   {
@@ -29260,7 +29260,7 @@
      }
     }
    ],
-   "lastOk": "2026-12-25 11:53",
+   "lastOk": "2026-12-25 12:36",
    "error": ""
   },
   {
@@ -29269,8 +29269,7 @@
    "type": "citynet",
    "action": "https://sido.gb.go.kr/citynet/jsp/svp/mwMinwonOpen.do",
    "page": "https://www.gb.go.kr/page/10221/10153.do",
-   "status": "fail",
-   "error": "접속하지 못했습니다: HTTPSConnectionPool(host='sido.gb.go.kr', port=443): Max retries exceeded with url: /citynet/jsp/svp/mwMinwonOpen.do (Caused by SSLError(SSLEOFError(8, '[SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1011)')))",
+   "status": "ok",
    "items": [
     {
      "id": "202664713040000977",
@@ -32141,7 +32140,8 @@
      }
     }
    ],
-   "lastOk": "2026-12-25 08:55"
+   "lastOk": "2026-12-25 12:36",
+   "error": ""
   },
   {
    "code": "gn",
@@ -35837,7 +35837,7 @@
      }
     }
    ],
-   "lastOk": "2026-12-25 11:53",
+   "lastOk": "2026-12-25 12:36",
    "error": ""
   }
  ]
