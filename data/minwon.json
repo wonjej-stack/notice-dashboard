@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-27 07:24",
+ "updated": "2026-12-27 08:03",
  "keyword": "전기사업허가",
  "lookbackDays": 30,
  "provinces": [
@@ -5260,7 +5260,7 @@
      }
     }
    ],
-   "lastOk": "2026-12-27 07:24",
+   "lastOk": "2026-12-27 08:03",
    "error": ""
   },
   {
@@ -6960,7 +6960,7 @@
      }
     }
    ],
-   "lastOk": "2026-12-27 07:24",
+   "lastOk": "2026-12-27 08:03",
    "error": ""
   },
   {
@@ -11972,7 +11972,7 @@
      }
     }
    ],
-   "lastOk": "2026-12-27 07:24",
+   "lastOk": "2026-12-27 08:03",
    "error": ""
   },
   {
@@ -18872,7 +18872,7 @@
      }
     }
    ],
-   "lastOk": "2026-12-27 07:24",
+   "lastOk": "2026-12-27 08:03",
    "error": ""
   },
   {
@@ -19840,7 +19840,7 @@
      }
     }
    ],
-   "lastOk": "2026-12-27 07:24",
+   "lastOk": "2026-12-27 08:03",
    "error": ""
   },
   {
@@ -25756,7 +25756,7 @@
      }
     }
    ],
-   "lastOk": "2026-12-27 07:24",
+   "lastOk": "2026-12-27 08:03",
    "error": ""
   },
   {
@@ -28396,7 +28396,7 @@
      }
     }
    ],
-   "lastOk": "2026-12-27 07:24",
+   "lastOk": "2026-12-27 08:03",
    "error": ""
   },
   {
@@ -28406,7 +28406,7 @@
    "action": "https://www.gyeongnam.go.kr/index.gyeong",
    "page": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000",
    "status": "fail",
-   "error": "사이트에 접속하지 못했습니다: HTTPSConnectionPool(host='www.gyeongnam.go.kr', port=443): Max retries exceeded with url: /index.gyeong (Caused by ConnectTimeoutError(<HTTPSConnection(host='www.gyeongnam.go.kr', port=443) at 0x7f94c67a1be0>, 'Connection to www.gyeongnam.go.kr timed out. (connect timeout=10)'))",
+   "error": "사이트에 접속하지 못했습니다: HTTPSConnectionPool(host='www.gyeongnam.go.kr', port=443): Max retries exceeded with url: /index.gyeong (Caused by ConnectTimeoutError(<HTTPSConnection(host='www.gyeongnam.go.kr', port=443) at 0x7fd4f46c3920>, 'Connection to www.gyeongnam.go.kr timed out. (connect timeout=10)'))",
    "items": [
     {
      "id": "202664800000013968",
