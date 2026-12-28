@@ -48,6 +48,19 @@ jobs:
           INSECURE_SSL: "N"
           MAX_SOLAR_FILES: "700"
 
+      # 개정된 조례는 지난 시행본을 받아 비교해, 삭제된 태양광 거리 기준을 data/ordin/removed.json 에 적습니다. (화면의 ‘✂ 삭제’ 안내줄)
+      - name: 삭제된 거리 기준 확인
+        if: ${{ !cancelled() && steps.collect.outcome == 'success' }}
+        continue-on-error: true
+        run: |
+          python scripts/fetch_prev.py
+          node scripts/removed.js
+        env:
+          LAW_OC: ${{ secrets.LAW_OC }}
+          KEYWORDS: "도시계획,군계획"
+          INSECURE_SSL: "N"
+          MAX_MINUTES: "20"
+
       - name: 변경된 데이터 저장
         if: ${{ !cancelled() }}
         run: |

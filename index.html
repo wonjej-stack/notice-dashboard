@@ -107,6 +107,7 @@
   .o-solar .ln { font-size: 13px; line-height: 1.7; margin: 0 0 2px; word-break: keep-all; white-space: pre-line; }
   .o-solar .grp { border-left: 2px solid var(--line); padding-left: 10px; margin: 4px 0 8px; }
   .o-solar .sum { margin: 8px 0 0; }
+  .o-solar .rmv { margin: 8px 0 0; padding: 7px 10px; border-radius: 8px; background: #fff4e0; color: #7a4a00; font-size: 12.5px; font-weight: 700; line-height: 1.6; word-break: keep-all; }
   .o-solar .sr { display: grid; grid-template-columns: 112px 1fr; gap: 2px 10px; padding: 6px 0; border-top: 1px solid var(--line); font-size: 13px; line-height: 1.6; }
   .o-solar .sr:first-child { border-top: 0; }
   .o-solar .sr .k { font-weight: 700; word-break: keep-all; }
@@ -1377,7 +1378,7 @@ ul.list a, ul.list button.item { padding:12px 4px; }
     }
     function renderSolar(box, d) {
       box.textContent = "";
-      var head = el("div", "st", "☀ 태양광 설치기준"); head.appendChild(el("small", "", "거리·경사 기준 자동 정리 · 전체 원문은 아래 버튼 · 요약규칙 12/28-a"));
+      var head = el("div", "st", "☀ 태양광 설치기준"); head.appendChild(el("small", "", "거리·경사 기준 자동 정리 · 전체 원문은 아래 버튼 · 요약규칙 12/28-b"));
       box.appendChild(head);
       var law = d.law || [], byl = (d.byl || []).filter(function (b) { return b.groups && b.groups.length; });
       if (!law.length && !byl.length) {
@@ -1408,8 +1409,20 @@ ul.list a, ul.list button.item { padding:12px 4px; }
       if (un.length) box.appendChild(el("div", "sm", "자동으로 읽지 못한 별표 " + un.length + "건이 있습니다. 아래 별표·서식 목록에서 직접 확인해 주세요: " + un.slice(0, 4).join(", ") + (un.length > 4 ? " 외" : "")));
       box.appendChild(el("div", "sm", "‘태양광·발전시설·신재생에너지’가 들어 있는 규정에서 거리·경사 기준을 자동으로 뽑은 결과입니다. 누락이나 잘못 묶인 부분이 있을 수 있으니 중요한 판단은 ‘전체 발췌’와 원문으로 확인해 주세요." + (d.readAt ? " (분석 " + d.readAt + ")" : "")));
     }
+    /* 개정으로 삭제된 거리 기준 안내 — data/ordin/removed.json (지난 시행본과 비교해 scripts/removed.js 가 만든다) */
+    function renderRemoved(box, it, rm) {
+      var r = rm && rm[it.alrNo];
+      if (!r || r.histNo !== it.histNo) return;
+      var byDate = {}, dates = [];
+      r.items.forEach(function (x) { if (!byDate[x.date]) { byDate[x.date] = []; dates.push(x.date); } byDate[x.date].push(x.g); });
+      var n = el("div", "rmv");
+      dates.sort().reverse().forEach(function (d) { n.appendChild(el("div", "", "✂ " + d.replace(/-/g, ".") + " 개정으로 " + byDate[d].join(" · ") + " 거리 기준 삭제")); });
+      var st = box.querySelector(".st");
+      box.insertBefore(n, st ? st.nextSibling : box.firstChild);
+    }
     function loadSolar(it, box) {
-      loadJson(DIR + "solar/" + it.alrNo + ".json").then(function (d) { renderSolar(box, d); renderStatus(box, it); }).catch(function () {
+      var rmv = loadJson(DIR + "removed.json").catch(function () { return {}; });
+      loadJson(DIR + "solar/" + it.alrNo + ".json").then(function (d) { renderSolar(box, d); renderStatus(box, it); rmv.then(function (rm) { renderRemoved(box, it, rm); }); }).catch(function () {
         box.textContent = "";
         var head = el("div", "st", "☀ 태양광 설치기준"); head.appendChild(el("small", "", "원문 발췌"));
         box.appendChild(head);
