@@ -1,0 +1,47 @@
+name: 개정 전 조례 수집
+
+# 개정으로 삭제된 태양광 거리 기준을 알아내려고, 조례의 지난 시행본(태양광 조문만)을 받아 data/ordin/prev/ 에 둡니다.
+# 이미 받은 조례는 건너뜁니다. 직접 실행: Actions → "개정 전 조례 수집" → Run workflow
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: prev
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 라이브러리 설치
+        run: pip install requests beautifulsoup4 cryptography olefile
+      - name: 지난 시행본 받기
+        run: python scripts/fetch_prev.py
+        env:
+          LAW_OC: ${{ secrets.LAW_OC }}
+          KEYWORDS: "도시계획,군계획"
+          INSECURE_SSL: "N"
+      - name: 저장
+        if: ${{ !cancelled() }}
+        run: |
+          git config user.name "notice-bot"
+          git config user.email "notice-bot@users.noreply.github.com"
+          git add data/ordin/prev
+          if git diff --cached --quiet; then
+            echo "변경 없음"
+          else
+            git commit -m "개정 전 조례 자료 갱신 $(TZ=Asia/Seoul date +'%Y-%m-%d %H:%M')"
+            for i in 1 2 3 4 5; do
+              git pull --rebase && git push && break
+              sleep $((i * 3))
+            done
+          fi
