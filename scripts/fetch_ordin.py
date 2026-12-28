@@ -383,6 +383,52 @@ _TAGDATE = re.compile(r"(20\d\d)\s*\.\s*(\d{1,2})\s*\.\s*(\d{1,2})")
 _NEWLAW = re.compile(r"기후\s*에너지\s*환경부\s*장관(?:이|의)?\s*(?:정하여\s*)?고시[^.]{0,20}주택|(?:재생\s*에너지[^.]{0,60}|재생에너지법[^.]{0,20})제\s*27\s*조의\s*3")
 
 
+_DELDATE = re.compile(r"삭제\s*[<\[〈(]\s*(20\d\d)\s*\.\s*(\d{1,2})\s*\.\s*(\d{1,2})")      # ‘삭제 <2026.12.18.>’ 처럼 ‘삭제’가 괄호 밖에 있는 표기
+_ARTNO = re.compile(r"^\s*(제\s*\d+\s*조(?:\s*의\s*\d+)?)")
+
+
+def _ymd(m):
+    return "%s-%02d-%02d" % (m[0], int(m[1]), int(m[2]))
+
+
+def deleted918(alr):
+    """태양광 거리 조항이 시행일 이후 '통째로 삭제'된 날짜('' 이면 아님). 삭제된 조에는 '태양광'이라는 말이 남지 않아
+    분석 결과만 보면 '개정 표시 없음'이 되므로(함평군·영양군), 개정 전 조례의 태양광 조 번호를 현행 원문에서 찾아 본다."""
+    try:
+        prev = json.loads((OUT_DIR / "prev" / f"{alr}.json").read_text(encoding="utf-8"))
+        full = json.loads((OUT_DIR / f"{alr}.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return ""
+    before = [v for v in prev.get("versions") or [] if re.sub(r"\D", "", str(v.get("enforce") or "")) < LAW918.replace("-", "")]
+    if not before:
+        return ""
+    nums = set()
+    for a in before[0].get("law") or []:
+        text = " ".join(l for g in a.get("groups") or [] for l in g.get("lines") or [])
+        m = _ARTNO.match(str(a.get("ref") or ""))
+        if m and re.search(r"태양|발전\s*시설", text) and re.search(r"이격|거리|미터|\dm", text):
+            nums.add(re.sub(r"\s", "", m.group(1)))
+    arts, cur = {}, None
+    for b in full.get("blocks") or []:
+        if b.get("k") == "s":
+            break                       # 부칙은 제외
+        if b.get("k") == "h":
+            cur = None
+            continue
+        if b.get("b"):
+            m = _ARTNO.match(b["b"])
+            cur = re.sub(r"\s", "", m.group(1)) if m else None
+        if cur in nums:
+            arts[cur] = arts.get(cur, "") + " " + str(b.get("t") or "")
+    latest = ""
+    for text in arts.values():
+        dates = [_ymd(m) for m in _DELDATE.findall(text)]
+        rest = re.sub(r"[<\[〈(][^<>\[\]〈〉()]*[>\]〉)]|삭제|[①-⑳]|\d+\s*\.|[가-하]\s*\.|\s", "", text)
+        if dates and not rest:
+            latest = max(latest, max(dates))
+    return latest if latest >= LAW918 else ""
+
+
 def law918_status(it, sol):
     """법 시행일 이후의 개정 여부. 법에 맞게 고쳤는지를 판단하는 것이 아니라 '태양광 조문에 개정 표시가 있는지'만 알려 준다.
     tag : 태양광·발전시설 거리 조항에 시행일 이후의 개정 표시가 있음 (d=가장 최근 날짜)
@@ -403,6 +449,8 @@ def law918_status(it, sol):
             for tag in _TAG.findall(text):
                 for y, m, d in _TAGDATE.findall(tag):
                     latest[k] = max(latest[k], "%s-%02d-%02d" % (y, int(m), int(d)))
+            for m in _DELDATE.findall(text):      # 항·호 하나만 지운 경우도 개정이다
+                latest[k] = max(latest[k], _ymd(m))
     enforce = str(it.get("enforce") or "")
     if latest["tag"] >= LAW918:
         return {"k": "tag", "d": latest["tag"]}
@@ -422,6 +470,10 @@ def mark_solar(items):
             it.pop("r918", None)
             if it["solar"]:
                 it["r918"] = law918_status(it, sol)
+            gone = deleted918(it["alrNo"])
+            if gone and (not it["solar"] or it["r918"]["k"] != "tag"):
+                it["solar"] = 1
+                it["r918"] = {"k": "tag", "d": gone, "by": "del"}
 
 
 def save_pics(alr, bid, data):

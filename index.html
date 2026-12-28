@@ -546,9 +546,9 @@ ul.list a, ul.list button.item { padding:12px 4px; }
     function showState(text) { $state.textContent = text; $state.hidden = false; }
 
     /* ---- 재생에너지법(2026.9.18 시행) 이후 조례 개정 여부 ---- */
-    var R918 = { tag: "법 시행 후 태양광 조항 개정", chk: "태양광 관련 조문 개정 · 내용 확인 필요", same: "조례는 개정 · 태양광 조항 개정 표시 없음", none: "9.18 후 개정 없음",
+    var R918 = { tag: "재생에너지법 개정 후 태양광 조항 개정", chk: "태양광 관련 조문 개정 · 내용 확인 필요", same: "조례는 개정 · 태양광 조항 개정 표시 없음", none: "9.18 후 개정 없음",
       enf: "9.18 후 조례 개정 · 해당 조항 확인 필요" };      // enf: 이전 방식으로 수집된 값(다음 수집 때 chk/same 으로 바뀜)
-    function pill918(r) { return el("span", "pill r918 " + r.k, r.by === "text" ? "새 법 내용 반영 (시행 " + dotted(r.d) + ")" : R918[r.k] + (r.k !== "none" && r.k !== "same" && r.d ? " " + dotted(r.d) : "")); }
+    function pill918(r) { return el("span", "pill r918 " + r.k, r.by === "text" ? "새 법 내용 반영 (시행 " + dotted(r.d) + ")" : r.by === "del" ? "태양광 거리 조항 삭제 " + dotted(r.d) : R918[r.k] + (r.k !== "none" && r.k !== "same" && r.d ? " " + dotted(r.d) : "")); }
     function renderStatus(box, it) {      // 태양광 설치기준 상자의 제목 바로 아래: 법 시행 후 개정 여부
       var head = box.firstChild, ref = head ? head.nextSibling : null;
       if (it && it.r918 && R918[it.r918.k]) { var l = el("div", "r918line"); l.appendChild(pill918(it.r918)); box.insertBefore(l, ref); }
@@ -828,13 +828,14 @@ ul.list a, ul.list button.item { padding:12px 4px; }
         var head = line.slice(0, ix), body = line.slice(ix + 2), m;
         line = line.replace(/(\([^()]*?[가-힣])\d{1,2}\)(?=\s*\d[\d,]*\s*m[^()]*\))/g, "$1");      // ‘(농어촌도로4) 200m)’ 의 4) 는 표의 각주 번호다(고창군)
         if (/막다른|진입\s*도로|도로\s*(?:의\s*)?(?:넓이|폭|너비)/.test(head)) return;      // 진입도로·막다른 도로의 ‘폭’ 기준은 도로에서 띄우는 거리가 아니다(충주시)
+        if (/폐차|고물상|자원\s*순환|폐기물|공장|축사|도축|골재|채석|묘지|레미콘|아스콘/.test(head) && !/태양|발전\s*시설\s*입지/.test(head)) return;      // 같은 표의 폐차장·공장 등 다른 시설 칸(고창군 별표 26)
         if (/흉고|직경|수종|입목|수령/.test(head)) return;      // 나무 굵기(cm) 표는 거리 기준이 아니다(보성군)
         if (/표고|비\s*고\s*$/.test(head)) return;      // ‘○○리 표고(m): 면사무소 기준 110m’ 는 높이 기준의 기준점이지 거리 기준이 아니다(장수군)
         DIST.lastIndex = 0;
         if (!(m = DIST.exec(body))) return;
         var best = null;
         KNOWN.forEach(function (c, ci) { c[1].lastIndex = 0; var mm = c[1].exec(head); if (mm && (!best || mm.index < best.pos)) best = { name: c[0], ci: ci, pos: mm.index }; });
-        var nm = head.split(/[,，]/)[0].replace(/\s*등$/, "").trim();
+        var nm = head.split(/[,，]/)[0].replace(/\s*(?:발전\s*시설\s*)?입지\s*기준[\s\S]*$/, "").replace(/\s*등$/, "").trim();
         add(best ? { name: best.name, ci: best.ci, pos: 0 } : { name: nm.length >= 2 && nm.length <= 14 ? nm : "표 기준", ci: 50, pos: 0 }, 0, line, m[1] + unitOf(m[2]), src);
       }
       /* 태양광이 아닌 발전시설(풍력·수력·지열·연료전지 등)의 기준은 제외한다. (‘발전시설’이라는 말만 같아서 딸려 오는 것을 막는다) */
@@ -1356,6 +1357,50 @@ ul.list a, ul.list button.item { padding:12px 4px; }
       rows.forEach(function (r) {      // ‘10호 이상 주택(…), 공공시설(…)이 입지하지 아니할 것’ 처럼 한 기준에 둘 다 걸리면 제목에 함께 쓴다(포천시)
         if (!r.def && r.cat === "주택·주거밀집지역" && /(?:주택|주거\s*밀집\s*지역)(?:\([^()]*\))?\s*(?:[,，ㆍ·]|및|또는)\s*공공\s*(?:시설|청사)/.test(r.text || "")) r.cat = "주택 및 공공시설";
       });
+      var TGT2 = [["주택", /주택|주거\s*밀집\s*지역|주거\s*지역|밀집\s*지역|인가|민가|주거지(?!역)/], ["도로", /도로(?!\s*(?:폭|의\s*폭|너비|정비법|법))/], ["자연취락지구", /자연\s*취락(?:\s*지구)?|취락\s*지구/], ["경관지구", /경관\s*지구/], ["관광지", /관광\s*지|관광\s*단지/], ["자연공원", /자연\s*공원/], ["공공시설", /공공\s*시설|공공\s*청사|공공\s*기관/], ["학교", /학교/], ["병원", /병원|의료\s*기관/], ["문화재", /문화\s*재|문화\s*유산|국가\s*유산|유적지|역사\s*문화\s*환경/], ["하천", /하천|저수지|호소|해안|해수욕장/], ["철도", /철도/]];
+      var TGTCAT = ["주택·주거밀집지역", "도로", "자연취락지구", "관광지", "문화재·보호구역", "하천·호소·해안"];
+      var COVER = { "주택": /주택|주거/, "도로": /도로/, "철도": /철도/, "자연취락지구": /취락/, "관광지": /관광/ };
+      rows.forEach(function (r) {      // 한 문장에 나란히 적힌 대상은 제목에 모두 쓴다(‘주택 및 자연취락지구’, ‘도로 및 관광지’)
+        if (r.def || r.ci >= 80 || (TGTCAT.indexOf(r.cat) < 0 && !/ 및 | 등$/.test(r.cat))) return;
+        var clean = String(r.text || "").replace(/「[^」]*」/g, " "), prevc;
+        do { prevc = clean; clean = clean.replace(/\([^()]*\)/g, " "); } while (clean !== prevc);      // 괄호 속 풀이의 대상은 제목에 넣지 않는다
+        var dn = /\d[\d,.]*\s*(?:미터|킬로미터|㎞|km|m)/.exec(clean), head = dn ? clean.slice(0, dn.index) : "";
+        if (/(?:내|안)\s*에(?:서)?\s/.test(head)) return;      // ‘○○지구 내에서 주택으로부터’ 는 그 지구의 기준
+        var hit = [];
+        TGT2.forEach(function (t) { var mm = t[1].exec(head); if (mm) hit.push({ n: t[0] === "하천" && /해/.test(mm[0]) && !/하천|저수지|호소/.test(head) ? "해안" : t[0], at: mm.index, end: mm.index + mm[0].length }); });
+        if (hit.length < 2) return;
+        hit.sort(function (a, b) { return a.at - b.at; });
+        var chain = [hit[hit.length - 1]];      // 거리 바로 앞에서부터, ‘A, B 및 C’ 처럼 이어진 대상만 모은다
+        for (var h = hit.length - 2; h >= 0; h--) {
+          var gap = head.slice(hit[h].end, chain[0].at);
+          if (gap.length > 25 || /부터|에서|으로|에는|대한|위한|경우|내의/.test(gap)) break;
+          chain.unshift(hit[h]);
+        }
+        if (chain.length < 2) return;
+        var nm = [];
+        chain.forEach(function (h) { var n2 = (h.n === "학교" || h.n === "병원") ? "공공시설" : h.n; if (nm.indexOf(n2) < 0) nm.push(n2); });      // 학교·병원·공공청사는 ‘공공시설’로 묶어 보여 준다
+        if (nm.length < 2) return;
+        if (!nm.some(function (z) { return COVER[z] && !COVER[z].test(r.cat); })) return;      // 이미 제목에 다 담긴 경우는 그대로 둔다
+        var pr = ["주택", "도로", "자연취락지구", "관광지", "문화재"].filter(function (z) { return nm.indexOf(z) >= 0; });
+        if (nm.length > 2) { r.cat = pr.concat(nm.filter(function (z) { return pr.indexOf(z) < 0; })).slice(0, 2).join(" 및 ") + " 등"; }      // 대상이 셋 이상이면 대표 둘 + ‘등’
+        else r.cat = (nm[1] === "주택" ? ["주택", nm[0]] : nm).join(" 및 ");
+        if (nm.indexOf("주택") >= 0) r.ci = 0; else if (nm.indexOf("도로") >= 0) r.ci = Math.min(r.ci, 1);
+      });
+      rows.forEach(function (r) {      // 조문에서 그대로 따온 이름은 정해진 항목 이름으로 모은다
+        if (r.def) return;
+        var t = r.text || "", to = null;
+        r.cat = r.cat.replace(/ㆍ/g, "·");      // 가운뎃점 모양이 달라 같은 항목이 둘로 나뉘지 않게
+        var zm = /^(?:…)?\s*(?:\d+\.\s*|[가-하]\.\s*)?(자연\s*취락\s*지구|관광\s*지)[^.]{0,12}?(?:안|내)\s*에/.exec(t);      // ‘자연취락지구 내에 설치하는 경우 … 주택이 입지하지 않을 것’ 은 그 지구의 기준(하동·화순·서산)
+        if (zm && /^주택/.test(r.cat)) to = lbOf(zm[1].replace(/\s+/g, ""));
+        else if (r.cat === "주거지역") to = lbOf("주택");
+        else if (r.cat === "시설" && /국가\s*유산|문화\s*(?:재|유산)|사찰|유적/.test(t)) to = lbOf("문화재");
+        else if (r.cat === "아동관련시설" || r.cat === "의료기관") to = { name: "공공시설", ci: 6 };
+        else if (r.cat === "철도시설") to = { name: "철도", ci: 55 };
+        else if (r.cat === "건축물" && /^건축물의\s*대지\s*경계/.test(t)) to = { name: "지붕형 설치기준", ci: 90 };
+        else if (r.cat === "발전시설 설치기준" && /^숙박\s*시설/.test(t)) to = { name: "숙박시설", ci: 50 };
+        if (to) { r.cat = to.name; r.ci = to.ci; }
+      });
+      for (var ti = rows.length - 1; ti >= 0; ti--) if (/입목\s*(?:축적|축척)/.test(rows[ti].text || "") && !/태양/.test(rows[ti].text || "")) rows.splice(ti, 1);      // 나무 양(입목축적) 조건의 거리는 이격거리가 아니다(익산시)
       var flat = function (t) { return String(t || "").replace(/^…/, "").replace(/[^가-힣0-9]/g, ""); };
       rows.forEach(function (r) {
         if (r.def) return;
@@ -1451,7 +1496,7 @@ ul.list a, ul.list button.item { padding:12px 4px; }
     }
     function renderSolar(box, d) {
       box.textContent = "";
-      var head = el("div", "st", "☀ 태양광 설치기준"); head.appendChild(el("small", "", "거리·경사 기준 자동 정리 · 전체 원문은 아래 버튼 · 요약규칙 12/28-c"));
+      var head = el("div", "st", "☀ 태양광 설치기준"); head.appendChild(el("small", "", "거리·경사 기준 자동 정리 · 전체 원문은 아래 버튼 · 요약규칙 12/28-d"));
       box.appendChild(head);
       var law = d.law || [], byl = (d.byl || []).filter(function (b) { return b.groups && b.groups.length; });
       if (!law.length && !byl.length) {
