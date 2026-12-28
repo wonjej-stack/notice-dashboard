@@ -1516,7 +1516,7 @@ ul.list a, ul.list button.item { padding:12px 4px; }
     }
     function renderSolar(box, d) {
       box.textContent = "";
-      var head = el("div", "st", "☀ 태양광 설치기준"); head.appendChild(el("small", "", "거리·경사 기준 자동 정리 · 전체 원문은 아래 버튼 · 요약규칙 12/28-e"));
+      var head = el("div", "st", "☀ 태양광 설치기준"); head.appendChild(el("small", "", "거리·경사 기준 자동 정리 · 전체 원문은 아래 버튼 · 요약규칙 12/28-f"));
       box.appendChild(head);
       var law = d.law || [], byl = (d.byl || []).filter(function (b) { return b.groups && b.groups.length; });
       if (!law.length && !byl.length) {
@@ -1552,9 +1552,14 @@ ul.list a, ul.list button.item { padding:12px 4px; }
       var r = rm && rm[it.alrNo];
       if (!r || r.histNo !== it.histNo) return;
       var byDate = {}, dates = [];
-      r.items.forEach(function (x) { if (!byDate[x.date]) { byDate[x.date] = []; dates.push(x.date); } byDate[x.date].push(x.g); });
+      r.items.forEach(function (x) { if (x.kind === "changed") return; if (!byDate[x.date]) { byDate[x.date] = []; dates.push(x.date); } byDate[x.date].push(x.g); });
       var n = el("div", "rmv");
       dates.sort().reverse().forEach(function (d) { n.appendChild(el("div", "", "✂ " + d.replace(/-/g, ".") + " 개정으로 " + byDate[d].join(" · ") + " 거리 기준 삭제")); });
+      r.items.forEach(function (x) {      // 삭제가 아니라 범위가 바뀐 기준은 지난 문장을 함께 보여 준다
+        if (x.kind !== "changed") return;
+        var was = String((x.was || [])[0] || "").replace(/\s*<[^<>]*>/g, "");
+        n.appendChild(el("div", "", "↻ " + x.date.replace(/-/g, ".") + " 개정으로 " + x.g + " 기준은 삭제가 아니라 보존지역·보호구역 기준으로 바뀜 (종전: " + (was.length > 90 ? was.slice(0, 90) + "…" : was) + ")"));
+      });
       var st = box.querySelector(".st");
       box.insertBefore(n, st ? st.nextSibling : box.firstChild);
     }
