@@ -36,8 +36,9 @@ items.forEach(it => {
   const nowRows = distRows(summarize(cur), true), now = srcText(cur);
   const seq = [{ enforce: it.enforce, date: it.date }].concat(prev.versions || []);      // 최근 → 과거
   const found = {};
+  const ob = read(path.join(root, "oldbyl", it.alrNo + ".json"));      // 개정 전 별표(거리 기준이 별표에만 있던 곳, 예: 횡성군 별표 26)
   (prev.versions || []).forEach((v, i) => {
-    const old = distRows(summarize({ law: v.law || [], byl: [] }));
+    const old = distRows(summarize({ law: v.law || [], byl: ob && ob.histNo === v.histNo ? ob.byl : [] }));
     Object.keys(old).forEach(g => {
       if (found[g] || nowRows[g]) return;
       if (old[g].some(r => stillThere(r, now))) return;

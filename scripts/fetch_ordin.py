@@ -429,6 +429,18 @@ def deleted918(alr):
     return latest if latest >= LAW918 else ""
 
 
+def keep_old_byl(alr, old, hist_no):
+    """개정으로 분석 결과를 새로 쓰기 전에, 개정 전 별표에서 읽은 내용을 남겨 둔다.
+    거리 기준이 별표에만 있던 조례는 조문(prev)만으로는 '무엇이 삭제됐는지' 알 수 없기 때문(scripts/removed.js 가 읽는다)."""
+    if not old or old.get("histNo") in (None, "", hist_no):
+        return
+    byl = [{"name": e.get("name"), "groups": e.get("groups")} for e in old.get("byl") or [] if e.get("groups")]
+    if not byl:
+        return
+    (OUT_DIR / "oldbyl").mkdir(parents=True, exist_ok=True)
+    write_json(OUT_DIR / "oldbyl" / f"{alr}.json", {"alrNo": alr, "histNo": old["histNo"], "byl": byl})
+
+
 def law918_status(it, sol):
     """법 시행일 이후의 개정 여부. 법에 맞게 고쳤는지를 판단하는 것이 아니라 '태양광 조문에 개정 표시가 있는지'만 알려 준다.
     tag : 태양광·발전시설 거리 조항에 시행일 이후의 개정 표시가 있음 (d=가장 최근 날짜)
@@ -616,6 +628,7 @@ def build_solar(sess, items, byl):
             pending += 1
             continue
         tries = (old.get("tries", 0) + 1) if (old and fresh and old.get("unread") and any(not (prev.get(e.get("id")) or {}).get("ok") for e in entries)) else (old.get("tries", 1) if (old and fresh) else 1)
+        keep_old_byl(alr, old, it["histNo"])
         out = {"v": SV, "lawv": solar.LAWV, "alrNo": alr, "histNo": it["histNo"], "readAt": time.strftime("%Y-%m-%d %H:%M"),
                "law": law,
                "byl": [{"id": r["id"], "name": r["name"], "file": r["file"], "ok": r["ok"], "why": r.get("why"),

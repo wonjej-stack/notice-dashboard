@@ -1401,6 +1401,26 @@ ul.list a, ul.list button.item { padding:12px 4px; }
         if (to) { r.cat = to.name; r.ci = to.ci; }
       });
       for (var ti = rows.length - 1; ti >= 0; ti--) if (/입목\s*(?:축적|축척)/.test(rows[ti].text || "") && !/태양/.test(rows[ti].text || "")) rows.splice(ti, 1);      // 나무 양(입목축적) 조건의 거리는 이격거리가 아니다(익산시)
+      var split = {};      // ‘주택 200m. 다만 ○○ 보호구역 내에서는 문화재로부터 500m를 이격하여야 한다’ — 다른 대상에 거리를 더 두라는 단서는 예외가 아니라 별도 기준이다(횡성군)
+      rows.slice().forEach(function (r) {
+        if (r.def || !r.exc) return;
+        var made = [];
+        r.exc = r.exc.filter(function (x) {
+          var body = String(x).replace(/^다만\s*[,，]?\s*/, "");
+          if (body === x || /\n|완화|적용하지|적용을|허가할\s*수|제외|아니하다/.test(body)) return true;
+          if (!/\d\s*(?:미터|m(?![²2])|㎞|km)[^.]{0,15}(?:이격하여야\s*한다|이격할\s*것|떨어져야\s*한다|입지(?:하지|할\s*수)\s*(?:아니|않|없)[^.]{0,6}(?:한다|것|다))\.?\s*$/.test(body)) return true;
+          var heri = /문화\s*(?:재|유산)|국가\s*유산|역사\s*문화\s*환경/.test(body), tour = /관광\s*(?:지|단지)/.test(body);
+          if (!heri && !tour) return true;
+          if ((!heri || /문화/.test(r.cat)) && (!tour || /관광/.test(r.cat))) return true;      // 제목에 이미 담긴 대상이면 원래대로 예외에 둔다
+          if (!split[body]) {
+            split[body] = 1;
+            var lab = heri && tour ? { name: "관광지 및 문화재", ci: lbOf("관광지").ci } : lbOf(tour ? "관광지" : "문화재");
+            made.push({ cat: lab.name, ci: lab.ci, cl: body, text: body, vals: [], src: r.src, adj: false, basis: [] });
+          }
+          return false;
+        });
+        made.forEach(function (n) { n.exc = r.exc.slice(); rows.push(n); });      // 같은 항의 예외(‘제1항에도 불구하고 …’)는 새 기준에도 적용된다
+      });
       var flat = function (t) { return String(t || "").replace(/^…/, "").replace(/[^가-힣0-9]/g, ""); };
       rows.forEach(function (r) {
         if (r.def) return;
@@ -1496,7 +1516,7 @@ ul.list a, ul.list button.item { padding:12px 4px; }
     }
     function renderSolar(box, d) {
       box.textContent = "";
-      var head = el("div", "st", "☀ 태양광 설치기준"); head.appendChild(el("small", "", "거리·경사 기준 자동 정리 · 전체 원문은 아래 버튼 · 요약규칙 12/28-d"));
+      var head = el("div", "st", "☀ 태양광 설치기준"); head.appendChild(el("small", "", "거리·경사 기준 자동 정리 · 전체 원문은 아래 버튼 · 요약규칙 12/28-e"));
       box.appendChild(head);
       var law = d.law || [], byl = (d.byl || []).filter(function (b) { return b.groups && b.groups.length; });
       if (!law.length && !byl.length) {
