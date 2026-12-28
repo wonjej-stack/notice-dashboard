@@ -1516,7 +1516,7 @@ ul.list a, ul.list button.item { padding:12px 4px; }
     }
     function renderSolar(box, d) {
       box.textContent = "";
-      var head = el("div", "st", "☀ 태양광 설치기준"); head.appendChild(el("small", "", "거리·경사 기준 자동 정리 · 전체 원문은 아래 버튼 · 요약규칙 12/28-f"));
+      var head = el("div", "st", "☀ 태양광 설치기준"); head.appendChild(el("small", "", "거리·경사 기준 자동 정리 · 전체 원문은 아래 버튼 · 요약규칙 12/28-g"));
       box.appendChild(head);
       var law = d.law || [], byl = (d.byl || []).filter(function (b) { return b.groups && b.groups.length; });
       if (!law.length && !byl.length) {
@@ -1548,24 +1548,24 @@ ul.list a, ul.list button.item { padding:12px 4px; }
       box.appendChild(el("div", "sm", "‘태양광·발전시설·신재생에너지’가 들어 있는 규정에서 거리·경사 기준을 자동으로 뽑은 결과입니다. 누락이나 잘못 묶인 부분이 있을 수 있으니 중요한 판단은 ‘전체 발췌’와 원문으로 확인해 주세요." + (d.readAt ? " (분석 " + d.readAt + ")" : "")));
     }
     /* 개정으로 삭제된 거리 기준 안내 — data/ordin/removed.json (지난 시행본과 비교해 scripts/removed.js 가 만든다) */
-    function renderRemoved(box, it, rm) {
+    function renderRemoved(box, it, rm, d) {
       var r = rm && rm[it.alrNo];
       if (!r || r.histNo !== it.histNo) return;
+      // 안내줄은 거리 기준이 하나도 남지 않은 곳(부여군처럼 원천 삭제)에만 보여 준다. 일부만 삭제되거나 범위가 바뀐 곳은 요약만 보여 준다.
+      var left = summarize({ law: d.law || [], byl: (d.byl || []).filter(function (b) { return b.groups && b.groups.length; }), refMiss: d.refMiss, refNums: d.refNums })
+        .some(function (x) { return !x.def && !/설치기준|재는 방법|경사|농지|지붕/.test(x.cat) && /\d\s*(?:미터|킬로미터|m(?![²2])|㎞|km)/.test(x.text || ""); });
+      if (left) return;
       var byDate = {}, dates = [];
       r.items.forEach(function (x) { if (x.kind === "changed") return; if (!byDate[x.date]) { byDate[x.date] = []; dates.push(x.date); } byDate[x.date].push(x.g); });
+      if (!dates.length) return;
       var n = el("div", "rmv");
-      dates.sort().reverse().forEach(function (d) { n.appendChild(el("div", "", "✂ " + d.replace(/-/g, ".") + " 개정으로 " + byDate[d].join(" · ") + " 거리 기준 삭제")); });
-      r.items.forEach(function (x) {      // 삭제가 아니라 범위가 바뀐 기준은 지난 문장을 함께 보여 준다
-        if (x.kind !== "changed") return;
-        var was = String((x.was || [])[0] || "").replace(/\s*<[^<>]*>/g, "");
-        n.appendChild(el("div", "", "↻ " + x.date.replace(/-/g, ".") + " 개정으로 " + x.g + " 기준은 삭제가 아니라 보존지역·보호구역 기준으로 바뀜 (종전: " + (was.length > 90 ? was.slice(0, 90) + "…" : was) + ")"));
-      });
+      dates.sort().reverse().forEach(function (dt) { n.appendChild(el("div", "", "✂ " + dt.replace(/-/g, ".") + " 개정으로 " + byDate[dt].join(" · ") + " 거리 기준 삭제")); });
       var st = box.querySelector(".st");
       box.insertBefore(n, st ? st.nextSibling : box.firstChild);
     }
     function loadSolar(it, box) {
       var rmv = loadJson(DIR + "removed.json").catch(function () { return {}; });
-      loadJson(DIR + "solar/" + it.alrNo + ".json").then(function (d) { renderSolar(box, d); renderStatus(box, it); rmv.then(function (rm) { renderRemoved(box, it, rm); }); }).catch(function () {
+      loadJson(DIR + "solar/" + it.alrNo + ".json").then(function (d) { renderSolar(box, d); renderStatus(box, it); rmv.then(function (rm) { renderRemoved(box, it, rm, d); }); }).catch(function () {
         box.textContent = "";
         var head = el("div", "st", "☀ 태양광 설치기준"); head.appendChild(el("small", "", "원문 발췌"));
         box.appendChild(head);
