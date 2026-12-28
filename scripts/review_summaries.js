@@ -5,6 +5,7 @@ const L = fs.readFileSync("index.html", "utf8").split("\n");
 const a = L.findIndex(x => x.includes("var LV = ")), b = L.findIndex(x => x.includes("function renderSummary"));
 if (a < 0 || b < 0) { console.log("index.html 에서 요약 규칙을 찾지 못했습니다."); process.exit(1); }
 const summarize = new Function(L.slice(a, b).join("\n") + "\nreturn summarize;")();
+const { check: checkSource } = require("./check_source.js");      // 원문 대조: 요약 규칙과 따로 원문을 읽어 빠진 거리·대상을 찾는다
 const root = "data/ordin";
 let items = []; try { items = JSON.parse(fs.readFileSync(path.join(root, "index.json"), "utf8")).items || []; } catch (e) {}
 const name = {}; items.forEach(i => { name[String(i.alrNo)] = (i.org || "") + " " + (i.name || ""); });
@@ -39,7 +40,7 @@ function excFlags(x, rows) {
   if (!/[가-힣]/.test(x.t.slice(0, 10)) || x.t.length < 12) f.push("예외문장짧음(대상불명?)");
   return f;
 }
-const IMPORTANT = ["삭제조항표시됨!", "설치기준인데대상어있음!", "항목이름이문장조각!", "경계표현빠짐!", "풍력등혼입?", "예외누락?"];      // 새로 생기면 알림(실행 실패 표시)을 보낼 심각한 종류
+const IMPORTANT = ["삭제조항표시됨!", "설치기준인데대상어있음!", "항목이름이문장조각!", "경계표현빠짐!", "풍력등혼입?", "예외누락?", "거리값누락?", "거리값가려짐?", "대상누락?", "경사도누락?", "요약0줄?"];      // 새로 생기면 알림(실행 실패 표시)을 보낼 심각한 종류
 const sigs = [];      // "조례번호|항목|점검종류" — 지난번 점검과 비교해 ‘새로 생긴 의심’을 찾는 데 쓴다
 let total = 0, empty = 0, flagged = 0, out = [], bad = [], cnt = {}, excTotal = 0, picTotal = 0;
 function count(tag) { const k = tag.replace(/\d+/g, "N"); cnt[k] = (cnt[k] || 0) + 1; }
@@ -58,6 +59,11 @@ fs.readdirSync(path.join(root, "solar")).filter(f => f.endsWith(".json")).sort()
   });
   const sg0 = sigs.length;
   if (!exs.length && rows.length && (srcText.match(/제\s*\d+\s*항(?:\s*(?:및|,)\s*제\s*\d+\s*항)?(?:제\s*\d+\s*호)?에도\s*불구[^]{0,300}/g) || []).some(m => /\d\s*(?:미터|m)/.test(m.split(/[다것]\./)[0]))) { fl.push("예외누락?"); count("예외누락?"); sigs.push(id + "|예외|예외누락?"); lines.push("   [점검:예외누락?] 원문에 ‘제N항에도 불구하고’가 있는데 요약에는 예외가 없습니다"); }
+  checkSource(d, rows).forEach(h => {      // 원문에는 있는데 요약에 없는 거리·대상
+    const tag = h.kind + "?"; fl.push("원문 대조: " + tag + " " + h.detail); count(tag); sigs.push(id + "|원문 " + h.detail + "|" + tag);
+    lines.push("   [점검:" + tag + "] 원문 대조 | " + h.detail + " 이(가) 요약에 없음");
+    lines.push("        ↳ 출처 " + h.src + " / 원문: " + h.text);
+  });
   const pics = (d.byl || []).reduce((n, x) => n + ((x.pics || []).length), 0); if (pics) { picTotal++; lines.push("   (도식 그림 " + pics + "장 포함)"); }
   const st = "분석 v" + d.v + (d.unread && d.unread.length ? ", 못읽은 별표 " + d.unread.length : "") + ", 별표 " + (d.bylTotal || 0) + "건" + (d.refMiss ? ", 본문지정별표 대기" + (d.refNums && d.refNums.length ? "(본문이 가리키는 별표: " + d.refNums.join("·") + ")" : "") : "");
   if (!rows.length) { empty++; if (hasSrc) fl.push("원문은 있으나 요약 0줄"); }
