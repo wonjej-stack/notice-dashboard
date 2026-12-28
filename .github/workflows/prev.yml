@@ -16,7 +16,11 @@ concurrency:
 jobs:
   fetch:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]       # 네 몫으로 나눠 동시에 받는다
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -28,6 +32,8 @@ jobs:
         run: python scripts/fetch_prev.py
         env:
           LAW_OC: ${{ secrets.LAW_OC }}
+          SHARD: ${{ matrix.shard }}
+          SHARDS: "4"
           KEYWORDS: "도시계획,군계획"
           INSECURE_SSL: "N"
       - name: 저장

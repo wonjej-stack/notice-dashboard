@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """개정 전 조례의 태양광 조문 모으기 (삭제된 거리 기준을 알아내기 위한 자료).
 
-조례마다 법제처의 '연혁' 목록에서 2025-01-01 이후 시행본과 그 바로 앞 시행본을 받아,
+조례마다 법제처의 '연혁' 목록에서 2026-01-01 이후 시행본과 그 바로 앞 시행본을 받아,
 태양광·발전시설 조문만 data/ordin/prev/<자치법규ID>.json 에 둡니다.
 현행 일련번호가 그대로면 다시 받지 않습니다. 인증키는 환경 변수 LAW_OC (로그에는 가립니다).
 """
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -16,7 +17,10 @@ import solar
 
 fm = fo.fm
 PREV_DIR = fo.OUT_DIR / "prev"
-SINCE = "2025-01-01"
+SINCE = "2026-01-01"
+SHARD = int(os.environ.get("SHARD", "0"))          # 여러 작업이 나눠 받을 때 몇 번째 몫인지
+SHARDS = int(os.environ.get("SHARDS", "1"))
+MAX_MINUTES = float(os.environ.get("MAX_MINUTES", "40"))   # 이 시간이 지나면 멈추고 저장한다(나머지는 다음에)
 
 
 def history(sess, it):
@@ -56,7 +60,11 @@ def main():
     PREV_DIR.mkdir(parents=True, exist_ok=True)
     sess = fm.open_session(fo.BASE + "/")
     done = skipped = failed = fails_in_row = 0
-    for it in items:
+    start = time.time()
+    for it in items[SHARD::SHARDS]:
+        if time.time() - start > MAX_MINUTES * 60:
+            print("시간이 다 되어 멈춥니다. 다음 실행에서 이어 받습니다.")
+            break
         path = PREV_DIR / f"{it['alrNo']}.json"
         try:
             old = json.loads(path.read_text(encoding="utf-8"))
