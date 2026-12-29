@@ -185,7 +185,7 @@
     var x = el("button", "pup-x", "–"); x.type = "button"; x.title = "작게 접기"; x.onclick = function () { dog.open = false; save(dog); render(); };
     top.appendChild(who); top.appendChild(x); card.appendChild(top);
     var bd = body();
-    if (window.dogBrain) { var wh = window.dogBrain.who(); card.appendChild(el("div", "pup-sub", "성격 " + wh.temper + " · 체력 " + (wh.stamina >= 125 ? "★★★" : wh.stamina >= 85 ? "★★☆" : "★☆☆"))); }
+    if (window.dogBrain) { var wh = window.dogBrain.who(); card.appendChild(el("div", "pup-sub", "성격 " + wh.temper + " · 체력 " + (wh.stamina >= 125 ? "★★★" : wh.stamina >= 85 ? "★★☆" : "★☆☆"))); card.appendChild(el("div", "pup-sub", "우리 사이: " + window.dogBrain.kind())); }
     card.appendChild(el("div", "pup-sub", "몸무게 " + bd.kg + "kg · 키 " + bd.cm + "cm (처음보다 +" + bd.upKg + "kg, +" + bd.upCm + "cm)"));
     card.appendChild(el("p", "pup-say", saying || idle()));
     var sb = el("button", "pup-stage"); sb.type = "button"; sb.title = "쓰다듬기"; sb.innerHTML = svg(g, m); sb.onclick = function () { act("pet"); }; card.appendChild(sb);

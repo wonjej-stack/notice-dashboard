@@ -429,9 +429,9 @@
     };
     e.onpointerup = e.onpointercancel = function (ev) {
       if (!pts) return; var a = pts[0], b = pts[pts.length - 1], tm = Math.max(30, performance.now() - a.t) / 1000; pts = null; o.held = false;
-      if (!moved) { if (window.pupApi.name() && !inside && !shelter && !eating()) { release(); q = []; lastAct = ""; byUser = true; plan(id); } else { if (window.pupApi.name() && BR.energy().resting) speak(BR.line(awake ? "loafBusy" : "sleepy"), houseX); joinToy(id); } return; }
+      if (!moved) { if (window.pupApi.name() && !inside && !shelter && !eating()) { release(); q = []; lastAct = ""; byUser = true; if (TOY[id]) { BR.track("toy"); BR.played(id); } plan(id); } else { if (window.pupApi.name() && BR.energy().resting) speak(BR.line(awake ? "loafBusy" : "sleepy"), houseX); joinToy(id); } return; }
       var cap = function (v) { return Math.max(-1400, Math.min(1400, v)); };
-      o.free = { vx: cap((b.x - a.x) / tm), vy: cap((a.y - b.y) / tm), disc: id === "disc" }; BR.track("toss");
+      o.free = { vx: cap((b.x - a.x) / tm), vy: cap((a.y - b.y) / tm), disc: id === "disc" }; BR.track("toss"); BR.played(id);
       if (id === "disc") { o.free.vx = Math.max(-750, Math.min(750, o.free.vx)); o.free.vy = Math.max(420, Math.min(700, Math.abs(o.free.vy))); o.h = Math.max(1, o.h || 0); }   // 원반은 살짝 떠오른다
       if (wet) speak("비 오니까 그치면 놀아요", houseX);
       else if (BR.energy().resting) speak(BR.line(awake ? "loafBusy" : "sleepy"), houseX);

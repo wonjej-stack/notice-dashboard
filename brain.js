@@ -30,6 +30,12 @@
   function track(kind, region) {
     if (B.today !== kstDay()) { B.today = kstDay(); B.acts = 0; }
     B.n[kind] = (B.n[kind] || 0) + 1;
+    var ck = kind === "toss" ? "toy" : kind;
+    if (/^(walk|pet|toy)$/.test(ck)) {
+      var d = B.d || (B.d = {}), t = d[kstDay()] || (d[kstDay()] = {}); t[ck] = (t[ck] || 0) + 1;
+      (B.last || (B.last = {}))[ck] = kstDay();
+      Object.keys(d).sort().slice(0, -14).forEach(function (k) { delete d[k]; });
+    }
     if (/^(ord|cw|run|find|nt|lk)$/.test(kind)) B.acts++;
     if (region) { region = String(region).replace(/\s*\(.*$/, "").trim(); if (region && !/선택|전체/.test(region)) B.reg[region] = (B.reg[region] || 0) + 1; }
     save();
@@ -76,8 +82,61 @@
     if (c && c.day && c.type === "clear") m.push("해가 좋아요. 발전 잘 되겠다!");
     return m;
   }
+  /* ---- 키우는 방식에 따라 달라지는 말: 최근 14일의 산책·쓰다듬기·장난감 놀이 빈도 + 강아지마다 다른 버릇 ---- */
+  if (B.seed == null) { B.seed = Math.floor(Math.random() * 1e9); save(); }
+  function own(list, salt) { return list[(Math.floor(B.seed / salt) + salt) % list.length]; }
+  function quirk() {
+    return {
+      me: own(["주인님", "대장", "집사님", "짝꿍", "단짝", "보호자님", "우리 팀장님"], 1),
+      fav: own(["노란 낙엽", "하얀 나비", "참새 구경", "눈송이", "따뜻한 바위", "풀 냄새", "뭉게구름", "빨간 지붕", "솔방울", "바람개비", "시냇물 소리", "저녁 노을"], 7),
+      tail: own(["멍!", "왈!", "킁킁.", "헤헤.", "월월!", "(꼬리 살랑)", "(귀 쫑긋)"], 89),
+      spot: own(["집 앞", "울타리 옆", "패널 그늘", "언덕 위", "밥그릇 옆"], 631)
+    };
+  }
+  var TOYNAME = { ball: "공", disc: "원반", bone: "뼈다귀" };
+  function played(id) { if (!TOYNAME[id]) return; var t = B.toys || (B.toys = {}); t[id] = (t[id] || 0) + 1; save(); }
+  function favToy() { var best = null, k; for (k in B.toys) if (!best || B.toys[k] > B.toys[best]) best = k; return best ? TOYNAME[best] : null; }
+  function style() {                        // 산책 1번 = 1점, 쓰다듬기 6번 = 1점, 장난감 4번 = 1점 (하루에 30번까지만 셈)
+    var s = { walk: 0, pet: 0, toy: 0 }, k;
+    for (k in B.d) { var t = B.d[k]; s.walk += t.walk || 0; s.pet += Math.min(30, t.pet || 0) / 6; s.toy += Math.min(30, t.toy || 0) / 4; }
+    if (s.walk + s.pet + s.toy < 3) s = { walk: B.n.walk || 0, pet: Math.min(60, B.n.pet || 0) / 6, toy: Math.min(60, (B.n.toss || 0) + (B.n.toy || 0)) / 4 };      // 기록이 적으면 지금까지의 합계로
+    var sum = s.walk + s.pet + s.toy, top = ["walk", "pet", "toy"].sort(function (a, b) { return s[b] - s[a]; })[0];
+    var type = sum < 3 ? "new" : s[top] / sum >= .5 ? top : "all";
+    var total = (B.n.walk || 0) + (B.n.pet || 0) / 6 + ((B.n.toss || 0) + (B.n.toy || 0)) / 4;
+    var close = total >= 40 && B.days.length >= 7 ? 2 : total >= 10 ? 1 : 0;
+    return { type: type, close: close };
+  }
+  var STYLE = { "new": "알아가는 중", walk: "산책파", pet: "쓰담파", toy: "놀이파", all: "골고루파" };
+  var CLOSE = ["낯가림", "친구", "단짝"];
+  var SAY = {
+    "new": { idle: ["{me}라고 불러도 돼요?", "우리 아직 알아가는 중이죠?", "저는 {fav} 좋아해요. {me}는요?", "산책, 쓰다듬기, 장난감… 뭐가 제일 좋아요?"], pet: ["어, 손길 괜찮네요.", "조금 더 친해지면 배 보여줄게요."] },
+    walk: { idle: ["{me}, 오늘 산책 코스는 어디예요?", "현관만 보면 엉덩이가 들썩여요.", "어제 길에서 본 {fav}, 또 있을까요?", "우린 걷는 게 제일 잘 맞아요.", "{spot}까지 한 바퀴 어때요?", "발바닥이 근질근질해요."], pet: ["쓰담도 좋지만… 걷는 건요?", "이 손, 목줄 챙기는 손이죠?"], walk: ["역시 {me}랑 걷는 게 최고!", "오늘은 {fav} 찾으러 가요!", "이 길 냄새, 다 외웠어요."] },
+    pet: { idle: ["{me} 손이 생각나요.", "여기 귀 뒤가 살짝 허전해요.", "{spot}에서 배 깔고 기다릴게요.", "{fav}보다 {me} 손이 더 좋아요.", "가만히 옆에 있는 것도 좋죠?"], pet: ["바로 거기예요, {me}!", "손길만 봐도 {me}인 줄 알아요.", "이러다 녹겠어요…", "배도 해주면 안 돼요?"], walk: ["걷다가 중간에 쓰담 한 번!", "산책 끝나면 안아줘요."] },
+    toy: { idle: ["{me}, {toy} 어디 뒀어요?", "{toy} 생각만 해도 꼬리가 돌아요.", "방금 {toy} 던지는 시늉 했죠?", "오늘은 더 멀리 던져봐요!", "{fav}도 물어올 수 있을까요?"], pet: ["좋아요! 이제 {toy} 차례죠?", "몸 풀기 끝! 던져줘요."], walk: ["산책 가면 {toy}도 챙겨요!", "뛸 곳 찾았다!"], fetch: ["{toy}는 내 거예요!", "보고만 있어요, {me}!", "이번엔 한 번에 잡을게요!"] },
+    all: { idle: ["{me}랑은 뭘 해도 재밌어요.", "오늘은 산책? 놀이? 다 좋아요.", "이렇게 챙겨주는 {me} 또 없을걸요.", "{fav} 보고, 놀고, 쓰담 받고… 완벽한 하루!", "{spot}에서 다음 놀이 기다릴게요."], pet: ["골고루 챙겨줘서 행복해요.", "산책에 쓰담까지, 최고예요."], walk: ["걷고 나면 또 놀아줄 거죠?", "{me}랑 가면 어디든 좋아요."] }
+  };
+  var CLOSELINE = [[], ["이제 {me} 발소리를 알아들어요.", "우리 꽤 친해졌죠?"], ["눈만 봐도 {me} 기분 알아요.", "{me}, 우린 평생 단짝이에요.", "{me} 오면 {spot}에서 뛰어나갈 거예요."]];
+  function longing() {                      // 한동안 안 해준 것
+    var m = [], L = B.last || {}, st = style(), days = function (k) { return L[k] ? Math.round((Date.parse(kstDay()) - Date.parse(L[k])) / 864e5) : 0; };
+    if (days("walk") >= 2) m.push("산책 안 간 지 " + days("walk") + "일 됐어요…", "{me}, 목줄에 먼지 쌓였어요.");
+    if (days("pet") >= 2) m.push("쓰다듬기 " + days("pet") + "일째 밀렸어요.");
+    if (days("toy") >= 3 && st.type === "toy") m.push("{toy}, 혼자 심심해 보여요.");
+    return m;
+  }
+  function personal(what) {
+    var st = style(), set = SAY[st.type], q = quirk(), toy = favToy() || "장난감", list = (set[what] || []).slice();
+    if (what === "greet") list = (set.idle || []).slice(0, 3).concat(CLOSELINE[st.close], longing());
+    if (what === "idle") list = list.concat(CLOSELINE[st.close], longing());
+    if (!list.length) return null;
+    var s = pick(list).replace(/\{me\}/g, q.me).replace(/\{fav\}/g, q.fav).replace(/\{spot\}/g, q.spot).replace(/\{toy\}/g, toy);
+    if (/[.!?…]$/.test(s) && Math.random() < .3) s += " " + q.tail;
+    return s;
+  }
+  function kind() { var st = style(); return STYLE[st.type] + " · " + CLOSE[st.close]; }
+
   function line(what, c) {
     var t = T[who().temper];
+    if (/^(greet|idle|pet|walk|fetch)$/.test(what) && !(what === "greet" && gap >= 2) && Math.random() < (what === "fetch" ? .5 : .65)) { var own_ = personal(what); if (own_) return own_; }
     if (what === "greet") { if (gap >= 2) { var g = gap; gap = 0; return g + "일 만이에요! 반가워요."; } var m = memory(c); return pick(m.length && Math.random() < .5 ? m : t.hi); }
     if (what === "idle") { var m2 = memory(c); return pick(m2.length && Math.random() < .6 ? m2 : t.idle); }
     if (what === "pet") return pick(t.pet);
@@ -122,5 +181,5 @@
     var p = fresh[Math.floor(Math.random() * fresh.length)]; said.push(p.k); if (said.length > 3) said.shift(); return p.l;
   }
 
-  window.dogBrain = { talk: talk, habit: habit, info: info, who: who, energy: energy, spend: spend, add: add, track: track, line: line };
+  window.dogBrain = { talk: talk, habit: habit, played: played, kind: kind, info: info, who: who, energy: energy, spend: spend, add: add, track: track, line: line };
 })();
