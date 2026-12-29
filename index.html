@@ -958,6 +958,19 @@ ul.list a, ul.list button.item { padding:12px 4px; }
         hits.forEach(function (h) { add(lbOf("주택"), 0, "인가 " + h.name + ": " + h.v + h.u + " 안에는 입지 불가", h.v + unitOf(h.u), src).keep = true; });
         return line.slice(0, hits[0].at) + line.slice(hits[hits.length - 1].end);
       }
+      function caseDistList(line, src) {      // ‘다음 각 목의 어느 하나에 해당하는 경계로부터 반경 1,000미터 이내에 입지하지 아니할 것가. … 관광단지에 해당하는 경우나. … 자연취락지구에 해당하는 경우3. …’ 가 한 줄에 붙은 것(인제군)
+        var re = /다음\s*각\s*목의\s*어느\s*하나에\s*해당하는\s*(?:지역\s*(?:의\s*)?)?경계(?:선)?로부터\s*((?:반경|직선\s*거리|최단\s*거리)?\s*(\d[\d,.]*)\s*(미터|킬로미터|㎞|km|m))\s*(?:이내|안)에\s*입지하지\s*(?:아니할|않을|말)\s*것\s*\.?\s*((?:[가나다라마바사]\s*\.[^①-⑳]{4,160}?해당하는\s*경우\s*)+)/;
+        var m = re.exec(line); if (!m) return line;
+        var names = m[4].split(/(?:^|경우)\s*[가나다라마바사]\s*\.\s*/).map(function (z) {
+          return z.replace(CITEREF, "").replace(CITE, "").replace(/(?:영|법|시행령|같은\s*(?:법|조|영))?\s*제\s*\d+\s*조(?:의\s*\d+)?(?:\s*제\s*\d+\s*항)?(?:\s*제\s*\d+\s*호)?(?:\s*[가-하]목)?(?:에\s*따른)?/g, " ").replace(/같은\s*조\s*제\s*\d+\s*호(?:에\s*따른)?/g, " ").replace(/^\s*(?:제\s*\d+\s*호)?\s*(?:에\s*따른|에\s*의한)\s*/, "").replace(/에\s*해당하는.*$/, "").replace(/\s+/g, " ").trim();
+        }).filter(function (z) { return z.length > 1; });
+        var hits = []; KNOWN.forEach(function (c, ci) { c[1].lastIndex = 0; if (c[1].test(names.join(" "))) hits.push({ n: c[0], ci: ci }); });
+        if (!names.length || !hits.length) return line;
+        hits.sort(function (x, y) { var o = ["자연취락지구", "관광지"], a1 = o.indexOf(x.n), b1 = o.indexOf(y.n); return (a1 < 0 ? 9 : a1) - (b1 < 0 ? 9 : b1); });
+        var rc = add({ name: hits.slice(0, 2).map(function (h) { return h.n; }).join(" 및 ") + (hits.length > 2 ? " 등" : ""), ci: hits[0].ci, pos: 0 }, 0, names.join(", ") + " 경계로부터 " + m[1].trim() + " 이내에 입지하지 아니할 것", m[2] + unitOf(m[3]), src);
+        rc.keep = true; rc.hn = hangNo(line);
+        return line.slice(0, m.index).replace(/\s*\d{1,2}\s*\.\s*$/, " ") + line.slice(m.index + m[0].length);      // 이 호의 번호(‘2.’)도 함께 뺀다
+      }
       function subDistList(line, src) {      // ‘○○ 등의 경계로부터 입지하지 아니할 것 가. 관광지 : 500미터 나. 자연취락지구 : 500미터’ (화천군)
         var re = /(?<=^|[>\s.것])([가나다라마바사아자차])\.\s*([^:：]{2,120}?)\s*[:：]\s*(\d[\d,.]*)\s*(미터|킬로미터|㎞|km|m)(?![a-z0-9²㎡])\s*(?:<[^>]*>\s*)*/g, m, hits = [];
         while ((m = re.exec(line))) hits.push({ at: m.index, end: re.lastIndex, name: m[2], v: m[3], u: m[4] });
@@ -1067,7 +1080,7 @@ ul.list a, ul.list button.item { padding:12px 4px; }
         return out;
       }
       function feed(lines, src, gate, noDefs) {
-        lines = limitCells(twoColTable(takeMokExc(joinGrades(lines || [])), src), src).map(function (l) { return subDistList(homeDistList(l, src), src); });
+        lines = limitCells(twoColTable(takeMokExc(joinGrades(lines || [])), src), src).map(function (l) { return subDistList(caseDistList(homeDistList(l, src), src), src); });
         lines.forEach(function (l) { if (/^\s*[가-힣]\s*\.\s*[가-힣]\s*(?:목)?\s*[∼~～\-]\s*[가-힣]\s*(?:목)?\s*(?:의\s*)?(?:규정)?\s*에도\s*불구/.test(l) && !offTopic(l)) wideExc.push(l.replace(/^\s*[가-힣]\s*\.\s*/, "")); });
         if (!noDefs) (lines || []).forEach(function (raw) { collectDefs(raw, src); });
         lines = lines.reduce(function (o, l) { if (o.length && /^\s*\(\s*단\s*[,，][\s\S]*\)\s*$/.test(l)) o[o.length - 1] += " " + l.trim(); else o.push(l); return o; }, []);      // ‘(단, …는 제외한다.)’ 줄은 앞 기준의 일부다(태안군)
@@ -1283,6 +1296,9 @@ ul.list a, ul.list button.item { padding:12px 4px; }
         var t = r.text || "", d0 = /\d[\d,.]*\s*(?:미터|m|㎞|km)/.exec(t), head = d0 ? t.slice(0, d0.index) : "";
         if (/(?:학교|어린이\s*집|의료\s*기관|병원|공공\s*시설|공공\s*청사)[\s\S]*경계/.test(head) && /입지하지|입지할\s*수\s*없/.test(t) && !/울타리|완충|차폐/.test(t)) { r.cat = "공공시설"; r.ci = 6; }
       });
+      rows.forEach(function (r) {      // ‘부지 경계선으로부터 반경 200미터 이내의 범위에 … 주택이 5호 이상 소재하지 않아야 한다’ 는 주택 기준이다(이천시)
+        if (!r.def && r.cat === "발전시설 설치기준" && /\d\s*(?:미터|m)\s*(?:이내|안)(?:의\s*(?:범위|지역))?에\s[^.]{0,60}주택이\s*\d+\s*호\s*이상[^.]{0,12}(?:소재|입지|위치)하지/.test(r.text || "")) { var lh3 = lbOf("주택"); r.cat = lh3.name; r.ci = lh3.ci; }
+      });
       rows.forEach(function (r) {      // 거리를 무엇에서 재는지(기준점) 꼬리표 — 문장에 분명히 나온 것만 붙인다
         var t = r.text || "", b = [];
         if (r.def) { r.basis = []; return; }
@@ -1431,6 +1447,9 @@ ul.list a, ul.list button.item { padding:12px 4px; }
         var hd = r.ci === 90 && homeDist.filter(function (h) { return flat(h.d).indexOf(flat(r.text).slice(0, 24)) >= 0; })[0];
         if (hd) { var lh = lbOf("주택"); r.cat = lh.name; r.ci = lh.ci; r.basis = ["부지 경계 기준"]; r.exc = [hd.ex]; }      // 바로 뒤 ‘다만 … 주택이 5호 미만’ 으로 보아 주택까지의 거리다
       });
+      rows.forEach(function (r) {      // 따로 떼어 낸 기준에도 같은 항의 예외(‘제1항에도 불구하고 …’)를 함께 건다(인제군)
+        if (r.hn) rows.forEach(function (z) { if (z !== r && z.src === r.src) (z.exc || []).forEach(function (x) { if (/불구/.test(x.slice(0, 40)) && refNos(x).indexOf(r.hn) >= 0 && (r.exc = r.exc || []).indexOf(x) < 0) r.exc.push(x); }); });
+      });
       var excs = [], exIx = {};      // 예외 조항은 항목마다 붙이지 않고 맨 아래에 한 번씩만 모아 보여 준다. 어느 기준의 예외인지 앞에 밝힌다
       rows.forEach(function (r) {
         (r.exc || []).forEach(function (x) {
@@ -1518,7 +1537,7 @@ ul.list a, ul.list button.item { padding:12px 4px; }
     }
     function renderSolar(box, d) {
       box.textContent = "";
-      var head = el("div", "st", "☀ 태양광 설치기준"); head.appendChild(el("small", "", "거리·경사 기준 자동 정리 · 전체 원문은 아래 버튼 · 요약규칙 12/28-g"));
+      var head = el("div", "st", "☀ 태양광 설치기준"); head.appendChild(el("small", "", "거리·경사 기준 자동 정리 · 전체 원문은 아래 버튼 · 요약규칙 12/29-a"));
       box.appendChild(head);
       var law = d.law || [], byl = (d.byl || []).filter(function (b) { return b.groups && b.groups.length; });
       if (!law.length && !byl.length) {
