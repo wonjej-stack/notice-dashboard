@@ -30,13 +30,14 @@ LEVELS = [
 ]
 MAX_GROUP_LINES = 45
 MAX_GROUP_CHARS = 3500
+NUMLIST_LINES, NUMLIST_CHARS = 80, 8000
 MAX_ART_CHARS = 12000      # 조례 본문 조문: 한 줄짜리 긴 조문이 통째로 빠지지 않게 넉넉히(장수군 제20조의2)
 MAX_TOTAL_CHARS = 24000
 
 
 # “태양광 발전시설의 이격거리는 제2호에서 …” 처럼 거리 기준을 번호로 가리키는데, 그 번호의 항목(“2. 공작물에 대한 이격거리 기준”)에는
 # ‘태양광·발전시설’이라는 말이 없어 빠지는 경우가 있다(천안시 별표 27). 그 항목도 함께 가져온다.
-SECV = 1                   # 이 고르기 방식의 버전
+SECV = 2                   # 이 고르기 방식의 버전
 _SEC_REF = re.compile(r"태양광[^.]{0,40}이격\s*거리[^.]{0,20}제\s*(\d{1,2})\s*호")
 
 
@@ -318,10 +319,14 @@ def pick_groups(lines, whole=False):
             base = level_of(lines[k]) if k >= 0 else 1
         take = [i]
         j = i + 1
-        while j < n and len(take) < MAX_GROUP_LINES:
+        numlist = False                     # ‘(가) … 다음 각 호의 기준 …’ 아래가 1. 2. 로 번호를 매기는 별표(당진시)
+        while j < n and len(take) < (NUMLIST_LINES if numlist else MAX_GROUP_LINES):
             lj = level_of(lines[j])
             if lj is not None and lj <= base:
-                break
+                if base >= 6 and lj == 2 and re.match(r"^\s*1\s*\.", lines[j]) and re.search(r"다음\s*각\s*호", lines[take[-1]]):
+                    numlist = True
+                if not (numlist and 2 <= lj <= 5):
+                    break
             take.append(j)
             j += 1
         # 번호 없이 이어지는 앞줄(문장이 줄바꿈된 경우)은 위쪽 번호 줄부터 포함한다
@@ -344,7 +349,7 @@ def pick_groups(lines, whole=False):
             k -= 1
         for t in take:
             used[t] = True
-        groups.append(_group(lines, take, ctx))
+        groups.append(_group(lines, take, ctx, NUMLIST_CHARS if numlist else None))
     return groups
 
 

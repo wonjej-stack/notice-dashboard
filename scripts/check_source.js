@@ -2,6 +2,7 @@
 // 요약 규칙(index.html)과 ‘따로’ 원문을 나눠 읽는다. 같은 코드를 쓰면 요약이 놓친 것을 점검도 놓치기 때문이다.
 const SOL = /태양/, SOLX = /태양|발전\s*(?:시설|설비)|재생\s*에너지/;
 const OTHER = /풍력|풍차|수력|조력|지열|연료전지|바이오|원자력|화력|열병합|폐차|도축|도계|자원\s*순환|폐기물|고물상|골재|채석|토석|석재|레미콘|아스콘|납골|봉안|묘지|장사\s*시설|장례|화장\s*시설|전기\s*저장|축사|가축|양돈|양계|야적|물건을\s*쌓|고형\s*연료|버섯|퇴비|동물|공장|창고|숙박|액화|충전소|송전|변전|기지국|송신|화석\s*연료/;
+const OTHERFACSEC = /^\(\s*\d+\s*\)\s*[^.]{0,30}(?:숙박\s*시설|휴게\s*음식점|자원\s*순환)[^.]{0,30}(?:허가\s*기준|지역\s*기준)\s*$/;      // 다른 시설의 ‘(N) … 허가기준’ 절
 const DEL = /^[^가-힣]{0,8}(?:<\s*삭\s*제|삭\s*제\s*<|삭\s*제\s*$)/;
 const MARK = /(?=[①-⑳㉑-㉟])|(?<=[가-힣.)>\]」])\s*(?=(?:\d{1,2}(?:의\d+)?\s*\.(?!\d)\s*[^\d\s.,)])|(?:[가나다라마바사아자차카타파하]\s*\.(?=\s))|(?:\(\s*\d{1,2}\s*\)\s*[가-힣]))|(?=(?<![\d,.(])\d{1,2}\)\s+[가-힣])/;
 const lv = t => /^[①-⑳㉑-㉟]/.test(t) ? 1 : /^\d{1,2}(?:의\d+)?\s*\./.test(t) ? 2 : /^[가-힣]\s*\./.test(t) ? 3 : /^\d{1,2}\)/.test(t) ? 4 : /^[가-힣]\)/.test(t) ? 4.5 : /^\(\s*\d+\s*\)/.test(t) ? 5 : 0;
@@ -28,10 +29,13 @@ function segments(d) {      // 태양광에 해당하는 원문 조각 [{t, up, 
     if (/건축할\s*수\s*(?:있는|없는)\s*건축물|건축물의\s*용도|건축제한|건축\s*제한/.test(b.ref)) return;
     const solarRef = SOLX.test(b.ref) && !OTHER.test(b.ref);
     const stack = [];
+    let otherSec = false;
     if (b.ctx) stack.push({ l: 0.5, t: Array.isArray(b.ctx) ? b.ctx.join(" ") : String(b.ctx) });
     b.lines.forEach(line => strip(line).split(MARK).forEach(raw => {
       const t = strip(raw);
       if (!t) return;
+      if (/^\(\s*\d+\s*\)/.test(t)) otherSec = OTHERFACSEC.test(t);
+      if (otherSec) return;
       const l = lv(t);
       if (l) while (stack.length && stack[stack.length - 1].l >= l) stack.pop();
       const up = stack.map(x => x.t).join(" ");

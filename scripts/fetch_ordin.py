@@ -520,7 +520,11 @@ def _lacks_section(row):
     """저장된 발췌에 ‘이격거리는 제N호’라고 되어 있는데 그 N호 항목이 빠져 있으면, 그 별표를 한 번 더 읽는다."""
     if not row or row.get("sec") == solar.SECV:
         return False
-    nums, found = solar.sec_heads([l for g in row.get("groups") or [] for l in g.get("lines", [])])
+    groups = row.get("groups") or []
+    # 묶음이 ‘(가) 발전시설은 다음 각 호의 기준 …’ 에서 끝나면 그 아래 1. 2. 호가 빠진 것이다(당진시)
+    if any(g.get("lines") and re.match(r"^\s*\(\s*[가-힣]\s*\).*발전\s*시설.*다음\s*각\s*호의\s*기준", g["lines"][-1]) for g in groups):
+        return True
+    nums, found = solar.sec_heads([l for g in groups for l in g.get("lines", [])])
     return bool(nums) and not found
 
 

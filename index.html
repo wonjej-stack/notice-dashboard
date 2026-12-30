@@ -750,6 +750,8 @@ ul.list a, ul.list button.item { padding:12px 4px; }
       s = s.replace(/\((?=[^()]*「)[^()]*제외[^()]*\)/g, hold);      // ‘(「산업입지…법」에 따른 산업단지 안의 도로는 제외한다)’ 는 법 이름이 있어도 지우지 않는다(포천시)
       if (held.length) s = s.replace(/「[^」]*」(?=\s*제\s*\d+\s*조(?:\s*의\s*\d+)?\s*각\s*호에\s*해당하는)/g, hold);      // 그때는 ‘「도로법」제10조 각 호에 해당하는 도로’ 의 법 이름도 남겨야 말이 된다
       s = s.replace(/「([^」]*재생\s*에너지[^」]*)」\s*(?:\([^()]*\)\s*)?(?=제\s*27\s*조의\s*3)/g, function (m, n) { return /시행령/.test(n) ? "재생에너지법 시행령 " : "재생에너지법 "; });      // 이격거리의 근거 법은 이름을 남긴다
+      s = s.replace(/「[^」]*법」\s*상\s+(?=도로)/g, "");      // ‘「도로법」 상 도로’ 에서 ‘상 도로’ 만 남지 않게(광양시)
+      s = s.replace(/\((?=[^()]*「)[^()]*도로를\s*말한다[^()]*\)/g, hold);      // ‘(이 항에서 「도로법」에 따른 도로와 …를 말한다)’ 는 법 이름을 남긴다(영동군)
       s = s.replace(CITEREF, "");      // 「관광진흥법」 제2조제6호 및 같은 조 제7호에 따른 → (법령 이름과 함께 조·호 인용까지 지운다)
       s = s.replace(CITE, "").replace(ENUM, "");
       s = s.replace(/같은\s*조\s*제\s*\d+\s*호(?:\s*[가-하]\s*목)?에\s*(?:따른|의한)\s*/g, "").replace(/(^|\s)영\s*제\s*31\s*조[^.]{0,20}?에\s*따른\s*(?=자연\s*취락)/g, "$1");      // 가리키던 법 이름이 지워진 인용 조각
@@ -844,7 +846,8 @@ ul.list a, ul.list button.item { padding:12px 4px; }
       var OTHERHEAD = /^\s*\d{1,2}\.\s*[^.]{0,80}?(?:소각\s*시설|도축|자원\s*순환|폐기물\s*처리|폐차장|고물상|야적장|고형\s*연료)/;      // ‘3. 도축시설은 …’ ‘4. 자원순환 관련 시설 … 개발행위 허가는’ 처럼 다른 시설의 호(보은군)
       var OTHERSEC = /^\s*(?:[가-힣]|\d{1,2})\s*[.)]\s*(?:(?:태양광|재생\s*에너지)\s*)?발전\s*(?:시설물?|설비)\s*(?:이\s*)?외(?![부벽곽])/;      // ‘나. 발전시설물 외 특정 건축물 또는 공작물’ 아래는 공장·묘지 등의 기준이다(무주군)
       var ESSSEC = /^\s*(?:[①-⑳]|\d{1,2}\s*\.|[가-힣]\s*\.)\s*전기\s*저장\s*장치(?:\s*\([^()]*\))?\s*(?:은|는)\s*다음/;      // ‘⑦ 전기저장장치는 다음 각 호…’ 는 태양광 발전시설 기준이 아니다(신안군)
-      function offTopic(t) { return OTHERSEC.test(t) || ESSSEC.test(t) || ((NONSOL.test(t) || OTHERHEAD.test(t)) && !/태양\s*광|태양\s*열|태양\s*에너지/.test(t)); }
+      var OTHERFACSEC = /^\s*\(\s*\d+\s*\)\s*[^.]{0,30}(?:숙박\s*시설|휴게\s*음식점|자원\s*순환)[^.]{0,30}(?:허가\s*기준|지역\s*기준)\s*$/;      // ‘(4) 비도시지역의 일반숙박시설 허가기준’ 아래는 다른 시설의 기준이다(당진시)
+      function offTopic(t) { return OTHERFACSEC.test(t) || OTHERSEC.test(t) || ESSSEC.test(t) || ((NONSOL.test(t) || OTHERHEAD.test(t)) && !/태양\s*광|태양\s*열|태양\s*에너지/.test(t)); }
       function dropOtherBlocks(x) {      // 한 줄에 1. 2. 3. 호가 붙어 있을 때, 다른 시설(도축·자원순환 등)의 호는 태양 말이 없으면 통째로 뺀다
         var re = /([.가-힣)>\]])\s*(\d{1,2})\.(?=\s*[「『“"'(<가-힣])/g, m, cuts = [], last = 0;
         while ((m = re.exec(x))) { if (+m[2] === last + 1) { cuts.push(m.index + m[1].length); last = +m[2]; } }
@@ -1003,7 +1006,7 @@ ul.list a, ul.list button.item { padding:12px 4px; }
         t = t.replace(/(것\.?|우|다\.)[ \t]*([가-바][.)])[ \t]+/g, "$1\n$2 ").replace(/[ \t]*[가-바]\.[ \t]*삭[ \t]*제(?=\s|$)/g, "");      // 붙어 있는 가. 나. 목은 줄을 나누고, 삭제된 목은 뺀다
         t = t.split("\n").map(function (x) { return x.replace(/[ \t]{2,}/g, " ").trim(); }).filter(function (x) { return x && !/^(?:\(?\d{1,2}\)|\d{1,2}\.|[가-힣]\s*\.)?\s*삭\s*제\s*\.?$/.test(x); }).join("\n");
         t = t.replace(/^(?:[①-⑳]|\d{1,2}\s*\.)\s*/, "").replace(/\n(\d{1,2})\.\s*/g, "\n($1) ");
-        if (t.length > 1600) { var q = t.lastIndexOf(" ", 1600); t = t.slice(0, q > 1400 ? q : 1600) + "…"; }
+        if (t.length > 2600) { var q = t.lastIndexOf(" ", 2600); t = t.slice(0, q > 2400 ? q : 2600) + "…"; }
         return t;
       }
       var byLaw = [], fence = [];
@@ -1143,6 +1146,9 @@ ul.list a, ul.list button.item { padding:12px 4px; }
             if (wideExc.indexOf(w0) < 0) wideExc.push(w0);
             return;
           }
+          var roofReq = /^\s*[①-⑳]?\s*건축물\s*위에\s*설치하는[^.]{0,60}다음\s*각\s*호의\s*요건을\s*모두\s*충족/.test(raw);      // 지붕 설치 요건은 토지의 이격거리 기준이 아니다(의성군)
+          var allExc = /^\s*[①-⑳]?\s*(?:[가-힣]{1,8}(?:은|는)\s+)?제\s*\d+\s*항부터\s*제\s*\d+\s*항까지(?:의\s*규정)?에도\s*불구하고[^.]{0,250}허가/.test(raw) || /^\s*[①-⑳]\s*다음\s*각\s*호의\s*경우에는\s*예외로\s*한다/.test(raw);      // 예외 항의 조건을 기준으로 읽지 않는다(의성군·해남군)
+          if ((roofReq || allExc) && /태양|발전\s*시설/.test(raws.join(" "))) { var ax = listText([raw]); if (wideExc.indexOf(ax) < 0) wideExc.push(ax); return; }
           if (usedExc[i]) return;      // 앞 항의 예외로 이미 붙인 ‘제1항에도 불구하고 …’ 항은 따로 기준 줄을 만들지 않는다
           if (gate && !okA[i]) return;
           collectFence(raw, src); collectZone(raw, src); collectNotes(raw, src);
@@ -1450,6 +1456,39 @@ ul.list a, ul.list button.item { padding:12px 4px; }
       rows.forEach(function (r) {      // 따로 떼어 낸 기준에도 같은 항의 예외(‘제1항에도 불구하고 …’)를 함께 건다(인제군)
         if (r.hn) rows.forEach(function (z) { if (z !== r && z.src === r.src) (z.exc || []).forEach(function (x) { if (/불구/.test(x.slice(0, 40)) && refNos(x).indexOf(r.hn) >= 0 && (r.exc = r.exc || []).indexOf(x) < 0) r.exc.push(x); }); });
       });
+      rows.forEach(function (r) {      // 다음 항목 번호·글자가 끝에 붙은 것(…미터나. / …한다.3.)
+        r.text = String(r.text || "").replace(/((?:미터|이내))[나다라마]\.\s*$/, "$1.").replace(/((?:다|것)\.)\s*(?:\d{1,2}(?:의)?\.?|[가-바]\.)\s*$/, "$1")
+          .replace(/(<\s*개정\s*\d{4}\.\s*\d{1,2}\.\s*\d{1,2}\.)\s*\d{1,2}\.[^<>]*$/, "$1>").replace(/하며\s*,\s*경사도\s*측정\s*방법은\s*에\s*따른다\.?/, "한다.");
+      });
+      for (var ci1 = rows.length - 1; ci1 >= 0; ci1--) {
+        var ct = rows[ci1].text || "";
+        if (/(?:아니한|않은)\s*경우\s*(?:\(\s*단[^()]*\))?\s*$/.test(ct)) rows.splice(ci1, 1);      // ‘…입지하지 아니한 경우’ 로 끝나는 것은 예외를 받기 위한 조건이다(안동시)
+        else if (/진입\s*(?:도)?로의\s*(?:너비|폭)/.test(ct) && !/태양/.test(ct)) rows.splice(ci1, 1);      // 진입도로 ‘너비’ 는 이격거리가 아니다(고령군)
+      }
+      rows.forEach(function (r) {
+        if (r.cat === "발전시설 설치기준" && /홍수위선[^.]{0,30}(?:미터|m)[^.]{0,20}입지하지/.test(r.text || "")) { var lw = lbOf("하천"); r.cat = lw.name; r.ci = lw.ci; }      // 댐 홍수위선 거리(제천시)
+        if (r.cat === "발전시설 설치기준" && /^(?:단\s*[,，]\s*)?우량\s*농지[^.]{0,30}라\s*함은/.test(r.text || "")) { r.cat = "농지 입지 제한"; r.ci = 85; r.def = true; r.basis = []; }      // 농지 제한의 용어 풀이(밀양시)
+        if (r.cat === "도로" && /^관광지[^.]{0,30}(?:안|내)에서/.test(r.text || "")) { var lg = lbOf("관광"); r.cat = lg.name; r.ci = lg.ci; }      // ‘관광지로 지정된 지역 내에서 … 도로 경계로부터’ 는 관광지의 기준(서천군)
+      });
+      var outer = function (t) { var s = String(t || ""), p; do { p = s; s = s.replace(/\([^()]*\)/g, " "); } while (s !== p); return /\d\s*(?:미터|m|㎞|km)/.test(s); };
+      for (var mg = rows.length - 1; mg >= 0; mg--) {      // ‘주택과 관광지 … 로부터 200미터’ 가 대상마다 갈려 앞줄에 거리가 없어진 것은 한 줄로 합친다(광양시·영광군)
+        var a1 = rows[mg];
+        if (a1.def || a1.ci >= 80 || !a1.cl || outer(a1.text) || !outer(a1.cl)) continue;
+        var b1 = rows.filter(function (q) { return q !== a1 && !q.def && q.cl === a1.cl && outer(q.text); })[0];
+        if (!b1) continue;
+        var lead = a1.cat.split(/ 및 | 등$|·/)[0], tail = b1.cat.split(/ 및 | 등$/)[0];
+        b1.text = String(a1.cl).replace(/\s+/g, " ").trim();
+        if (lead !== tail && b1.cat.indexOf(lead) < 0) b1.cat = lead + " 및 " + tail + (/ 및 | 등$/.test(b1.cat) ? " 등" : "");
+        b1.ci = Math.min(a1.ci, b1.ci);
+        (a1.exc || []).forEach(function (x) { if ((b1.exc = b1.exc || []).indexOf(x) < 0) b1.exc.push(x); });
+        rows.splice(mg, 1);
+      }
+      var seenRow = {};
+      for (var du = 0; du < rows.length; du++) {      // 글자까지 똑같은 줄은 한 번만(거제시·양양군)
+        var dk = rows[du].cat + "|" + String(rows[du].text || "").replace(/[^가-힣0-9]/g, "");
+        if (seenRow[dk]) { (rows[du].exc || []).forEach(function (x) { if ((seenRow[dk].exc = seenRow[dk].exc || []).indexOf(x) < 0) seenRow[dk].exc.push(x); }); rows.splice(du--, 1); }
+        else seenRow[dk] = rows[du];
+      }
       var excs = [], exIx = {};      // 예외 조항은 항목마다 붙이지 않고 맨 아래에 한 번씩만 모아 보여 준다. 어느 기준의 예외인지 앞에 밝힌다
       rows.forEach(function (r) {
         (r.exc || []).forEach(function (x) {
@@ -1537,7 +1576,7 @@ ul.list a, ul.list button.item { padding:12px 4px; }
     }
     function renderSolar(box, d) {
       box.textContent = "";
-      var head = el("div", "st", "☀ 태양광 설치기준"); head.appendChild(el("small", "", "거리·경사 기준 자동 정리 · 전체 원문은 아래 버튼 · 요약규칙 12/29-a"));
+      var head = el("div", "st", "☀ 태양광 설치기준"); head.appendChild(el("small", "", "거리·경사 기준 자동 정리 · 전체 원문은 아래 버튼 · 요약규칙 12/30-a"));
       box.appendChild(head);
       var law = d.law || [], byl = (d.byl || []).filter(function (b) { return b.groups && b.groups.length; });
       if (!law.length && !byl.length) {
