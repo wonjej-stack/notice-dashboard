@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-30 13:58",
+ "updated": "2026-12-30 14:54",
  "keyword": "전기사업허가",
  "lookbackDays": 30,
  "provinces": [
@@ -3508,7 +3508,7 @@
      }
     }
    ],
-   "lastOk": "2026-12-30 13:58",
+   "lastOk": "2026-12-30 14:54",
    "error": ""
   },
   {
@@ -5476,7 +5476,7 @@
      }
     }
    ],
-   "lastOk": "2026-12-30 13:58",
+   "lastOk": "2026-12-30 14:54",
    "error": ""
   },
   {
@@ -10804,7 +10804,7 @@
      }
     }
    ],
-   "lastOk": "2026-12-30 13:58",
+   "lastOk": "2026-12-30 14:54",
    "error": ""
   },
   {
@@ -10815,6 +10815,98 @@
    "page": "https://www.chungnam.go.kr/cnportal/main/contents.do?menuNo=500207",
    "status": "ok",
    "items": [
+    {
+     "id": "202664400000010106",
+     "mwTakeNo": "202664400000010106",
+     "cat": "1410000013302",
+     "no": "2026-6440000-0010106",
+     "receipt": "2026-12-30",
+     "title": "전기사업허가-시설용량 1천킬로와트 이상 ~ 3천킬로와트 이하-시도민원",
+     "deadline": "2027-03-29",
+     "step": "신청내용",
+     "stage": "1/3",
+     "status": "처리중",
+     "firstSeen": "2026-12-30",
+     "detail": {
+      "v": 3,
+      "steps": [
+       "처리상태",
+       "처리진행상태",
+       "신청내용",
+       "처리중",
+       "결과처리"
+      ],
+      "sections": [
+       {
+        "title": "신청내용",
+        "lines": [
+         [
+          "민원접수번호",
+          "2026-6440000-0010106"
+         ],
+         [
+          "접수일시",
+          "2026년12월30일"
+         ],
+         [
+          "민원명",
+          "김정현"
+         ],
+         [
+          "민원유형",
+          "허가"
+         ],
+         [
+          "접수구분",
+          "직접방문"
+         ],
+         [
+          "성명(대표자)",
+          "김정현"
+         ],
+         [
+          "사업자(법인)명",
+          "(주)비원에너지 호음에너지 태양광"
+         ],
+         [
+          "처리완료일",
+          "2027년03월29일"
+         ],
+         [
+          "처리부서",
+          "충청남도 기후환경산림국 에너지과"
+         ],
+         [
+          "접수안내사항",
+          "(주)비원에너지 호음에너지 태양광"
+         ]
+        ]
+       }
+      ],
+      "fields": [
+       [
+        "민원처리공개",
+        "- 민원공개상세조회"
+       ],
+       [
+        "민원명",
+        "전기사업허가-시설용량 1천킬로와트 이상 ~ 3천킬로와트 이하-시도민원"
+       ],
+       [
+        "처리담당자",
+        ""
+       ],
+       [
+        "처리부서",
+        "충청남도 기후환경산림국 에너지과"
+       ],
+       [
+        "처리기한",
+        "2027-03-29"
+       ]
+      ]
+     }
+    },
     {
      "id": "202664400000010104",
      "mwTakeNo": "202664400000010104",
@@ -18928,7 +19020,7 @@
      }
     }
    ],
-   "lastOk": "2026-12-30 13:58",
+   "lastOk": "2026-12-30 14:54",
    "error": ""
   },
   {
@@ -18937,7 +19029,8 @@
    "type": "citynet",
    "action": "http://minwon.jeonbuk.go.kr/citynet/jsp/svp/mwMinwonOpen.do",
    "page": "http://minwon.jeonbuk.go.kr/citynet/jsp/svp/home.jsp",
-   "status": "ok",
+   "status": "fail",
+   "error": "사이트에 접속하지 못했습니다: HTTPConnectionPool(host='minwon.jeonbuk.go.kr', port=80): Max retries exceeded with url: /citynet/jsp/svp/mwMinwonOpen.do (Caused by ConnectTimeoutError(<HTTPConnection(host='minwon.jeonbuk.go.kr', port=80) at 0x7fafe6cf2de0>, 'Connection to minwon.jeonbuk.go.kr timed out. (connect ",
    "items": [
     {
      "id": "202665400000006731",
@@ -19904,8 +19997,7 @@
      }
     }
    ],
-   "lastOk": "2026-12-30 13:58",
-   "error": ""
+   "lastOk": "2026-12-30 13:58"
   },
   {
    "code": "jn",
@@ -19913,8 +20005,7 @@
    "type": "citynet",
    "action": "https://sido.jeonnam.go.kr/citynet/jsp/svp/mwMinwonOpen.do",
    "page": "https://www.jeonnam-gwangju.go.kr/contentsView.do?pageId=jngj88",
-   "status": "fail",
-   "error": "인증서 확인에 실패했습니다. (INSECURE_SSL 설명은 README 참고)",
+   "status": "ok",
    "items": [
     {
      "id": "202661300000007185",
@@ -24601,7 +24692,8 @@
      }
     }
    ],
-   "lastOk": "2026-12-30 08:44"
+   "lastOk": "2026-12-30 14:54",
+   "error": ""
   },
   {
    "code": "gb",
@@ -27372,7 +27464,7 @@
      }
     }
    ],
-   "lastOk": "2026-12-30 13:58",
+   "lastOk": "2026-12-30 14:54",
    "error": ""
   },
   {
@@ -27383,6 +27475,160 @@
    "page": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000",
    "status": "ok",
    "items": [
+    {
+     "id": "202664800000014107",
+     "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-12-28&takeYmdEnd=2026-12-30&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=1&mode=view&mwTakeNo=202664800000014107",
+     "no": "2026-6480000-0014107",
+     "receipt": "2026-12-30",
+     "title": "전기사업허가-시설용량 3천킬로와트 이하-시도민원",
+     "deadline": "2027-03-29",
+     "step": "신청내용",
+     "stage": "1/3",
+     "status": "처리중",
+     "firstSeen": "2026-12-30",
+     "detail": {
+      "v": 3,
+      "steps": [
+       "신청내용",
+       "처리중",
+       "결과처리"
+      ],
+      "fields": [
+       [
+        "민원사무명",
+        "전기사업허가-시설용량 3천킬로와트 이하-시도민원"
+       ],
+       [
+        "처리담당자",
+        "김진우"
+       ],
+       [
+        "처리부서",
+        "경상남도 산업국 에너지산업과"
+       ],
+       [
+        "처리기한",
+        "2027-03-29"
+       ]
+      ],
+      "sections": [
+       {
+        "title": "신청내용",
+        "lines": [
+         [
+          "민원접수번호",
+          "2026-6480000-0014107"
+         ],
+         [
+          "접수일시",
+          "2026년12월30일"
+         ],
+         [
+          "민원유형",
+          "허가"
+         ],
+         [
+          "접수구분",
+          "직접방문"
+         ],
+         [
+          "성명(대표자)",
+          "주식회사 구포주민햇빛나눔"
+         ],
+         [
+          "우편번호",
+          "52005"
+         ],
+         [
+          "처리완료일",
+          "2027년03월29일"
+         ],
+         [
+          "처리부서",
+          "경상남도 산업국 에너지산업과"
+         ]
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "id": "202664800000014106",
+     "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-12-28&takeYmdEnd=2026-12-30&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=1&mode=view&mwTakeNo=202664800000014106",
+     "no": "2026-6480000-0014106",
+     "receipt": "2026-12-30",
+     "title": "전기사업허가-시설용량 3천킬로와트 이하-시도민원",
+     "deadline": "2027-03-29",
+     "step": "신청내용",
+     "stage": "1/3",
+     "status": "처리중",
+     "firstSeen": "2026-12-30",
+     "detail": {
+      "v": 3,
+      "steps": [
+       "신청내용",
+       "처리중",
+       "결과처리"
+      ],
+      "fields": [
+       [
+        "민원사무명",
+        "전기사업허가-시설용량 3천킬로와트 이하-시도민원"
+       ],
+       [
+        "처리담당자",
+        "김진우"
+       ],
+       [
+        "처리부서",
+        "경상남도 산업국 에너지산업과"
+       ],
+       [
+        "처리기한",
+        "2027-03-29"
+       ]
+      ],
+      "sections": [
+       {
+        "title": "신청내용",
+        "lines": [
+         [
+          "민원접수번호",
+          "2026-6480000-0014106"
+         ],
+         [
+          "접수일시",
+          "2026년12월30일"
+         ],
+         [
+          "민원유형",
+          "허가"
+         ],
+         [
+          "접수구분",
+          "직접방문"
+         ],
+         [
+          "성명(대표자)",
+          "주식회사 아라우(권수연)"
+         ],
+         [
+          "우편번호",
+          "27462"
+         ],
+         [
+          "처리완료일",
+          "2027년03월29일"
+         ],
+         [
+          "처리부서",
+          "경상남도 산업국 에너지산업과"
+         ]
+        ]
+       }
+      ]
+     }
+    },
     {
      "id": "202664800000014100",
      "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-12-28&takeYmdEnd=2026-12-30&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=1&mode=view&mwTakeNo=202664800000014100",
@@ -28001,7 +28247,7 @@
     },
     {
      "id": "202664800000014015",
-     "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-12-28&takeYmdEnd=2026-12-30&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=1&mode=view&mwTakeNo=202664800000014015",
+     "url": "https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000136002002000&takeYmdStart=2026-12-28&takeYmdEnd=2026-12-30&mwGbn=&dealGbn=&mwAfrNm=전기사업허가&page=2&mode=view&mwTakeNo=202664800000014015",
      "no": "2026-6480000-0014015",
      "receipt": "2026-12-28",
      "title": "전기사업허가사항변경-시설용량 3천킬로와트 이하-시도민원",
@@ -31612,7 +31858,7 @@
      }
     }
    ],
-   "lastOk": "2026-12-30 13:58",
+   "lastOk": "2026-12-30 14:54",
    "error": ""
   }
  ]
