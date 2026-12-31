@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-31 16:10",
+ "updated": "2026-12-31 16:49",
  "keyword": "전기사업허가",
  "lookbackDays": 30,
  "provinces": [
@@ -3828,7 +3828,7 @@
      }
     }
    ],
-   "lastOk": "2026-12-31 16:10",
+   "lastOk": "2026-12-31 16:49",
    "error": ""
   },
   {
@@ -5796,7 +5796,7 @@
      }
     }
    ],
-   "lastOk": "2026-12-31 16:10",
+   "lastOk": "2026-12-31 16:49",
    "error": ""
   },
   {
@@ -10680,7 +10680,7 @@
      }
     }
    ],
-   "lastOk": "2026-12-31 16:10",
+   "lastOk": "2026-12-31 16:49",
    "error": ""
   },
   {
@@ -19080,7 +19080,7 @@
      }
     }
    ],
-   "lastOk": "2026-12-31 16:10",
+   "lastOk": "2026-12-31 16:49",
    "error": ""
   },
   {
@@ -20240,7 +20240,7 @@
      }
     }
    ],
-   "lastOk": "2026-12-31 16:10",
+   "lastOk": "2026-12-31 16:49",
    "error": ""
   },
   {
@@ -20250,7 +20250,7 @@
    "action": "https://sido.jeonnam.go.kr/citynet/jsp/svp/mwMinwonOpen.do",
    "page": "https://www.jeonnam-gwangju.go.kr/contentsView.do?pageId=jngj88",
    "status": "fail",
-   "error": "인증서 확인에 실패했습니다. (INSECURE_SSL 설명은 README 참고)",
+   "error": "HTTPSConnectionPool(host='sido.jeonnam.go.kr', port=443): Max retries exceeded with url: /citynet/jsp/svp/mwMinwonOpen.do (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1011)')))",
    "items": [
     {
      "id": "202661300000007185",
@@ -27364,7 +27364,7 @@
      }
     }
    ],
-   "lastOk": "2026-12-31 16:10",
+   "lastOk": "2026-12-31 16:49",
    "error": ""
   },
   {
@@ -32802,7 +32802,7 @@
      }
     }
    ],
-   "lastOk": "2026-12-31 16:10",
+   "lastOk": "2026-12-31 16:49",
    "error": ""
   }
  ]
