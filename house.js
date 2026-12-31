@@ -101,26 +101,61 @@
     else if (o && typeof o === "object") { var ks = Object.keys(o); if (ks.some(function (k) { return /PrposCode/i.test(k); })) out.push(o); else ks.forEach(function (k) { rowsOf(o[k], out); }); }
     return out;
   }
-  /* 건축물대장 표제부(공공데이터포털 · 국토교통부 건축HUB). 접속이 안 되거나 승인 전이면 브이월드 용도별건물정보로 대신한다 */
-  var hub = { off: false, ok: false, why: "", bad: 0 };
-  function ledger(pnu) {
+  /* 건축물대장 표제부(공공데이터포털 · 국토교통부 건축HUB). 필지마다 묻지 않고 리(동) 전체를 100건씩 받아 지번별로 나눈다.
+     한꺼번에 많이 물으면 응답하지 않으므로 두 건씩 차례로 묻고, 안 되면 쉬었다 다시 묻는다. 끝내 안 되면 브이월드 용도별건물정보로 대신한다 */
+  var line = [], busy = 0, dongs = {};
+  function pump() { while (busy < 2 && line.length) { busy++; var j = line.shift(); j().then(function () { setTimeout(function () { busy--; pump(); }, 80); }); } }
+  function queued(fn) { return new Promise(function (ok, no) { line.push(function () { return fn().then(ok, no); }); pump(); }); }
+  function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function hub(q, page, left) {
     var k = api.ekey; if (/%[0-9A-Fa-f]{2}/.test(k)) { try { k = decodeURIComponent(k); } catch (e) {} }
-    var u = "https://apis.data.go.kr/1613000/BldRgstHubService/getBrTitleInfo?serviceKey=" + encodeURIComponent(k) + "&sigunguCd=" + pnu.slice(0, 5) + "&bjdongCd=" + pnu.slice(5, 10) + "&platGbCd=" + (pnu.charAt(10) === "2" ? "1" : "0") + "&bun=" + pnu.slice(11, 15) + "&ji=" + pnu.slice(15, 19) + "&numOfRows=100&pageNo=1&_type=json";
-    return fetch(u).then(function (r) { return r.text().then(function (t) { if (!r.ok) throw new Error("응답 " + r.status); return t; }); }).then(function (t) {
-      var d; try { d = JSON.parse(t); } catch (e) { throw new Error((/<(?:returnAuthMsg|errMsg|returnReasonCode)>([^<]+)/.exec(t) || [])[1] || "응답 형식 오류"); }
-      var rs = d && d.response, h = (rs && rs.header) || {}; if (!rs || !rs.body || (h.resultCode && !/^0+$/.test(String(h.resultCode)))) throw new Error(h.resultMsg || "응답 형식 오류");
-      var it = rs.body.items && rs.body.items.item; it = !it ? [] : Array.isArray(it) ? it : [it]; hub.ok = true;
-      return it.map(function (o) {
-        var etc = String(o.etcPurps || ""), main = String(o.mainPurpsCdNm || ""), x = use(o.mainPurpsCd, main); if (!x) x = use("", etc);
-        return { use: x, label: main || etc, sub: /부속/.test(String(o.mainAtchGbCdNm || "")), farm: /농가|농어가/.test(etc + main), name: String(o.bldNm || "").trim() };
+    var u = "https://apis.data.go.kr/1613000/BldRgstHubService/getBrTitleInfo?serviceKey=" + encodeURIComponent(k) + q + "&numOfRows=100&pageNo=" + page + "&_type=json";
+    return queued(function () {
+      return fetch(u).then(function (r) { return r.text().then(function (t) { if (!r.ok) throw new Error("응답 " + r.status); return t; }); }).then(function (t) {
+        var d; try { d = JSON.parse(t); } catch (e) { throw new Error((/<(?:returnAuthMsg|errMsg|returnReasonCode)>([^<]+)/.exec(t) || [])[1] || "응답 형식 오류"); }
+        var rs = d && d.response, h = (rs && rs.header) || {}; if (!rs || !rs.body || (h.resultCode && !/^0+$/.test(String(h.resultCode)))) throw new Error(h.resultMsg || "응답 형식 오류");
+        var it = rs.body.items && rs.body.items.item; return { total: +rs.body.totalCount || 0, items: !it ? [] : Array.isArray(it) ? it : [it] };
       });
+    }).catch(function (e) { if (left > 0) return wait(900 * (5 - left)).then(function () { return hub(q, page, left - 1); }); throw e; });
+  }
+  function pad4(v) { return ("0000" + String(v == null ? "" : v).trim()).slice(-4); }
+  function rec(o) {
+    var etc = String(o.etcPurps || "").trim(), main = String(o.mainPurpsCdNm || "").trim(), x = use(o.mainPurpsCd, main); if (!x) x = use("", etc);
+    return { use: x, label: main || etc, sub: /부속/.test(String(o.mainAtchGbCdNm || "")), farm: /농가|농어가/.test(etc + main), name: String(o.bldNm || "").trim(), year: (/^(\d{4})/.exec(String(o.useAprDay || "")) || [])[1] || "" };
+  }
+  function put(map, items, seen) {
+    items.forEach(function (o) {
+      var g = String(o.platGbCd == null ? "0" : o.platGbCd).trim(); if (g === "2") return;      // 블록 단위 주소는 지번이 없다
+      var id = String(o.mgmBldrgstPk || ""); if (id) { if (seen[id]) return; seen[id] = 1; }
+      var pnu = String(o.sigunguCd) + String(o.bjdongCd) + (g === "1" ? "2" : "1") + pad4(o.bun) + pad4(o.ji); (map[pnu] = map[pnu] || []).push(rec(o));
     });
   }
-  function register(pnu) {
-    if (hub.off || !api.ekey) return usage(pnu);
-    function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }      // 한꺼번에 물어 잠깐 거절되는 일이 있어 두 번까지 다시 묻는다
-    function again(n) { return ledger(pnu).then(function (x) { x.from = "대장"; return x; }).catch(function (e) { hub.why = e.message; if (hub.off) throw e; if (n) return wait(700 * (3 - n)).then(function () { return again(n - 1); }); if (!hub.ok && ++hub.bad >= 3) hub.off = true; throw e; }); }
-    return again(2).catch(function (e) { return usage(pnu).then(function (x) { x.from = "브이월드"; x.why = e.message; return x; }); });
+  function dongLedger(dong, need, say) {      // 그 리(동)의 대장 전체. 도시처럼 너무 많으면(필지 수보다 쪽수가 많으면) null
+    if (dongs[dong]) return dongs[dong];
+    var q = "&sigunguCd=" + dong.slice(0, 5) + "&bjdongCd=" + dong.slice(5), map = {}, seen = {};
+    var pr = hub(q, 1, 3).then(function (f) {
+      var pages = Math.ceil(f.total / 100), done = 1, jobs = []; if (pages > Math.max(10, need)) return null;
+      put(map, f.items, seen); say("건축물대장 불러오는 중 1 / " + Math.max(1, pages));
+      for (var n = 2; n <= pages; n++) jobs.push(hub(q, n, 4).then(function (x) { put(map, x.items, seen); say("건축물대장 불러오는 중 " + (++done) + " / " + pages); }));
+      return Promise.all(jobs).then(function () { return map; });
+    });
+    dongs[dong] = pr; pr.then(function (m) { if (!m) delete dongs[dong]; }, function () { delete dongs[dong]; });
+    return pr;
+  }
+  function mark(x, from) { x.from = from; return x; }
+  function registers(ask, D, say) {
+    var by = {}, st = { ok: false, why: "" }; ask.forEach(function (q) { var k = q.pnu.slice(0, 10); (by[k] = by[k] || []).push(q); });
+    function sub(q, why) { st.why = why; return usage(q.pnu).then(function (x) { q.reg = mark(x, "브이월드"); }, function (e) { if (e && e.code === "OVER_REQUEST_LIMIT") D.limit = true; q.fail = (e && e.message) || "오류"; D.miss++; }); }
+    return Promise.all(Object.keys(by).map(function (k) {
+      var qs = by[k], n = 0;
+      if (!api.ekey) return api.pool(qs.map(function (q) { return function () { return sub(q, "인증키 없음"); }; }), 6);
+      return dongLedger(k, qs.length, say).then(function (m) {
+        st.ok = true; if (m) { qs.forEach(function (q) { q.reg = mark((m[q.pnu] || []).slice(), "대장"); }); return; }
+        return Promise.all(qs.map(function (q) {
+          return hub("&sigunguCd=" + k.slice(0, 5) + "&bjdongCd=" + k.slice(5) + "&platGbCd=" + (q.pnu.charAt(10) === "2" ? "1" : "0") + "&bun=" + q.pnu.slice(11, 15) + "&ji=" + q.pnu.slice(15, 19), 1, 3).then(function (f) { q.reg = mark(f.items.map(rec), "대장"); }, function (e) { return sub(q, e.message); }).then(function () { say("건축물대장 확인 중 " + (++n) + " / " + qs.length); });
+        }));
+      }).catch(function (e) { say("브이월드 건물정보로 확인 중…"); return api.pool(qs.map(function (q) { return function () { return sub(q, e.message); }; }), 6); });
+    })).then(function () { return st; });
   }
   function usage(pnu) {
     return api.call("ned/data/getBuildingUse", { pnu: pnu, numOfRows: 200, pageNo: 1 }).then(function (d) {
@@ -160,11 +195,9 @@
         if (q.near) q.d = dist(q.m, s.m);
         return q.pnu && q.d <= MAXR;
       }).sort(function (a, b) { return likely(b) - likely(a) || a.d - b.d; });
-      var ask = cand.slice(0, 500), done = 0; D.checked = ask.length; hub.off = false; hub.ok = false; hub.why = ""; hub.bad = 0; if (cand.length > ask.length) D.cut = true;
-      return api.pool(ask.map(function (q) { return function () {
-        return register(q.pnu).then(function (x) { q.reg = x; }, function (e) { if (e && e.code === "OVER_REQUEST_LIMIT") D.limit = true; q.fail = (e && e.message) || "오류"; D.miss++; }).then(function () { say("건축물대장 용도 확인 중 " + (++done) + " / " + ask.length); });
-      }; }), 8).then(function () {
-        D.src = hub.ok ? "건축물대장" : "브이월드 건물정보"; D.why = hub.ok ? "" : hub.why; D.ask = ask; D.weak = hub.ok ? ask.filter(function (q) { return q.fail || (q.reg && q.reg.from !== "대장"); }).length : 0;
+      var ask = cand.slice(0, 500); D.checked = ask.length; if (cand.length > ask.length) D.cut = true;
+      return registers(ask, D, say).then(function (st) {
+        D.src = st.ok ? "건축물대장" : "브이월드 건물정보"; D.why = st.ok ? "" : st.why; D.ask = ask; D.weak = st.ok ? ask.filter(function (q) { return q.fail || (q.reg && q.reg.from !== "대장"); }).length : 0;
         D.parcels.forEach(function (q) { q.home = (q.reg || []).some(function (x) { return !x.sub && (x.use === "single" || x.use === "multi"); }); });
         function borrow(q) {      // 집이 두 필지에 걸쳐 있어 건물 모양이 옆 필지에 붙은 경우: 두 번 세지 않도록 맞닿은 건물을 가져온다
           var hit = null; D.parcels.forEach(function (o) { if (o === q || o.home || boxGap(o.b, q.b) > 1) return; o.bl.forEach(function (b) { if (b.used || b.use === "other") return; if (boxGap(box(b.m), q.b) <= 1 && dist(b.m, q.m) <= 1 && (!hit || b.a > hit.a)) hit = b; }); });
@@ -274,7 +307,7 @@
   function asked(D, R) {      // 필지마다 대장을 물어본 결과(왜 빠졌는지 직접 확인할 수 있게)
     var d = E("details", "hs-a"); d.appendChild(E("summary", "", "필지별 조회 결과 보기"));
     D.ask.filter(function (q) { return q.d <= R; }).sort(function (a, b) { return a.jibun.localeCompare(b.jibun, "ko", { numeric: true }); }).forEach(function (q) {
-      var g = q.reg, t = q.fail ? "조회 실패: " + q.fail : !g.length ? (g.from === "브이월드" ? "브이월드에 자료 없음(건축물대장은 확인 못 함)" : "대장 없음") : g.map(function (x) { return (x.use === "multi" ? "공동주택" : x.use === "single" ? (x.farm ? "농가주택" : "단독주택") : (x.label || "주택 아님")) + (x.sub ? "(부속)" : ""); }).join(", ");
+      var g = q.reg, t = q.fail ? "조회 실패: " + q.fail : !g.length ? (g.from === "브이월드" ? "브이월드에 자료 없음(건축물대장은 확인 못 함)" : "대장 없음") : g.map(function (x) { return (x.use === "multi" ? "공동주택" : x.use === "single" ? (x.farm ? "농가주택" : "단독주택") : (x.label || "주택 아님")) + (x.sub ? "(부속)" : "") + (x.year ? " " + x.year + "년 사용승인" : ""); }).join(", ");
       d.appendChild(E("div", "", q.jibun + " — " + t + (g && g.from === "브이월드" ? " [브이월드]" : "") + (q.bl.length ? " · 지도 건물 " + q.bl.length + "동" : "")));
     });
     return d;
