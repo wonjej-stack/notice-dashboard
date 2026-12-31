@@ -475,7 +475,7 @@ ul.list a, ul.list button.item { padding:12px 4px; }
 
 <script src="vworld-config.js"></script>
 <script src="eco-config.js"></script>
-<script src="house.js?v=1231a"></script>
+<script src="house.js?v=1231b"></script>
 <script>
 (function () {
   var NEW_DAYS = 3;                       // 처음 발견한 지 며칠까지 NEW로 표시할지
@@ -1624,6 +1624,38 @@ ul.list a, ul.list button.item { padding:12px 4px; }
       var st = box.querySelector(".st");
       box.insertBefore(n, st ? st.nextSibling : box.firstChild);
     }
+    /* 지번 검토의 ‘주변 주택 수 확인’에서 쓴다: 주소의 지자체를 찾아 시행중 조례 요약의 주택 이격거리를 돌려준다 */
+    function noParen(t) { t = String(t || ""); for (var k = 0; k < 4; k++) t = t.replace(/\([^()]*\)/g, " "); return t; }
+    function sidoKey(x) { return /^전라남도|^전남|^광주광역/.test(x) ? "전남광주" : /^전남광주/.test(x) ? "전남광주" : /^(전라|경상|충청)/.test(x) ? x.charAt(0) + x.charAt(2) : x.slice(0, 2); }
+    function houseRule(rows) {
+      var hs = rows.filter(function (r) { return !r.def && /주택|주거/.test(r.cat) && !/산정\s*(?:방법|기준)|같은\s*주거지로\s*본다|[”"’']\s*(?:이?란)\s/.test(noParen(r.text)); }), all = [], best = null;
+      hs.forEach(function (r) {
+        var t = String(r.text || ""), bare = noParen(t);
+        if (!/\d\s*(?:미터|m(?![a-z²])|ｍ)/.test(bare)) bare = t;
+        bare = bare.replace(/<[^<>]*>/g, " ");
+        var re = /(\d[\d,]*)\s*(?:미터|m(?![a-z²])|ｍ)/g, m; while ((m = re.exec(bare))) {
+          var v = +m[1].replace(/,/g, ""); if (!v || /호\s*간[^.]{0,12}$/.test(bare.slice(0, m.index))) continue;
+          if (all.indexOf(v) < 0) all.push(v); if (!best || v > best.v) best = { v: v, t: t };
+        }
+      });
+      if (!best) return null;
+      var n = all.length === 1 && hs.length === 1 ? /(\d+)\s*호\s*이상/.exec(best.t) || /호수는\s*(\d+)\s*호/.exec(best.t) : null;
+      return { m: best.v, many: all.length > 1, n: n ? +n[1] : 0, lines: hs.map(function (r) { return r.text; }) };
+    }
+    window.ordinHouseRule = function (addr) {
+      var w = String(addr || "").trim().split(/\s+/), sido = w[0] || "", sgg = /[시군구]$/.test(w[1] || "") ? w[1] : "";
+      return loadJson(DIR + "index.json").then(function (d) {
+        var its = (d.items || []), last = function (i) { return String(i.org || "").split(/\s+/); };
+        var c = sgg ? its.filter(function (i) { var o = last(i); return o.length > 1 && o[o.length - 1] === sgg; }) : [];
+        c = c.filter(function (i) { return sidoKey(last(i)[0]) === sidoKey(sido); });
+        if (!c.length) c = its.filter(function (i) { return last(i).length === 1 && sidoKey(i.org) === sidoKey(sido) && /(?:시|제주특별자치도)$/.test(i.org); });
+        if (!c.length) return null;
+        c.sort(function (a, b) { return (b.solar === 1 ? 1 : 0) - (a.solar === 1 ? 1 : 0); });
+        var it = c[0], o = last(it), out = { org: o[o.length - 1], rule: null };
+        if (it.solar !== 1) return out;
+        return loadJson(DIR + "solar/" + it.alrNo + ".json").then(function (x) { out.rule = houseRule(summarize(x)); return out; });
+      });
+    };
     function loadSolar(it, box) {
       var rmv = loadJson(DIR + "removed.json").catch(function () { return {}; });
       loadJson(DIR + "solar/" + it.alrNo + ".json").then(function (d) { renderSolar(box, d); renderStatus(box, it); rmv.then(function (rm) { renderRemoved(box, it, rm, d); }); }).catch(function () {

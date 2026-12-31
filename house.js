@@ -19,7 +19,7 @@
     ".hs-n{font-size:15px;margin:0 0 2px}.hs-n b{font-size:28px;color:var(--accent);margin:0 3px}.hs-k{color:var(--text);font-size:13px;margin:0 0 8px}" +
     ".hs-w{font-size:13px;border-left:3px solid #d97a1c;padding:2px 0 2px 10px;margin:8px 0}.hs-l{list-style:none;margin:8px 0;padding:0;max-height:250px;overflow:auto;border-top:1px solid var(--line)}" +
     ".hs-l li{display:flex;gap:8px;align-items:baseline;padding:7px 2px;border-bottom:1px solid var(--line);font-size:13px}.hs-l .no{flex:none;min-width:22px;height:22px;line-height:22px;text-align:center;border-radius:11px;background:#d9480f;color:#fff;font-size:12px;font-weight:700}" +
-    ".hs-l .no.u{background:#66716f}.hs-l .ad{flex:1;min-width:0}.hs-l small{display:block;color:var(--muted)}.hs-l .m{flex:none;font-weight:600}.hs-f{color:var(--muted);font-size:12px;line-height:1.6;margin:10px 0 0}";
+    ".hs-l .no.u{background:#66716f}.hs-l .no.p{background:#7048e8}.hs-o{font-size:13px;margin:0 0 10px}.hs-o b{display:inline-block;background:var(--accent-soft);color:var(--accent);border-radius:6px;padding:4px 10px;margin-right:6px}.hs-o details{margin-top:6px;color:var(--muted)}.hs-o summary{cursor:pointer}.hs-o p{margin:4px 0}.hs-l .ad{flex:1;min-width:0}.hs-l small{display:block;color:var(--muted)}.hs-l .m{flex:none;font-weight:600}.hs-f{color:var(--muted);font-size:12px;line-height:1.6;margin:10px 0 0}";
   document.head.appendChild(st);
 
   /* ---- 거리 계산(미터 평면) ---- */
@@ -137,7 +137,7 @@
   function load(s, say) {
     if (s.data) return Promise.resolve(s.data);
     return Promise.all([layer("LP_PA_CBND_BUBUN", s), layer("LT_C_BLDGINFO", s)]).then(function (r) {
-      var sb = box(s.m), D = { houses: [], unknown: [], parcels: [], miss: 0, cut: r[0].cut || r[1].cut }, own = {};
+      var sb = box(s.m), D = { houses: [], paper: [], unknown: [], parcels: [], miss: 0, cut: r[0].cut || r[1].cut }, own = {};
       s.parcels.forEach(function (p) { own[p.pnu] = 1; });
       r[0].forEach(function (f) {
         var ll = api.rings(f.geometry), p = f.properties || {}; if (!ll.length) return;
@@ -153,14 +153,15 @@
         if (pc) pc.bl.push(b); else loose.push(b);
       });
       loose.forEach(function (b) { if (b.use === "single" || b.use === "multi") D.houses.push(item(b, null, b.use)); else if (!b.use) D.unknown.push(item(b, null, "")); });
-      var cand = D.parcels.filter(function (q) {      // 집이 있을 만한 필지만 대장 용도를 확인한다: 주택·용도 미상 건물이 있거나 지목이 ‘대’
-        if (q.near && (q.bl.length || /대$/.test(q.jibun))) q.d = dist(q.m, s.m);
-        return q.pnu && q.d <= MAXR && (/대$/.test(q.jibun) || q.bl.some(function (b) { return b.use !== "other"; }));
-      }).sort(function (a, b) { return a.d - b.d; });
-      var ask = cand.slice(0, 300), done = 0; D.checked = ask.length; hub.off = false; hub.ok = false; hub.why = ""; if (cand.length > ask.length) D.cut = true;
+      var likely = function (q) { return /대$/.test(q.jibun) || q.bl.some(function (b) { return b.use !== "other"; }) ? 1 : 0; };
+      var cand = D.parcels.filter(function (q) {      // 범위 안 모든 필지의 대장을 확인한다(집이 안 보여도 대장이 남아 있을 수 있다: 예산군 호음리 275). 집이 있을 만한 필지부터
+        if (q.near) q.d = dist(q.m, s.m);
+        return q.pnu && q.d <= MAXR;
+      }).sort(function (a, b) { return likely(b) - likely(a) || a.d - b.d; });
+      var ask = cand.slice(0, 500), done = 0; D.checked = ask.length; hub.off = false; hub.ok = false; hub.why = ""; if (cand.length > ask.length) D.cut = true;
       return api.pool(ask.map(function (q) { return function () {
         return register(q.pnu).then(function (x) { q.reg = x; }, function (e) { if (e && e.code === "OVER_REQUEST_LIMIT") D.limit = true; D.miss++; }).then(function () { say("건축물대장 용도 확인 중 " + (++done) + " / " + ask.length); });
-      }; }), 6).then(function () {
+      }; }), 8).then(function () {
         D.src = hub.ok ? "건축물대장" : "브이월드 건물정보"; D.why = hub.off ? hub.why : "";
         D.parcels.forEach(function (q) { q.home = (q.reg || []).some(function (x) { return !x.sub && (x.use === "single" || x.use === "multi"); }); });
         function borrow(q) {      // 집이 두 필지에 걸쳐 있어 건물 모양이 옆 필지에 붙은 경우: 두 번 세지 않도록 맞닿은 건물을 가져온다
@@ -173,13 +174,13 @@
           var big = function (a, b) { return b.a - a.a; };
           if (res.length) {      // 대장에 주택이 있으면 그 동수만큼만 센다(창고 등 부속건물이 섞이지 않게 큰 건물부터 짝짓는다)
             var pool = coded.sort(big).concat(blank.sort(big));
-            res.forEach(function (x, i) { var b = pool[i] || borrow(q); if (b) D.houses.push(item(b, q, b.use || x.use, x)); else if (q.d <= MAXR) D.houses.push(item({ ll: q.ll, m: q.m, d: q.d, name: x.name, lot: true }, q, x.use, x)); });
+            res.forEach(function (x, i) { var b = pool[i] || borrow(q); if (b) D.houses.push(item(b, q, b.use || x.use, x)); else if (q.d <= MAXR) D.paper.push(item({ ll: q.ll, m: q.m, d: q.d, name: x.name, lot: true }, q, x.use, x)); });
           } else {
             coded.forEach(function (b) { D.houses.push(item(b, q, b.use)); });
             if (!(q.reg && q.reg.length)) blank.forEach(function (b) { D.unknown.push(item(b, q, "")); });
           }
         });
-        var by = function (a, b) { return a.d - b.d; }; D.houses.sort(by); D.unknown.sort(by);
+        var by = function (a, b) { return a.d - b.d; }; D.houses.sort(by); D.paper.sort(by); D.unknown.sort(by);
         D.houses.forEach(function (h, i) { h.no = i + 1; });
         if (!D.cut && !D.limit) s.data = D;
         return D;
@@ -219,7 +220,8 @@
     svg.appendChild(S("path", { d: sp, fill: "#19b38a", "fill-opacity": .45, stroke: "#fff", "stroke-width": 2.4 }));
     var far = {}, marks = S("g", {});
     D.unknown.filter(function (h) { return h.d <= R; }).forEach(function (h) { svg.appendChild(S("path", { d: path(h.ll), fill: "#aab4b1", "fill-opacity": .6, stroke: "#fff", "stroke-width": 1 })); });
-    D.houses.filter(function (h) { return h.d <= R; }).forEach(function (h) { svg.appendChild(S("path", { d: path(h.ll), fill: "#f76707", "fill-opacity": h.lot ? .3 : .7, stroke: "#fff", "stroke-width": 1.2 })); });
+    D.paper.filter(function (h) { return h.d <= R; }).forEach(function (h) { svg.appendChild(S("path", { d: path(h.ll), fill: "#7048e8", "fill-opacity": .35, stroke: "#fff", "stroke-width": 1.2, "stroke-dasharray": "5 3" })); });
+    D.houses.filter(function (h) { return h.d <= R; }).forEach(function (h) { svg.appendChild(S("path", { d: path(h.ll), fill: "#f76707", "fill-opacity": .7, stroke: "#fff", "stroke-width": 1.2 })); });
     svg.appendChild(marks);
     var inv = s.f([1, 1]), zero = s.f([0, 0]), kx = inv[0] - zero[0], ky = inv[1] - zero[1], ll0 = [-zero[0] / kx, -zero[1] / ky];
     function un(c) { return [ll0[0] + c[0] / kx, ll0[1] + c[1] / ky]; }
@@ -228,7 +230,7 @@
       var k = Math.max(v.w / (wrap.clientWidth || 600), v.h / (wrap.clientHeight || 400));      // 화면 1픽셀이 지도에서 몇 칸인지(글자 크기를 일정하게)
       marks.textContent = "";
       if (k * mpp < 1.6) D.parcels.forEach(function (q) { if (!q.near || areaM(q.m) / (mpp * k * mpp * k) < 1000) return; var p = w(un(center(q.m))); marks.appendChild(S("text", { x: p[0] - O[0], y: p[1] - O[1] + 4 * k, "text-anchor": "middle", "font-size": 11 * k, "font-weight": 600, fill: sat ? "#fff" : "#33403c", stroke: sat ? "#000" : "#fff", "stroke-width": 2.4 * k, "stroke-opacity": .7, "paint-order": "stroke" }, q.jibun)); });
-      D.houses.forEach(function (h) { if (h.d > R) return; var p = w(un(h.c)), x = p[0] - O[0], y = p[1] - O[1]; marks.appendChild(S("circle", { cx: x, cy: y, r: 10 * k, fill: "#d9480f", stroke: "#fff", "stroke-width": 1.6 * k })); marks.appendChild(S("text", { x: x, y: y + 4 * k, "text-anchor": "middle", "font-size": 11 * k, "font-weight": 700, fill: "#fff" }, h.no)); });
+      D.paper.concat(D.houses).forEach(function (h) { if (h.d > R) return; var p = w(un(h.c)), x = p[0] - O[0], y = p[1] - O[1]; marks.appendChild(S("circle", { cx: x, cy: y, r: 10 * k, fill: h.no ? "#d9480f" : "#7048e8", stroke: "#fff", "stroke-width": 1.6 * k })); marks.appendChild(S("text", { x: x, y: y + 4 * k, "text-anchor": "middle", "font-size": 11 * k, "font-weight": 700, fill: "#fff" }, h.no || "대")); });
       putTiles();
     }
     function zoom(f) { v.w *= f; v.h *= f; if (v.w < 60) { v.h *= 60 / v.w; v.w = 60; } if (v.w > half[0] * 6) { var g = half[0] * 6 / v.w; v.w *= g; v.h *= g; } show(); }
@@ -245,11 +247,32 @@
   }
 
   /* ---- 화면 ---- */
-  var $body, $msg;
+  var $body, $msg, $rule;
+  function ruleText(o) { var r = o.rule; return o.org + " " + (r.many ? "최대 " : "") + r.m.toLocaleString("ko-KR") + "m 시행중" + (r.n ? " (주택 " + r.n + "호 이상일 때)" : ""); }
+  function drawRule(s) {      // 시행중 조례 요약에 적힌 주택 이격거리
+    $rule.textContent = ""; if (!s || !window.ordinHouseRule) return;
+    if (!s.rq) s.rq = window.ordinHouseRule(s.parcels[0].addr).then(function (o) { s.rule = o; }, function () { s.rq = null; });
+    s.rq.then(function () {
+      if (sites[cur] !== s || !s.rule) return; var o = s.rule; $rule.textContent = "";
+      if (!o.rule) { $rule.appendChild(E("b", "", o.org)); $rule.appendChild(document.createTextNode("시행중 조례 요약에 주택 이격거리가 없습니다.")); return; }
+      $rule.appendChild(E("b", "", ruleText(o))); if (o.rule.m > 200) $rule.appendChild(document.createTextNode("법에서 정한 상한은 200m입니다."));
+      var d = E("details"); d.appendChild(E("summary", "", "조례 문장 보기")); o.rule.lines.forEach(function (t) { d.appendChild(E("p", "", t)); }); $rule.appendChild(d);
+      if (radius) render();
+    });
+  }
+  function verdict(s, R, n, extra) {
+    var o = s.rule, r = o && o.rule, need = (r && r.n) || 5, t;
+    if (r && !r.many && r.n && R !== r.m && RADII.indexOf(r.m) >= 0) return o.org + " 조례 기준은 " + r.m + "m입니다. " + r.m + "m를 눌러 확인해 주세요.";
+    var own = r && !r.many && r.n && R === r.m;
+    t = own ? o.org + " 조례 기준(" + r.m + "m 안 " + r.n + "호 이상)" : need + "호 이상";
+    if (n >= need) return own ? t + "에 해당합니다. 현장과 전입 여부를 확인해 주세요." : t + "입니다. 해당 지자체 조례의 기준 호수와 거리를 확인해 주세요.";
+    if (n + extra >= need) return "확인된 주택은 " + need + "호 미만이지만, 대장만 있거나 용도를 모르는 건물까지 더하면 " + t + (own ? "에 해당할 수 있습니다." : "일 수 있습니다.");
+    return "확인된 주택은 " + need + "호 미만입니다. 현장과 건축물대장으로 한 번 더 확인해 주세요.";
+  }
   function row(h, unk) {
     var li = E("li"), a = E("div", "ad", h.addr + (h.name ? " · " + h.name : ""));
-    li.appendChild(E("span", "no" + (unk ? " u" : ""), unk ? "?" : h.no));
-    a.appendChild(E("small", "", (unk ? "용도 자료 없음" + (h.a ? " · 약 " + Math.round(h.a) + "㎡" : "") : h.kind === "multi" ? "공동주택" : h.farm ? "단독주택(농가주택)" : "단독주택") + (h.own ? " · 부지 안" : "") + (h.lot ? " · 건물 모양이 없어 필지 경계로 잰 거리" : "")));
+    li.appendChild(E("span", "no" + (unk ? " u" : h.no ? "" : " p"), unk ? "?" : h.no || "대"));
+    a.appendChild(E("small", "", (unk ? "용도 자료 없음" + (h.a ? " · 약 " + Math.round(h.a) + "㎡" : "") : h.kind === "multi" ? "공동주택" : h.farm ? "단독주택(농가주택)" : "단독주택") + (h.own ? " · 부지 안" : "") + (h.lot ? " · 대장만 있고 지도에 건물 없음 · 필지 경계까지 거리" : "")));
     li.appendChild(a); li.appendChild(E("span", "m", h.d < 1 ? (h.own ? "부지 안" : "맞닿음") : Math.floor(h.d) + "m"));
     return li;
   }
@@ -260,18 +283,18 @@
     $msg.textContent = "주변 필지와 건물을 불러오는 중…";
     load(s, function (t) { if (my === token) $msg.textContent = t; }).then(function (D) {
       if (my !== token) return;
-      $msg.textContent = ""; var R = radius, hs = D.houses.filter(function (h) { return h.d <= R; }), un = D.unknown.filter(function (h) { return h.d <= R; });
+      $msg.textContent = ""; var R = radius, hs = D.houses.filter(function (h) { return h.d <= R; }), un = D.unknown.filter(function (h) { return h.d <= R; }), pp = D.paper.filter(function (h) { return h.d <= R; });
       var multi = hs.filter(function (h) { return h.kind === "multi"; }).length, farm = hs.filter(function (h) { return h.farm && h.kind !== "multi"; }).length, single = hs.length - multi;
       var g = E("div", "hs-g"), m = drawMap(s, D, R), side2 = E("div"); g.appendChild(m); g.appendChild(side2); $body.appendChild(g); m.start();
-      var n = E("p", "hs-n", "부지 경계에서 " + R + "m 안 주택"); n.appendChild(E("b", "", hs.length)); n.appendChild(document.createTextNode("호")); side2.appendChild(n);
+      var n = E("p", "hs-n", "부지 경계에서 " + R + "m 안 주택"); n.appendChild(E("b", "", hs.length)); n.appendChild(document.createTextNode("호" + (pp.length ? " + 대장만 있는 곳 " + pp.length + "호" : ""))); side2.appendChild(n);
       side2.appendChild(E("p", "hs-k", "단독주택 " + single + (farm ? "(농가주택 " + farm + " 포함)" : "") + " · 공동주택 " + multi + (un.length ? " · 용도 확인 필요 " + un.length + "동" : "")));
-      side2.appendChild(E("p", "hs-w", hs.length >= 5 ? "5호 이상입니다. 해당 지자체 조례의 기준 호수와 거리를 확인해 주세요." : un.length && hs.length + un.length >= 5 ? "확인된 주택은 5호 미만이지만, 용도를 모르는 건물까지 더하면 5호 이상일 수 있습니다." : "확인된 주택은 5호 미만입니다. 현장과 건축물대장으로 한 번 더 확인해 주세요."));
+      side2.appendChild(E("p", "hs-w", verdict(s, R, hs.length, pp.length + un.length)));
       side2.appendChild(E("p", "hs-k", "용도 확인: " + D.src + (D.why ? " (건축물대장 연결 안 됨: " + D.why + ")" : "") + " · 확인한 필지 " + D.checked + "곳"));
       if (D.limit) side2.appendChild(E("p", "hs-w", "오늘 조회 한도를 넘어 일부 필지를 확인하지 못했습니다. 실제보다 적게 나올 수 있습니다."));
       else if (D.miss) side2.appendChild(E("p", "hs-w", "필지 " + D.miss + "곳은 대장 용도를 확인하지 못해 건물 지도의 용도로만 셌습니다."));
       if (D.cut) side2.appendChild(E("p", "hs-w", "주변 필지나 건물이 너무 많아 일부만 확인했습니다. 실제보다 적게 나올 수 있습니다."));
-      if (hs.length || un.length) { var ul = E("ul", "hs-l"); hs.forEach(function (h) { ul.appendChild(row(h)); }); un.slice(0, 40).forEach(function (h) { ul.appendChild(row(h, true)); }); side2.appendChild(ul); }
-      $body.appendChild(E("p", "hs-f", "거리는 부지 경계에서 주택 외벽까지의 최단 직선거리이며 건축물 1동을 1호로 셉니다. 최근 1년간 전입 세대가 없는 주택은 규정상 제외되지만 공개 자료로는 알 수 없어 포함되어 있습니다. 대장에 없는 집은 빠질 수 있고, 농가주택은 단독주택 수에 포함되며, 대장에 농가주택이라고 적힌 경우만 따로 표시합니다. 1차 검토용이니 현장과 지자체에 확인해 주세요."));
+      if (hs.length || un.length || pp.length) { var ul = E("ul", "hs-l"); hs.concat(pp).forEach(function (h) { ul.appendChild(row(h)); }); un.slice(0, 40).forEach(function (h) { ul.appendChild(row(h, true)); }); side2.appendChild(ul); }
+      $body.appendChild(E("p", "hs-f", "거리는 부지 경계에서 주택 외벽까지의 최단 직선거리이며 건축물 1동을 1호로 셉니다. 최근 1년간 전입 세대가 없는 주택은 규정상 제외되지만 공개 자료로는 알 수 없어 포함되어 있습니다. “대장만 있는 곳”은 건축물대장에는 주택이 있으나 지도에 건물이 없는 필지로, 철거됐거나 지도에 빠진 집일 수 있습니다. 대장에 없는 집은 빠질 수 있고, 농가주택은 단독주택 수에 포함되며, 대장에 농가주택이라고 적힌 경우만 따로 표시합니다. 1차 검토용이니 현장과 지자체에 확인해 주세요."));
     }).catch(function (e) { if (my === token) $msg.textContent = "주변 주택을 불러오지 못했습니다: " + ((e && e.message) || "오류") + " — 거리 단추를 다시 눌러 주세요."; });
   }
   window.houseCheck = {
@@ -281,10 +304,10 @@
       root = E("div", "hs"); root.appendChild(E("h3", "", "주변 주택 수 확인"));
       root.appendChild(E("p", "hs-d", "거리를 누르면 부지 경계에서 그 거리 안에 있는 단독주택·공동주택을 찾아 지도에 보여 줍니다." + (results.length > 1 ? " 서로 " + JOIN + "m 이내인 필지는 한 부지로 묶습니다." : "")));
       var bar = E("div", "hs-bar");
-      if (sites.length > 1) { var sl = E("select"); sl.setAttribute("aria-label", "부지 선택"); sites.forEach(function (s, i) { var o = E("option", "", "부지 " + (i + 1) + " · " + s.name); o.value = i; sl.appendChild(o); }); sl.addEventListener("change", function () { cur = +sl.value; render(); }); bar.appendChild(sl); }
+      if (sites.length > 1) { var sl = E("select"); sl.setAttribute("aria-label", "부지 선택"); sites.forEach(function (s, i) { var o = E("option", "", "부지 " + (i + 1) + " · " + s.name); o.value = i; sl.appendChild(o); }); sl.addEventListener("change", function () { cur = +sl.value; drawRule(sites[cur]); render(); }); bar.appendChild(sl); }
       RADII.forEach(function (r) { var b = E("button", "chip hs-r", r + "m"); b.type = "button"; b.dataset.r = r; b.setAttribute("aria-pressed", "false"); b.addEventListener("click", function () { radius = r; render(); }); bar.appendChild(b); });
       $msg = E("span", "p4-prog"); $msg.setAttribute("role", "status"); bar.appendChild($msg); root.appendChild(bar);
-      $body = E("div"); root.appendChild($body); a.host.parentNode.insertBefore(root, a.host.nextSibling);
+      $rule = E("div", "hs-o"); root.insertBefore($rule, bar); $body = E("div"); root.appendChild($body); a.host.parentNode.insertBefore(root, a.host.nextSibling); drawRule(sites[0]);
     },
     _t: { dist: dist, proj: proj, group: group, use: use }
   };
