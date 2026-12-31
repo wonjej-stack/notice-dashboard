@@ -57,8 +57,8 @@
     var cur = null, later = [];
     g.hours.forEach(function (x) { if (at(x) <= key) cur = x; else later.push(x); });
     cur = cur || later[0]; if (!cur) return false;
-    var n = g.now, fresh = n && +n.at.slice(0, 10) >= key - 1;      // 실황은 한 시간 전 것까지
-    var pick = fresh ? { t: n.t, pty: n.pty, wsd: n.wsd, reh: n.reh } : cur;
+    var n = g.now, fresh = n && +n.at.slice(0, 10) >= key - 1;      // 실황은 한 시간 전 것까지. 지난 시각의 실황이면 비·눈은 이번 시각 예보도 함께 본다(그사이 눈이 오기 시작했을 수 있다)
+    var pick = fresh ? { t: n.t, pty: +n.at.slice(0, 10) >= key ? n.pty : (cur.pty || n.pty), wsd: n.wsd, reh: n.reh } : cur;
     var t = type(pick, cur.sky, cur.lgt);
     wx = { ok: true, kma: true, at: g.at || j.updated, type: t, cloud: cur.sky === 4 ? 95 : cur.sky === 3 ? 70 : 10, wind: pick.wsd || 0, reh: pick.reh, temp: pick.t,
       hours: later.map(function (x) { return { h: x.h, t: x.t, k: type(x, x.sky, x.lgt) }; }),
