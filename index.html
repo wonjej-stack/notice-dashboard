@@ -478,7 +478,7 @@ ul.list a, ul.list button.item { padding:12px 4px; }
 
 <script src="vworld-config.js"></script>
 <script src="eco-config.js"></script>
-<script src="house.js?v=1231i"></script>
+<script src="house.js?v=1231j"></script>
 <script>
 (function () {
   var NEW_DAYS = 3;                       // 처음 발견한 지 며칠까지 NEW로 표시할지
@@ -2667,7 +2667,7 @@ ul.list a, ul.list button.item { padding:12px 4px; }
     }
 
     /* ---- 주변 주택 수 확인(house.js): 검토가 끝난 필지의 경계를 넘긴다 ---- */
-    function houses(list) { if (window.houseCheck) window.houseCheck.show(list, { call: call, check: check, feats: feats, rings: rings, pool: pool, key: KEY, ekey: demo ? "" : (hasEco ? EKEY : ""), demo: demo, host: $res }); }
+    function houses(list) { if (window.houseCheck) window.houseCheck.show(list, { call: call, check: check, feats: feats, rings: rings, pool: pool, reg: function (pnu) { var o = {}; return loadReg(pnu, o).then(function () { return o; }); }, key: KEY, ekey: demo ? "" : (hasEco ? EKEY : ""), demo: demo, host: $res }); }
 
     /* ---- 검토시작 ---- */
     function fail(e) { var m = (e && e.message) || "오류"; if (e && /INCORRECT_KEY/.test(e.code || "")) m += " — 인증키를 발급받을 때 입력한 주소와 vworld-config.js의 domain 값이 같은지 확인해 주세요."; return m; }

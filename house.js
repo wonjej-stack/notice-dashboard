@@ -20,7 +20,7 @@
     ".hs-n{font-size:15px;margin:0 0 2px}.hs-n b{font-size:28px;color:var(--accent);margin:0 3px}.hs-k{color:var(--text);font-size:13px;margin:0 0 8px}" +
     ".hs-w{font-size:13px;border-left:3px solid #d97a1c;padding:2px 0 2px 10px;margin:8px 0}.hs-l{list-style:none;margin:8px 0;padding:0;max-height:340px;overflow:auto;border-top:1px solid var(--line)}" +
     ".hs-l li{display:flex;gap:8px;align-items:baseline;padding:7px 2px;border-bottom:1px solid var(--line);font-size:13px}.hs-l .no{flex:none;min-width:22px;height:22px;line-height:22px;text-align:center;border-radius:11px;background:#d9480f;color:#fff;font-size:12px;font-weight:700}" +
-    ".hs-l .no.u{background:#66716f}.hs-l .no.p{background:#7048e8}.hs-l .no.o{background:#ffd400;border:1px solid #4a3b00;box-sizing:border-box;min-width:12px;width:12px;height:12px;margin:0 5px;border-radius:3px;align-self:center}.hs-lg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--muted);margin:8px 0 0}.hs-lg i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}.hs-o{font-size:13px;margin:0 0 10px}.hs-o b{display:inline-block;background:var(--accent-soft);color:var(--accent);border-radius:6px;padding:4px 10px;margin-right:6px}.hs-o details{margin-top:6px;color:var(--muted)}.hs-o summary{cursor:pointer}.hs-o p{margin:4px 0}.hs-l .ad{flex:1;min-width:0}.hs-l small{display:block;color:var(--muted)}.hs-l .m{flex:none;font-weight:600}.hs-a{font-size:12px;margin:0 0 8px;max-height:220px;overflow:auto}.hs-a summary{cursor:pointer;color:var(--muted)}.hs-a div{padding:3px 0;border-bottom:1px solid var(--line)}.hs-f{color:var(--muted);font-size:12px;line-height:1.6;margin:10px 0 0}";
+    ".hs-l .no.u{background:#66716f}.hs-l .no.p{background:#7048e8}.hs-l .no.o{background:#ffd400;border:1px solid #4a3b00;box-sizing:border-box;min-width:12px;width:12px;height:12px;margin:0 5px;border-radius:3px;align-self:center}.hs-lg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--muted);margin:8px 0 0}.hs-lg i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}.hs-o{font-size:13px;margin:0 0 10px}.hs-o b{display:inline-block;background:var(--accent-soft);color:var(--accent);border-radius:6px;padding:4px 10px;margin-right:6px}.hs-o details{margin-top:6px;color:var(--muted)}.hs-o summary{cursor:pointer}.hs-o p{margin:4px 0}.hs-l .ad{flex:1;min-width:0}.hs-l small{display:block;color:var(--muted)}.hs-l .m{flex:none;font-weight:600}.hs-a{font-size:12px;margin:0 0 8px;max-height:220px;overflow:auto}.hs-a summary{cursor:pointer;color:var(--muted)}.hs-a div{padding:3px 0;border-bottom:1px solid var(--line)}.hs-h{font-size:13px;font-weight:700;margin:12px 0 4px}.hs-f{color:var(--muted);font-size:12px;line-height:1.6;margin:10px 0 0}";
   document.head.appendChild(st);
 
   /* ---- 거리 계산(미터 평면) ---- */
@@ -77,7 +77,11 @@
   }
 
   /* ---- 조회 ---- */
-  function layer(id, s, geo) {      // 부지를 둘러싼 네모 안의 도형을 여러 쪽에 나눠 받는다
+  function layer(id, s) {
+    s.raw = s.raw || {}; if (!s.raw[id]) { s.raw[id] = layer0(id, s); s.raw[id].catch(function () { delete s.raw[id]; }); }
+    return s.raw[id];
+  }
+  function layer0(id, s) {      // 부지를 둘러싼 네모 안의 도형을 여러 쪽에 나눠 받는다
     var xs = [], ys = []; s.ll.forEach(function (pg) { pg[0].forEach(function (c) { xs.push(c[0]); ys.push(c[1]); }); });
     var o = s.f([0, 0]), u = s.f([1, 1]), px = (MAXR + 15) / (u[0] - o[0]), py = (MAXR + 15) / (u[1] - o[1]);
     var bb = [Math.min.apply(null, xs) - px, Math.min.apply(null, ys) - py, Math.max.apply(null, xs) + px, Math.max.apply(null, ys) + py].map(function (n) { return n.toFixed(6); }).join(",");
@@ -236,6 +240,52 @@
   }
   function item(b, q, kind, reg) { return { ll: b.ll, c: center(b.m), d: b.d, a: b.a, lot: !!b.lot, name: b.name, kind: kind, farm: !!(reg && reg.farm), what: (reg && reg.what) || "", own: !!(q && q.own), addr: q ? (q.addr || q.jibun) : "지번 확인 안 됨" }; }
 
+  /* ---- 진입로: 부지에 접한 도로 필지(지목 도로)·현황도로(지도에 길이 있는 필지)·구거와 그 소유구분 ---- */
+  function lines(g) { return !g ? [] : g.type === "LineString" ? [g.coordinates] : g.type === "MultiLineString" ? g.coordinates : []; }
+  function walk(r, step, fn) { for (var i = 0; i + 1 < r.length; i++) { var dx = r[i + 1][0] - r[i][0], dy = r[i + 1][1] - r[i][1], L = Math.sqrt(dx * dx + dy * dy), n = Math.max(1, Math.ceil(L / step)); for (var k = 0; k < n; k++) fn([r[i][0] + dx * (k + .5) / n, r[i][1] + dy * (k + .5) / n], L / n); } }
+  function pDist(p, ms) { if (inside(p, ms)) return 0; var m = Infinity; ms.forEach(function (pg) { pg.forEach(function (r) { for (var i = 0; i + 1 < r.length; i++) m = Math.min(m, pSeg(p, r[i], r[i + 1])); }); }); return Math.sqrt(m); }
+  function inBox(p, b, g) { return p[0] >= b[0] - g && p[0] <= b[2] + g && p[1] >= b[1] - g && p[1] <= b[3] + g; }
+  function perim(ms) { var t = 0; ms.forEach(function (pg) { pg.forEach(function (r) { walk(r, 1e9, function (_, l) { t += l; }); }); }); return t; }
+  function owner(q) {      // pub 국·공유지 / prv 개인·법인 등 / unk 확인 못함
+    var n = q.info && q.info.reg ? String(q.info.reg.posesnSeCodeNm || "").trim() : "";
+    return { name: n || "소유구분 확인 못함", k: !n ? "unk" : /국유|도유|시유|군유|구유/.test(n) ? "pub" : "prv", co: q.info && q.info.reg ? +q.info.reg.cnrsPsnCo || 0 : 0 };
+  }
+  function loadRoads(s, say) {
+    if (s.roads) return Promise.resolve(s.roads);
+    var noLine = false;
+    return Promise.all([layer("LP_PA_CBND_BUBUN", s), layer("LT_L_N3A0020000", s).catch(function () { noLine = true; return []; })]).then(function (r) {
+      var own = {}, sb = box(s.m), Q = []; s.parcels.forEach(function (p) { own[p.pnu] = 1; });
+      r[0].forEach(function (f) { var ll = api.rings(f.geometry), p = f.properties || {}; if (!ll.length) return; var m = toM(ll, s.f), b = box(m), jb = String(p.jibun || ""); Q.push({ pnu: String(p.pnu || ""), jibun: jb, addr: String(p.addr || ""), ll: ll, m: m, b: b, near: boxGap(b, sb) <= MAXR, own: !!own[p.pnu], t: /도$/.test(jb) ? "road" : /[구제천]$/.test(jb) ? "water" : "", len: 0, pts: [], w: 0 }); });
+      var cand = Q.filter(function (q) { return !q.own && boxGap(q.b, sb) <= 1; });
+      s.m.forEach(function (pg) { pg.forEach(function (rg) { walk(rg, 1, function (p, l) { cand.forEach(function (q) { if (inBox(p, q.b, 1) && pDist(p, q.m) <= .7) { q.len += l; q.pts.push(p); } }); }); }); });
+      cand.forEach(function (q) { q.touch = q.len > 0 || dist(q.m, s.m) <= .5; });
+      /* 도로 중심선: 부지 바로 옆(도로폭의 절반 + 3m)을 지나거나 부지를 지나는 길 */
+      r[1].forEach(function (f) {
+        var p = f.properties || {}, w = parseFloat(p.rvwd) || 0, reach = w / 2 + 3, hits = [], near = false;
+        lines(f.geometry).forEach(function (ln) { walk(ln.map(s.f), 3, function (c, l) {
+          if (!inBox(c, sb, MAXR)) return; if (inBox(c, sb, reach) && pDist(c, s.m) <= reach) near = true;
+          var q = Q.filter(function (x) { return inBox(c, x.b, 0) && inside(c, x.m); })[0]; if (q) hits.push([q, c, l]);
+        }); });
+        hits.forEach(function (h) { if (w > h[0].w) h[0].w = w; });
+        if (!near) return;
+        hits.forEach(function (h) { var q = h[0]; if (q.own || q.t) return; q.run = (q.run || 0) + h[2]; q.runPts = (q.runPts || []).concat([h[1]]); if (pDist(h[1], s.m) <= reach) q.by = true; });
+      });
+      var adj = Q.filter(function (q) { return q.touch && q.t === "road"; }), wat = Q.filter(function (q) { return q.touch && q.t === "water"; });
+      var act = Q.filter(function (q) { return q.run >= 6; });      // 지목은 도로가 아니지만 지도에 길이 지나는 필지
+      /* 접한 도로에서 이어지는 도로 필지를 200m 안에서 따라간다 */
+      var seen = {}, line2 = adj.concat(act), rest = Q.filter(function (q) { return q.t === "road" && !q.own && q.near && !q.touch; }), next = [];
+      while (line2.length && next.length < 60) { var a = line2.shift(); rest = rest.filter(function (q) { if (boxGap(a.b, q.b) > .7 || dist(a.m, q.m) > .7) return true; if (dist(q.m, s.m) > MAXR) return false; next.push(q); line2.push(q); return false; }); }
+      var by = function (x, y) { return y.len - x.len; }; adj.sort(by); wat.sort(by);
+      var ask = adj.concat(act, wat, next), done = 0;
+      return api.pool(ask.map(function (q) { return function () { return api.reg(q.pnu).then(function (o) { q.info = o; }, function () {}).then(function () { say("소유구분 확인 중 " + (++done) + " / " + ask.length); }); }; }), 6).then(function () {
+        ask.forEach(function (q, i) { q.no = i + 1; q.o = owner(q); var ps = q.pts.length ? q.pts : q.by && q.runPts ? q.runPts.filter(function (c) { return pDist(c, s.m) <= 12; }) : []; q.c = ps.length ? ps[Math.floor(ps.length / 2)] : center(q.m); if (!q.w && q.t === "road") q.est = 2 * areaM(q.m) / perim(q.m); });
+        var D = { road: true, parcels: Q, houses: [], paper: [], unknown: [], other: [], adj: adj, act: act, wat: wat, next: next, all: ask, noLine: noLine, cut: r[0].cut };
+        if (!noLine && !ask.some(function (q) { return q.o.k === "unk"; })) s.roads = D;
+        return D;
+      });
+    });
+  }
+
   /* ---- 지도: 브이월드 배경 위에 지적선·부지·범위·주택을 그린다 ---- */
   function drawMap(s, D, R) {
     var sat = satOn && !s.nosat, pend = 0, good = 0, bad = 0;
@@ -271,9 +321,10 @@
     function rm(id2, inner) { var m = S("mask", { id: id2, maskUnits: "userSpaceOnUse", x: -1e4, y: -1e4, width: 2e4, height: 2e4 }); m.appendChild(S("path", { d: sp, fill: "#fff", stroke: "#fff", "stroke-width": 2 * rp, "stroke-linejoin": "round" })); if (inner) m.appendChild(S("path", { d: sp, fill: "#000", stroke: "#000", "stroke-width": 2 * rp - 2 * inner, "stroke-linejoin": "round" })); return m; }
     var defs = S("defs", {}); defs.appendChild(rm(mid + "a", 0)); defs.appendChild(rm(mid + "b", 3)); svg.appendChild(defs);
     function full(a) { var o = {}; for (var k in big) o[k] = big[k]; for (k in a) o[k] = a[k]; return S("rect", o); }
-    svg.appendChild(full({ fill: "#0e9f7a", "fill-opacity": .16, mask: "url(#" + mid + "a)" }));
+    if (!D.road) svg.appendChild(full({ fill: "#0e9f7a", "fill-opacity": .16, mask: "url(#" + mid + "a)" }));
     var pg = S("path", { d: D.parcels.map(function (q) { return path(q.ll); }).join(""), fill: "none", stroke: sat ? "#fff8c4" : "#7a8783", "stroke-width": .8, "stroke-opacity": .8 }); svg.appendChild(pg);
-    svg.appendChild(full({ fill: "#00c896", mask: "url(#" + mid + "b)" }));
+    (D.all || []).forEach(function (q) { var o = S("path", { d: path(q.ll), fill: OWN[q.o.k], "fill-opacity": q.t === "water" ? .4 : .7, stroke: "#fff", "stroke-width": 1.4 }); if (q.t !== "road") o.setAttribute("stroke-dasharray", "5 3"); o.appendChild(S("title", {}, q.jibun + " · " + q.o.name)); svg.appendChild(o); });
+    if (!D.road) svg.appendChild(full({ fill: "#00c896", mask: "url(#" + mid + "b)" }));
     svg.appendChild(S("path", { d: sp, fill: "#19b38a", "fill-opacity": .45, stroke: "#fff", "stroke-width": 2.4 }));
     var far = {}, marks = S("g", {});
     D.other.filter(function (h) { return h.d <= R; }).forEach(function (h) { var o = S("path", { d: path(h.ll), fill: "#ffd400", "fill-opacity": .85, stroke: "#4a3b00", "stroke-width": 1.2 }); o.appendChild(S("title", {}, h.what)); svg.appendChild(o); });
@@ -289,6 +340,7 @@
       marks.textContent = "";
       if (k * mpp < 1.6) D.parcels.forEach(function (q) { if (!q.near || areaM(q.m) / (mpp * k * mpp * k) < 1000) return; var p = w(un(center(q.m))); marks.appendChild(S("text", { x: p[0] - O[0], y: p[1] - O[1] + 4 * k, "text-anchor": "middle", "font-size": 11 * k, "font-weight": 600, fill: sat ? "#fff" : "#33403c", stroke: sat ? "#000" : "#fff", "stroke-width": 2.4 * k, "stroke-opacity": .7, "paint-order": "stroke" }, q.jibun)); });
       D.paper.concat(D.houses).forEach(function (h) { if (h.d > R) return; var p = w(un(h.c)), x = p[0] - O[0], y = p[1] - O[1]; marks.appendChild(S("circle", { cx: x, cy: y, r: 10 * k, fill: h.paper ? "#7048e8" : "#d9480f", stroke: "#fff", "stroke-width": 1.6 * k })); marks.appendChild(S("text", { x: x, y: y + 4 * k, "text-anchor": "middle", "font-size": 11 * k, "font-weight": 700, fill: "#fff" }, h.no)); });
+      (D.all || []).forEach(function (q) { var p = w(un(q.c)), x = p[0] - O[0], y = p[1] - O[1]; marks.appendChild(S("circle", { cx: x, cy: y, r: 10 * k, fill: OWN2[q.o.k], stroke: "#fff", "stroke-width": 1.6 * k })); marks.appendChild(S("text", { x: x, y: y + 4 * k, "text-anchor": "middle", "font-size": 11 * k, "font-weight": 700, fill: "#fff" }, q.no)); });
       putTiles();
     }
     function zoom(f) { v.w *= f; v.h *= f; if (v.w < 60) { v.h *= 60 / v.w; v.w = 60; } if (v.w > half[0] * 6) { var g = half[0] * 6 / v.w; v.w *= g; v.h *= g; } show(); }
@@ -304,6 +356,8 @@
     wrap.start = show;
     return wrap;
   }
+
+  var OWN = { pub: "#22b8ff", prv: "#ff4d4f", unk: "#aab4b1" }, OWN2 = { pub: "#0b6fc2", prv: "#c92a2a", unk: "#66716f" };
 
   /* ---- 화면 ---- */
   var $body, $msg, $rule;
@@ -343,17 +397,52 @@
     li.appendChild(a); li.appendChild(E("span", "m", h.d < 1 ? (h.own ? "부지 안" : "맞닿음") : Math.floor(h.d) + "m"));
     return li;
   }
+  function roadRow(q) {
+    var li = E("li"), n = E("span", "no", q.no); n.style.background = OWN2[q.o.k]; li.appendChild(n);
+    var a = E("div", "ad", (q.addr || q.jibun) + " "); a.appendChild(E("b", "", q.o.name + (q.o.co > 1 ? " · 공유 " + q.o.co + "명" : "")));
+    var jm = (q.info && q.info.reg && q.info.reg.lndcgrCodeNm) || (q.t === "road" ? "도로" : q.jibun.slice(-1)), x = ["지목 " + jm];
+    if (q.run >= 6 && !q.t) x.push("지도에 길이 지나감(현황도로로 보임)");
+    if (q.w) x.push("도로폭 약 " + (+q.w.toFixed(1)) + "m(지도 자료)"); else if (q.est) x.push("필지 폭 약 " + Math.max(1, Math.round(q.est)) + "m(모양으로 추정)");
+    a.appendChild(E("small", "", x.join(" · "))); li.appendChild(a);
+    if (q.touch && q.t) li.appendChild(E("span", "m", q.len >= 2 ? "약 " + Math.round(q.len) + "m 접함" : "모서리만"));
+    return li;
+  }
+  function legend(ls) { var lg = E("div", "hs-lg"); ls.forEach(function (x) { var t = E("span"), c = E("i"); c.style.background = x[0]; t.appendChild(c); t.appendChild(document.createTextNode(x[1])); lg.appendChild(t); }); return lg; }
+  function renderRoad(s, my) {
+    loadRoads(s, function (t) { if (my === token) $msg.textContent = t; }).then(function (D) {
+      if (my !== token) return; $msg.textContent = "";
+      var g = E("div", "hs-g"), m = drawMap(s, D, 80), lf = E("div"), sd = E("div"); lf.appendChild(m); lf.appendChild(m.note); lf.appendChild(legend([[OWN.pub, "국·공유지"], [OWN.prv, "개인·법인 등 사유지"], [OWN.unk, "확인 못함"]]));
+      g.appendChild(lf); g.appendChild(sd); $body.appendChild(g); m.start();
+      var real = D.adj.filter(function (q) { return q.len >= 2; }), act = D.act.filter(function (q) { return q.by; }), t = E("p", "hs-n"), sum = function (l) { var c = {}, o = []; l.forEach(function (q) { if (!c[q.o.name]) o.push(q.o.name); c[q.o.name] = (c[q.o.name] || 0) + 1; }); return o.map(function (k) { return k + " " + c[k]; }).join(" · "); };
+      var bad = function (l) { return l.filter(function (q) { return q.o.k === "prv"; }).length; }, unk = D.all.filter(function (q) { return q.o.k === "unk"; }).length;
+      t.appendChild(E("b", "", real.length ? "도로에 접함" : act.length ? "현황도로에 접함" : D.wat.length ? "도로 없음 · 구거 등에 접함" : D.adj.length ? "도로에 모서리만 닿음" : "접한 도로 없음")); t.firstChild.style.fontSize = "21px"; t.firstChild.style.margin = "0"; sd.appendChild(t);
+      var first = real.length ? real : act.length ? act : D.wat; if (first.length) sd.appendChild(E("p", "hs-k", "접한 필지 " + first.length + "곳: " + sum(first)));
+      var w = "";
+      if (real.length) w = bad(real) === real.length ? "접한 도로가 모두 사유지입니다. 토지사용승낙이 필요한지 확인해 주세요." : bad(real) ? "국·공유 도로와 사유 도로에 함께 접합니다. 어느 쪽으로 진입할지 확인해 주세요." : real.every(function (q) { return q.o.k === "pub"; }) ? "접한 도로는 모두 국·공유지입니다." : "일부 도로의 소유구분을 확인하지 못했습니다.";
+      else if (act.length) w = "지목이 도로인 땅에는 접하지 않지만 지도에 길이 있습니다. 현황도로로 인정되는지와 토지사용승낙이 필요한지 확인해 주세요.";
+      else if (D.wat.length) w = "구거·제방·하천을 지나야 할 수 있습니다. 점용허가로 진입할 수 있는지 확인해 주세요.";
+      else w = "접한 도로를 찾지 못했습니다. 맹지일 수 있으니 진입로를 따로 확인해 주세요.";
+      sd.appendChild(E("p", "hs-w", w));
+      if (bad(D.next)) sd.appendChild(E("p", "hs-w", "이어지는 도로 중 사유지가 " + bad(D.next) + "필지 있습니다. 진입하는 길에 들어 있는지 지도에서 확인해 주세요."));
+      if (unk) sd.appendChild(E("p", "hs-w", "필지 " + unk + "곳은 소유구분을 확인하지 못했습니다. 단추를 다시 누르면 재조회합니다."));
+      if (D.noLine) sd.appendChild(E("p", "hs-w", "도로 지도 자료를 받지 못해 현황도로는 확인하지 못했습니다."));
+      if (D.cut) sd.appendChild(E("p", "hs-w", "주변 필지가 너무 많아 일부만 확인했습니다."));
+      [["접한 도로", D.adj], ["지도에 길이 있는 필지(현황도로)", D.act], ["접한 구거·제방·하천", D.wat], ["이어지는 도로(200m 안)", D.next]].forEach(function (x) { if (!x[1].length) return; sd.appendChild(E("p", "hs-h", x[0] + " " + x[1].length + "필지")); var u = E("ul", "hs-l"); x[1].forEach(function (q) { u.appendChild(roadRow(q)); }); sd.appendChild(u); });
+      $body.appendChild(E("p", "hs-f", "소유구분은 토지대장, 접한 길이는 연속지적도 기준이라 실제 측량과 다를 수 있습니다. 소유자 이름과 국유지 관리청은 제공되지 않으니 등기부등본이나 지자체에서 확인해 주세요. 도로폭과 현황도로는 지도 자료 기준이며, 개발행위허가의 진입도로 기준(폭 등)을 충족하는지는 지자체에 확인해야 합니다."));
+    }).catch(function (e) { if (my === token) $msg.textContent = "진입로를 불러오지 못했습니다: " + ((e && e.message) || "오류") + " — 단추를 다시 눌러 주세요."; });
+  }
   function render() {
     var s = sites[cur], my = ++token; $body.textContent = "";
-    Array.prototype.forEach.call(root.querySelectorAll(".hs-r"), function (b) { b.setAttribute("aria-pressed", +b.dataset.r === radius ? "true" : "false"); });
+    Array.prototype.forEach.call(root.querySelectorAll(".hs-r"), function (b) { b.setAttribute("aria-pressed", b.dataset.r === String(radius) ? "true" : "false"); });
     if (!radius || !s) { $msg.textContent = ""; return; }
-    $msg.textContent = "주변 필지와 건물을 불러오는 중…";
+    $msg.textContent = radius === "road" ? "주변 도로를 불러오는 중…" : "주변 필지와 건물을 불러오는 중…";
+    if (radius === "road") { renderRoad(s, my); return; }
     load(s, function (t) { if (my === token) $msg.textContent = t; }).then(function (D) {
       if (my !== token) return;
       $msg.textContent = ""; var R = radius, hs = D.houses.filter(function (h) { return h.d <= R; }), un = D.unknown.filter(function (h) { return h.d <= R; }), ot = D.other.filter(function (h) { return h.d <= R; }), pp = D.paper.filter(function (h) { return h.d <= R; });
       hs.concat(pp).forEach(function (h, i) { h.no = i + 1; });      // 고른 거리 안에서 1번부터, 대장만 있는 곳은 그 뒤로 이어서
       var multi = hs.filter(function (h) { return h.kind === "multi"; }).length, farm = hs.filter(function (h) { return h.farm && h.kind !== "multi"; }).length, single = hs.length - multi;
-      var g = E("div", "hs-g"), m = drawMap(s, D, R), side2 = E("div"); var lf = E("div"); lf.appendChild(m); lf.appendChild(m.note); var lg = E("div", "hs-lg"); [["#f76707", "주택"], ["#7048e8", "대장만 있는 주택"], ["#ffd400", "다른 용도 건물"], ["#aab4b1", "용도 자료 없음"]].forEach(function (x) { var t = E("span"), c = E("i"); c.style.background = x[0]; t.appendChild(c); t.appendChild(document.createTextNode(x[1])); lg.appendChild(t); }); lf.appendChild(lg); g.appendChild(lf); g.appendChild(side2); $body.appendChild(g); m.start();
+      var g = E("div", "hs-g"), m = drawMap(s, D, R), side2 = E("div"); var lf = E("div"); lf.appendChild(m); lf.appendChild(m.note); lf.appendChild(legend([["#f76707", "주택"], ["#7048e8", "대장만 있는 주택"], ["#ffd400", "다른 용도 건물"], ["#aab4b1", "용도 자료 없음"]])); g.appendChild(lf); g.appendChild(side2); $body.appendChild(g); m.start();
       var n = E("p", "hs-n", "부지 경계에서 " + R + "m 안 주택"); n.appendChild(E("b", "", hs.length)); n.appendChild(document.createTextNode("호" + (pp.length ? " + 대장만 있는 곳 " + pp.length + "호" : ""))); side2.appendChild(n);
       side2.appendChild(E("p", "hs-k", "단독주택 " + single + (farm ? "(농가주택 " + farm + " 포함)" : "") + " · 공동주택 " + multi + (ot.length ? " · 다른 용도 " + ot.length + "동" : "") + (un.length ? " · 용도 확인 필요 " + un.length + "동" : "")));
       side2.appendChild(E("p", "hs-w", verdict(s, R, hs.length, pp.length + un.length)));
@@ -372,11 +461,12 @@
     show: function (results, a) {
       api = a; token++; if (root && root.parentNode) root.parentNode.removeChild(root); root = null; radius = 0; cur = 0;
       sites = group(results || []); if (!sites.length) return;
-      root = E("div", "hs"); root.appendChild(E("h3", "", "주변 주택 수 확인"));
-      root.appendChild(E("p", "hs-d", "거리를 누르면 부지 경계에서 그 거리 안에 있는 단독주택·공동주택을 찾아 지도에 보여 줍니다." + (results.length > 1 ? " 서로 " + JOIN + "m 이내인 필지는 한 부지로 묶습니다." : "")));
+      root = E("div", "hs"); root.appendChild(E("h3", "", "주변 주택 · 진입로 확인"));
+      root.appendChild(E("p", "hs-d", "거리를 누르면 부지 경계에서 그 거리 안에 있는 단독주택·공동주택을 찾아 지도에 보여 줍니다. 진입로를 누르면 접한 도로와 소유구분을 보여 줍니다." + (results.length > 1 ? " 서로 " + JOIN + "m 이내인 필지는 한 부지로 묶습니다." : "")));
       var bar = E("div", "hs-bar");
       if (sites.length > 1) { var sl = E("select"); sl.setAttribute("aria-label", "부지 선택"); sites.forEach(function (s, i) { var o = E("option", "", "부지 " + (i + 1) + " · " + s.name); o.value = i; sl.appendChild(o); }); sl.addEventListener("change", function () { cur = +sl.value; drawRule(sites[cur]); render(); }); bar.appendChild(sl); }
       RADII.forEach(function (r) { var b = E("button", "chip hs-r", r + "m"); b.type = "button"; b.dataset.r = r; b.setAttribute("aria-pressed", "false"); b.addEventListener("click", function () { radius = r; render(); }); bar.appendChild(b); });
+      var rb = E("button", "chip hs-r", "진입로"); rb.type = "button"; rb.dataset.r = "road"; rb.setAttribute("aria-pressed", "false"); rb.addEventListener("click", function () { radius = "road"; render(); }); bar.appendChild(rb);
       $msg = E("span", "p4-prog"); $msg.setAttribute("role", "status"); bar.appendChild($msg); root.appendChild(bar);
       $rule = E("div", "hs-o"); root.insertBefore($rule, bar); $body = E("div"); root.appendChild($body); a.host.parentNode.insertBefore(root, a.host.nextSibling); drawRule(sites[0]);
     },
