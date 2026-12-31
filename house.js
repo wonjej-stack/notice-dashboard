@@ -19,7 +19,7 @@
     ".hs-n{font-size:15px;margin:0 0 2px}.hs-n b{font-size:28px;color:var(--accent);margin:0 3px}.hs-k{color:var(--text);font-size:13px;margin:0 0 8px}" +
     ".hs-w{font-size:13px;border-left:3px solid #d97a1c;padding:2px 0 2px 10px;margin:8px 0}.hs-l{list-style:none;margin:8px 0;padding:0;max-height:250px;overflow:auto;border-top:1px solid var(--line)}" +
     ".hs-l li{display:flex;gap:8px;align-items:baseline;padding:7px 2px;border-bottom:1px solid var(--line);font-size:13px}.hs-l .no{flex:none;min-width:22px;height:22px;line-height:22px;text-align:center;border-radius:11px;background:#d9480f;color:#fff;font-size:12px;font-weight:700}" +
-    ".hs-l .no.u{background:#66716f}.hs-l .no.p{background:#7048e8}.hs-o{font-size:13px;margin:0 0 10px}.hs-o b{display:inline-block;background:var(--accent-soft);color:var(--accent);border-radius:6px;padding:4px 10px;margin-right:6px}.hs-o details{margin-top:6px;color:var(--muted)}.hs-o summary{cursor:pointer}.hs-o p{margin:4px 0}.hs-l .ad{flex:1;min-width:0}.hs-l small{display:block;color:var(--muted)}.hs-l .m{flex:none;font-weight:600}.hs-f{color:var(--muted);font-size:12px;line-height:1.6;margin:10px 0 0}";
+    ".hs-l .no.u{background:#66716f}.hs-l .no.p{background:#7048e8}.hs-o{font-size:13px;margin:0 0 10px}.hs-o b{display:inline-block;background:var(--accent-soft);color:var(--accent);border-radius:6px;padding:4px 10px;margin-right:6px}.hs-o details{margin-top:6px;color:var(--muted)}.hs-o summary{cursor:pointer}.hs-o p{margin:4px 0}.hs-l .ad{flex:1;min-width:0}.hs-l small{display:block;color:var(--muted)}.hs-l .m{flex:none;font-weight:600}.hs-a{font-size:12px;margin:0 0 8px;max-height:220px;overflow:auto}.hs-a summary{cursor:pointer;color:var(--muted)}.hs-a div{padding:3px 0;border-bottom:1px solid var(--line)}.hs-f{color:var(--muted);font-size:12px;line-height:1.6;margin:10px 0 0}";
   document.head.appendChild(st);
 
   /* ---- 거리 계산(미터 평면) ---- */
@@ -102,7 +102,7 @@
     return out;
   }
   /* 건축물대장 표제부(공공데이터포털 · 국토교통부 건축HUB). 접속이 안 되거나 승인 전이면 브이월드 용도별건물정보로 대신한다 */
-  var hub = { off: false, ok: false, why: "" };
+  var hub = { off: false, ok: false, why: "", bad: 0 };
   function ledger(pnu) {
     var k = api.ekey; if (/%[0-9A-Fa-f]{2}/.test(k)) { try { k = decodeURIComponent(k); } catch (e) {} }
     var u = "https://apis.data.go.kr/1613000/BldRgstHubService/getBrTitleInfo?serviceKey=" + encodeURIComponent(k) + "&sigunguCd=" + pnu.slice(0, 5) + "&bjdongCd=" + pnu.slice(5, 10) + "&platGbCd=" + (pnu.charAt(10) === "2" ? "1" : "0") + "&bun=" + pnu.slice(11, 15) + "&ji=" + pnu.slice(15, 19) + "&numOfRows=100&pageNo=1&_type=json";
@@ -112,13 +112,15 @@
       var it = rs.body.items && rs.body.items.item; it = !it ? [] : Array.isArray(it) ? it : [it]; hub.ok = true;
       return it.map(function (o) {
         var etc = String(o.etcPurps || ""), main = String(o.mainPurpsCdNm || ""), x = use(o.mainPurpsCd, main); if (!x) x = use("", etc);
-        return { use: x, sub: /부속/.test(String(o.mainAtchGbCdNm || "")), farm: /농가|농어가/.test(etc + main), name: String(o.bldNm || "").trim() };
+        return { use: x, label: main || etc, sub: /부속/.test(String(o.mainAtchGbCdNm || "")), farm: /농가|농어가/.test(etc + main), name: String(o.bldNm || "").trim() };
       });
     });
   }
   function register(pnu) {
     if (hub.off || !api.ekey) return usage(pnu);
-    return ledger(pnu).catch(function (e) { hub.why = e.message; if (!hub.ok) hub.off = true; return usage(pnu); });
+    function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }      // 한꺼번에 물어 잠깐 거절되는 일이 있어 두 번까지 다시 묻는다
+    function again(n) { return ledger(pnu).then(function (x) { x.from = "대장"; return x; }).catch(function (e) { hub.why = e.message; if (hub.off) throw e; if (n) return wait(700 * (3 - n)).then(function () { return again(n - 1); }); if (!hub.ok && ++hub.bad >= 3) hub.off = true; throw e; }); }
+    return again(2).catch(function (e) { return usage(pnu).then(function (x) { x.from = "브이월드"; x.why = e.message; return x; }); });
   }
   function usage(pnu) {
     return api.call("ned/data/getBuildingUse", { pnu: pnu, numOfRows: 200, pageNo: 1 }).then(function (d) {
@@ -158,11 +160,11 @@
         if (q.near) q.d = dist(q.m, s.m);
         return q.pnu && q.d <= MAXR;
       }).sort(function (a, b) { return likely(b) - likely(a) || a.d - b.d; });
-      var ask = cand.slice(0, 500), done = 0; D.checked = ask.length; hub.off = false; hub.ok = false; hub.why = ""; if (cand.length > ask.length) D.cut = true;
+      var ask = cand.slice(0, 500), done = 0; D.checked = ask.length; hub.off = false; hub.ok = false; hub.why = ""; hub.bad = 0; if (cand.length > ask.length) D.cut = true;
       return api.pool(ask.map(function (q) { return function () {
-        return register(q.pnu).then(function (x) { q.reg = x; }, function (e) { if (e && e.code === "OVER_REQUEST_LIMIT") D.limit = true; D.miss++; }).then(function () { say("건축물대장 용도 확인 중 " + (++done) + " / " + ask.length); });
+        return register(q.pnu).then(function (x) { q.reg = x; }, function (e) { if (e && e.code === "OVER_REQUEST_LIMIT") D.limit = true; q.fail = (e && e.message) || "오류"; D.miss++; }).then(function () { say("건축물대장 용도 확인 중 " + (++done) + " / " + ask.length); });
       }; }), 8).then(function () {
-        D.src = hub.ok ? "건축물대장" : "브이월드 건물정보"; D.why = hub.off ? hub.why : "";
+        D.src = hub.ok ? "건축물대장" : "브이월드 건물정보"; D.why = hub.ok ? "" : hub.why; D.ask = ask; D.weak = hub.ok ? ask.filter(function (q) { return q.fail || (q.reg && q.reg.from !== "대장"); }).length : 0;
         D.parcels.forEach(function (q) { q.home = (q.reg || []).some(function (x) { return !x.sub && (x.use === "single" || x.use === "multi"); }); });
         function borrow(q) {      // 집이 두 필지에 걸쳐 있어 건물 모양이 옆 필지에 붙은 경우: 두 번 세지 않도록 맞닿은 건물을 가져온다
           var hit = null; D.parcels.forEach(function (o) { if (o === q || o.home || boxGap(o.b, q.b) > 1) return; o.bl.forEach(function (b) { if (b.used || b.use === "other") return; if (boxGap(box(b.m), q.b) <= 1 && dist(b.m, q.m) <= 1 && (!hit || b.a > hit.a)) hit = b; }); });
@@ -182,7 +184,7 @@
         });
         var by = function (a, b) { return a.d - b.d; }; D.houses.sort(by); D.paper.sort(by); D.unknown.sort(by);
         D.houses.forEach(function (h, i) { h.no = i + 1; });
-        if (!D.cut && !D.limit) s.data = D;
+        if (!D.cut && !D.limit && !D.miss && !D.weak) s.data = D;      // 빠진 곳이 있으면 다음에 누를 때 다시 조회한다
         return D;
       });
     });
@@ -248,7 +250,7 @@
 
   /* ---- 화면 ---- */
   var $body, $msg, $rule;
-  function ruleText(o) { var r = o.rule; return o.org + " " + (r.many ? "최대 " : "") + r.m.toLocaleString("ko-KR") + "m 시행중" + (r.n ? " (주택 " + r.n + "호 이상일 때)" : ""); }
+  function ruleText(o) { var r = o.rule; return o.org + " " + (r.many ? "최대 " : "") + r.m.toLocaleString("ko-KR") + "m 시행중"; }
   function drawRule(s) {      // 시행중 조례 요약에 적힌 주택 이격거리
     $rule.textContent = ""; if (!s || !window.ordinHouseRule) return;
     if (!s.rq) s.rq = window.ordinHouseRule(s.parcels[0].addr).then(function (o) { s.rule = o; }, function () { s.rq = null; });
@@ -268,6 +270,14 @@
     if (n >= need) return own ? t + "에 해당합니다. 현장과 전입 여부를 확인해 주세요." : t + "입니다. 해당 지자체 조례의 기준 호수와 거리를 확인해 주세요.";
     if (n + extra >= need) return "확인된 주택은 " + need + "호 미만이지만, 대장만 있거나 용도를 모르는 건물까지 더하면 " + t + (own ? "에 해당할 수 있습니다." : "일 수 있습니다.");
     return "확인된 주택은 " + need + "호 미만입니다. 현장과 건축물대장으로 한 번 더 확인해 주세요.";
+  }
+  function asked(D, R) {      // 필지마다 대장을 물어본 결과(왜 빠졌는지 직접 확인할 수 있게)
+    var d = E("details", "hs-a"); d.appendChild(E("summary", "", "필지별 조회 결과 보기"));
+    D.ask.filter(function (q) { return q.d <= R; }).sort(function (a, b) { return a.jibun.localeCompare(b.jibun, "ko", { numeric: true }); }).forEach(function (q) {
+      var g = q.reg, t = q.fail ? "조회 실패: " + q.fail : !g.length ? (g.from === "브이월드" ? "브이월드에 자료 없음(건축물대장은 확인 못 함)" : "대장 없음") : g.map(function (x) { return (x.use === "multi" ? "공동주택" : x.use === "single" ? (x.farm ? "농가주택" : "단독주택") : (x.label || "주택 아님")) + (x.sub ? "(부속)" : ""); }).join(", ");
+      d.appendChild(E("div", "", q.jibun + " — " + t + (g && g.from === "브이월드" ? " [브이월드]" : "") + (q.bl.length ? " · 지도 건물 " + q.bl.length + "동" : "")));
+    });
+    return d;
   }
   function row(h, unk) {
     var li = E("li"), a = E("div", "ad", h.addr + (h.name ? " · " + h.name : ""));
@@ -290,6 +300,8 @@
       side2.appendChild(E("p", "hs-k", "단독주택 " + single + (farm ? "(농가주택 " + farm + " 포함)" : "") + " · 공동주택 " + multi + (un.length ? " · 용도 확인 필요 " + un.length + "동" : "")));
       side2.appendChild(E("p", "hs-w", verdict(s, R, hs.length, pp.length + un.length)));
       side2.appendChild(E("p", "hs-k", "용도 확인: " + D.src + (D.why ? " (건축물대장 연결 안 됨: " + D.why + ")" : "") + " · 확인한 필지 " + D.checked + "곳"));
+      side2.appendChild(asked(D, R));
+      if (D.weak) side2.appendChild(E("p", "hs-w", "필지 " + D.weak + "곳은 건축물대장이 응답하지 않았습니다. 거리 단추를 다시 누르면 재조회합니다."));
       if (D.limit) side2.appendChild(E("p", "hs-w", "오늘 조회 한도를 넘어 일부 필지를 확인하지 못했습니다. 실제보다 적게 나올 수 있습니다."));
       else if (D.miss) side2.appendChild(E("p", "hs-w", "필지 " + D.miss + "곳은 대장 용도를 확인하지 못해 건물 지도의 용도로만 셌습니다."));
       if (D.cut) side2.appendChild(E("p", "hs-w", "주변 필지나 건물이 너무 많아 일부만 확인했습니다. 실제보다 적게 나올 수 있습니다."));
