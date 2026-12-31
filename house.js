@@ -1,0 +1,291 @@
+/* 주변 주택 확인: 지번 검토 결과의 필지들을 한 부지로 묶어, 경계에서 100·150·200m 안의 주택 수를 세고 지도에 보여 준다.
+   자료: 브이월드(국토교통부) 연속지적도·건축물정보·용도별건물정보. 조회한 자료는 화면에만 쓰고 저장하지 않는다.
+   세는 기준(이격거리 고시 제2026-235호 해설 기준): 부지 경계 ↔ 주택 외벽 최단 수평거리, 건축물 1동 = 1호. */
+(function () {
+  "use strict";
+  var MAXR = 200, RADII = [100, 150, 200], JOIN = 20, NS = "http://www.w3.org/2000/svg";
+  var root = null, api = null, sites = [], cur = 0, radius = 0, token = 0, sat = true;
+  function E(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
+  function S(t, a, x) { var e = document.createElementNS(NS, t); for (var k in a) e.setAttribute(k, a[k]); if (x != null) e.textContent = x; return e; }
+
+  var st = document.createElement("style");
+  st.textContent =
+    ".hs{margin-top:16px;border-top:1px solid var(--line);padding-top:14px}.hs h3{font-size:15px;margin:0 0 4px}.hs .hs-d{color:var(--muted);font-size:13px;margin:0 0 10px}" +
+    ".hs-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}.hs-bar select{font:inherit;font-size:13px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--text);max-width:100%}" +
+    ".hs-g{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:16px}@media(max-width:800px){.hs-g{grid-template-columns:minmax(0,1fr)}}" +
+    ".hs-map{position:relative;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#dfe5e1;height:460px}@media(max-width:800px){.hs-map{height:340px}}.hs-map svg{display:block;width:100%;height:100%;cursor:grab;touch-action:pan-y}" +
+    ".hs-z{position:absolute;right:8px;top:8px;display:flex;gap:4px}.hs-z button{font:inherit;font-size:13px;font-weight:600;min-width:34px;height:34px;padding:0 9px;border:1px solid #c9d1ce;border-radius:6px;background:#fff;color:#1a2321;cursor:pointer}" +
+    ".hs-cr{position:absolute;left:6px;bottom:4px;font-size:11px;color:#fff;text-shadow:0 0 3px #000,0 0 3px #000;pointer-events:none}" +
+    ".hs-n{font-size:15px;margin:0 0 2px}.hs-n b{font-size:28px;color:var(--accent);margin:0 3px}.hs-k{color:var(--text);font-size:13px;margin:0 0 8px}" +
+    ".hs-w{font-size:13px;border-left:3px solid #d97a1c;padding:2px 0 2px 10px;margin:8px 0}.hs-l{list-style:none;margin:8px 0;padding:0;max-height:250px;overflow:auto;border-top:1px solid var(--line)}" +
+    ".hs-l li{display:flex;gap:8px;align-items:baseline;padding:7px 2px;border-bottom:1px solid var(--line);font-size:13px}.hs-l .no{flex:none;min-width:22px;height:22px;line-height:22px;text-align:center;border-radius:11px;background:#d9480f;color:#fff;font-size:12px;font-weight:700}" +
+    ".hs-l .no.u{background:#66716f}.hs-l .ad{flex:1;min-width:0}.hs-l small{display:block;color:var(--muted)}.hs-l .m{flex:none;font-weight:600}.hs-f{color:var(--muted);font-size:12px;line-height:1.6;margin:10px 0 0}";
+  document.head.appendChild(st);
+
+  /* ---- 거리 계산(미터 평면) ---- */
+  function proj(lat0, lon0) {
+    var p = lat0 * Math.PI / 180, ky = 111132.954 - 559.822 * Math.cos(2 * p) + 1.175 * Math.cos(4 * p), kx = 111412.84 * Math.cos(p) - 93.5 * Math.cos(3 * p);
+    return function (c) { return [(c[0] - lon0) * kx, (c[1] - lat0) * ky]; };
+  }
+  function toM(polys, f) { return polys.map(function (pg) { return pg.map(function (r) { return r.map(f); }); }); }
+  function box(ms) { var b = [1e12, 1e12, -1e12, -1e12]; ms.forEach(function (pg) { pg[0].forEach(function (c) { if (c[0] < b[0]) b[0] = c[0]; if (c[1] < b[1]) b[1] = c[1]; if (c[0] > b[2]) b[2] = c[0]; if (c[1] > b[3]) b[3] = c[1]; }); }); return b; }
+  function boxGap(a, b) { var dx = Math.max(0, a[0] - b[2], b[0] - a[2]), dy = Math.max(0, a[1] - b[3], b[1] - a[3]); return Math.sqrt(dx * dx + dy * dy); }
+  function inRing(p, r) { var c = false; for (var i = 0, j = r.length - 1; i < r.length; j = i++) if (((r[i][1] > p[1]) !== (r[j][1] > p[1])) && (p[0] < (r[j][0] - r[i][0]) * (p[1] - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0])) c = !c; return c; }
+  function inside(p, ms) { return ms.some(function (pg) { if (!pg.length || !inRing(p, pg[0])) return false; for (var i = 1; i < pg.length; i++) if (inRing(p, pg[i])) return false; return true; }); }
+  function pSeg(p, a, b) { var dx = b[0] - a[0], dy = b[1] - a[1], l = dx * dx + dy * dy, t = l ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l)) : 0, x = a[0] + t * dx - p[0], y = a[1] + t * dy - p[1]; return x * x + y * y; }
+  function side(a, b, c) { return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]); }
+  function cross(a, b, c, d) { return side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0; }
+  function dist(A, B) {
+    if (!A.length || !B.length) return Infinity;
+    if (inside(A[0][0][0], B) || inside(B[0][0][0], A)) return 0;
+    var m = Infinity;
+    A.forEach(function (pa) { pa.forEach(function (ra) { B.forEach(function (pb) { pb.forEach(function (rb) {
+      for (var i = 0; i + 1 < ra.length; i++) for (var j = 0; j + 1 < rb.length; j++) {
+        if (cross(ra[i], ra[i + 1], rb[j], rb[j + 1])) { m = 0; return; }
+        m = Math.min(m, pSeg(ra[i], rb[j], rb[j + 1]), pSeg(ra[i + 1], rb[j], rb[j + 1]), pSeg(rb[j], ra[i], ra[i + 1]), pSeg(rb[j + 1], ra[i], ra[i + 1]));
+      }
+    }); }); }); });
+    return Math.sqrt(m);
+  }
+  function areaM(ms) { var s = 0; ms.forEach(function (pg) { var r = pg[0], a = 0; for (var i = 0; i + 1 < r.length; i++) a += r[i][0] * r[i + 1][1] - r[i + 1][0] * r[i][1]; s += Math.abs(a) / 2; }); return s; }
+  function center(ms) {      // 가장 큰 조각의 무게중심. 오목한 모양이라 밖으로 나가면 상자 안의 안쪽 점을 찾는다
+    var pg = ms.slice().sort(function (a, b) { return areaM([b]) - areaM([a]); })[0], r = pg[0], a = 0, x = 0, y = 0, o = r[0];
+    for (var i = 0; i + 1 < r.length; i++) { var x0 = r[i][0] - o[0], y0 = r[i][1] - o[1], x1 = r[i + 1][0] - o[0], y1 = r[i + 1][1] - o[1], k = x0 * y1 - x1 * y0; a += k; x += (x0 + x1) * k; y += (y0 + y1) * k; }
+    var c = a ? [x / (3 * a) + o[0], y / (3 * a) + o[1]] : r[0].slice();
+    if (inside(c, [pg])) return c;
+    var b = box([pg]); for (var n = 2; n < 14; n++) for (var u = 1; u < n; u++) for (var v = 1; v < n; v++) { var q = [b[0] + (b[2] - b[0]) * u / n, b[1] + (b[3] - b[1]) * v / n]; if (inside(q, [pg])) return q; }
+    return c;
+  }
+
+  /* ---- 검토한 필지를 부지로 묶기: 사이가 20m 이내면(도로·구거를 사이에 둔 경우 포함) 한 부지 ---- */
+  function group(results) {
+    var ps = [], seen = {};
+    results.forEach(function (r) { if (!r.polys || !r.polys.length) return; var k = r.pnu || r.addr; if (seen[k]) return; seen[k] = 1; ps.push({ addr: r.addr, pnu: r.pnu, polys: r.polys }); });
+    if (!ps.length) return [];
+    var c0 = ps[0].polys[0][0][0], f = proj(c0[1], c0[0]), id = ps.map(function (_, i) { return i; });
+    ps.forEach(function (p) { p.m0 = toM(p.polys, f); p.b0 = box(p.m0); });
+    function find(i) { while (id[i] !== i) i = id[i]; return i; }
+    for (var i = 0; i < ps.length; i++) for (var j = i + 1; j < ps.length; j++) if (find(i) !== find(j) && boxGap(ps[i].b0, ps[j].b0) <= JOIN && dist(ps[i].m0, ps[j].m0) <= JOIN) id[find(j)] = find(i);
+    var by = {}, out = [];
+    ps.forEach(function (p, i) { var k = find(i); if (!by[k]) out.push(by[k] = { parcels: [] }); by[k].parcels.push(p); });
+    out.forEach(function (s) {
+      var c = s.parcels[0].polys[0][0][0]; s.f = proj(c[1], c[0]); s.ll = []; s.parcels.forEach(function (p) { s.ll = s.ll.concat(p.polys); });
+      s.m = toM(s.ll, s.f); s.name = s.parcels[0].addr + (s.parcels.length > 1 ? " 외 " + (s.parcels.length - 1) + "필지" : "");
+    });
+    return out;
+  }
+
+  /* ---- 조회 ---- */
+  function layer(id, s, geo) {      // 부지를 둘러싼 네모 안의 도형을 여러 쪽에 나눠 받는다
+    var xs = [], ys = []; s.ll.forEach(function (pg) { pg[0].forEach(function (c) { xs.push(c[0]); ys.push(c[1]); }); });
+    var o = s.f([0, 0]), u = s.f([1, 1]), px = (MAXR + 15) / (u[0] - o[0]), py = (MAXR + 15) / (u[1] - o[1]);
+    var bb = [Math.min.apply(null, xs) - px, Math.min.apply(null, ys) - py, Math.max.apply(null, xs) + px, Math.max.apply(null, ys) + py].map(function (n) { return n.toFixed(6); }).join(",");
+    var all = [], cut = false;
+    function page(n) {
+      return api.call("data", { service: "data", request: "GetFeature", version: "2.0", data: id, geomFilter: "BOX(" + bb + ")", size: 1000, page: n, crs: "EPSG:4326", geometry: "true", attribute: "true" }).then(function (d) {
+        var r = api.check(d), fs = api.feats(r), tot = +((r.page && r.page.total) || 1); all = all.concat(fs);
+        if (n < tot && fs.length) { if (n >= 5) { cut = true; return; } return page(n + 1); }
+      });
+    }
+    return page(1).then(function () { all.cut = cut; return all; });
+  }
+  function use(code, name) {      // 01 단독주택, 02 공동주택(공동주택의 부대·복리시설 02004~02006은 집이 아니다)
+    code = String(code || ""); name = String(name || "");
+    if (/^0200[456]$/.test(code) || /부대시설|복리시설|생활편익/.test(name)) return "other";
+    if (/^02/.test(code) || /공동주택|아파트|연립주택|다세대|기숙사/.test(name)) return "multi";
+    if (/^01/.test(code) || /단독주택|다가구|다중주택|농가\s*주택|농어가|공관/.test(name)) return "single";
+    return code || name ? "other" : "";
+  }
+  function rowsOf(o, out) {      // 용도별건물정보 응답에서 건물 줄만 찾는다
+    if (Array.isArray(o)) o.forEach(function (x) { rowsOf(x, out); });
+    else if (o && typeof o === "object") { var ks = Object.keys(o); if (ks.some(function (k) { return /PrposCode/i.test(k); })) out.push(o); else ks.forEach(function (k) { rowsOf(o[k], out); }); }
+    return out;
+  }
+  /* 건축물대장 표제부(공공데이터포털 · 국토교통부 건축HUB). 접속이 안 되거나 승인 전이면 브이월드 용도별건물정보로 대신한다 */
+  var hub = { off: false, ok: false, why: "" };
+  function ledger(pnu) {
+    var k = api.ekey; if (/%[0-9A-Fa-f]{2}/.test(k)) { try { k = decodeURIComponent(k); } catch (e) {} }
+    var u = "https://apis.data.go.kr/1613000/BldRgstHubService/getBrTitleInfo?serviceKey=" + encodeURIComponent(k) + "&sigunguCd=" + pnu.slice(0, 5) + "&bjdongCd=" + pnu.slice(5, 10) + "&platGbCd=" + (pnu.charAt(10) === "2" ? "1" : "0") + "&bun=" + pnu.slice(11, 15) + "&ji=" + pnu.slice(15, 19) + "&numOfRows=100&pageNo=1&_type=json";
+    return fetch(u).then(function (r) { return r.text().then(function (t) { if (!r.ok) throw new Error("응답 " + r.status); return t; }); }).then(function (t) {
+      var d; try { d = JSON.parse(t); } catch (e) { throw new Error((/<(?:returnAuthMsg|errMsg|returnReasonCode)>([^<]+)/.exec(t) || [])[1] || "응답 형식 오류"); }
+      var rs = d && d.response, h = (rs && rs.header) || {}; if (!rs || !rs.body || (h.resultCode && !/^0+$/.test(String(h.resultCode)))) throw new Error(h.resultMsg || "응답 형식 오류");
+      var it = rs.body.items && rs.body.items.item; it = !it ? [] : Array.isArray(it) ? it : [it]; hub.ok = true;
+      return it.map(function (o) {
+        var etc = String(o.etcPurps || ""), main = String(o.mainPurpsCdNm || ""), x = use(o.mainPurpsCd, main); if (!x) x = use("", etc);
+        return { use: x, sub: /부속/.test(String(o.mainAtchGbCdNm || "")), farm: /농가|농어가/.test(etc + main), name: String(o.bldNm || "").trim() };
+      });
+    });
+  }
+  function register(pnu) {
+    if (hub.off || !api.ekey) return usage(pnu);
+    return ledger(pnu).catch(function (e) { hub.why = e.message; if (!hub.ok) hub.off = true; return usage(pnu); });
+  }
+  function usage(pnu) {
+    return api.call("ned/data/getBuildingUse", { pnu: pnu, numOfRows: 200, pageNo: 1 }).then(function (d) {
+      var er = (d && d.response && d.response.status === "ERROR" && d.response.error) || (d && d.error); if (er) { var e = new Error(er.text || er.code || "오류"); e.code = er.code; throw e; }
+      var seen = {}, out = [];
+      rowsOf(d, []).forEach(function (o) {
+        var g = function (re) { var k = Object.keys(o).filter(function (x) { return re.test(x); })[0]; return k ? String(o[k] == null ? "" : o[k]).trim() : ""; };
+        var key = JSON.stringify(o); if (seen[key]) return; seen[key] = 1;
+        if (o.pnu && String(o.pnu) !== pnu) return;
+        var nm = g(/^detailPrposCodeNm$/i) + " " + g(/^mainPrposCodeNm$/i);
+        out.push({ use: use(g(/^detailPrposCode$/i) || g(/^mainPrposCode$/i), nm.trim()), sub: /부속/.test(g(/MainAt+achSeCodeNm$/i)), farm: /농가|농어가/.test(JSON.stringify(o)), name: g(/^buldNm$/i) });
+      });
+      return out;
+    });
+  }
+  function load(s, say) {
+    if (s.data) return Promise.resolve(s.data);
+    return Promise.all([layer("LP_PA_CBND_BUBUN", s), layer("LT_C_BLDGINFO", s)]).then(function (r) {
+      var sb = box(s.m), D = { houses: [], unknown: [], parcels: [], miss: 0, cut: r[0].cut || r[1].cut }, own = {};
+      s.parcels.forEach(function (p) { own[p.pnu] = 1; });
+      r[0].forEach(function (f) {
+        var ll = api.rings(f.geometry), p = f.properties || {}; if (!ll.length) return;
+        var m = toM(ll, s.f), b = box(m); D.parcels.push({ pnu: String(p.pnu || ""), jibun: String(p.jibun || ""), addr: String(p.addr || ""), ll: ll, m: m, b: b, bl: [], own: !!own[p.pnu], near: boxGap(b, sb) <= MAXR });
+      });
+      var loose = [];
+      r[1].forEach(function (f) {
+        var ll = api.rings(f.geometry), p = f.properties || {}; if (!ll.length) return;
+        var m = toM(ll, s.f); if (boxGap(box(m), sb) > MAXR) return;
+        var d = dist(m, s.m); if (d > MAXR) return;
+        var c = center(m), b = { ll: ll, m: m, d: d, a: areaM(m), use: use(p.usability, ""), name: String(p.bld_nm || "").trim() };
+        var pc = D.parcels.filter(function (q) { return c[0] >= q.b[0] && c[0] <= q.b[2] && c[1] >= q.b[1] && c[1] <= q.b[3] && inside(c, q.m); })[0];
+        if (pc) pc.bl.push(b); else loose.push(b);
+      });
+      loose.forEach(function (b) { if (b.use === "single" || b.use === "multi") D.houses.push(item(b, null, b.use)); else if (!b.use) D.unknown.push(item(b, null, "")); });
+      var cand = D.parcels.filter(function (q) {      // 집이 있을 만한 필지만 대장 용도를 확인한다: 주택·용도 미상 건물이 있거나 지목이 ‘대’
+        if (q.near && (q.bl.length || /대$/.test(q.jibun))) q.d = dist(q.m, s.m);
+        return q.pnu && q.d <= MAXR && (/대$/.test(q.jibun) || q.bl.some(function (b) { return b.use !== "other"; }));
+      }).sort(function (a, b) { return a.d - b.d; });
+      var ask = cand.slice(0, 300), done = 0; D.checked = ask.length; hub.off = false; hub.ok = false; hub.why = ""; if (cand.length > ask.length) D.cut = true;
+      return api.pool(ask.map(function (q) { return function () {
+        return register(q.pnu).then(function (x) { q.reg = x; }, function (e) { if (e && e.code === "OVER_REQUEST_LIMIT") D.limit = true; D.miss++; }).then(function () { say("건축물대장 용도 확인 중 " + (++done) + " / " + ask.length); });
+      }; }), 6).then(function () {
+        D.src = hub.ok ? "건축물대장" : "브이월드 건물정보"; D.why = hub.off ? hub.why : "";
+        D.parcels.forEach(function (q) { q.home = (q.reg || []).some(function (x) { return !x.sub && (x.use === "single" || x.use === "multi"); }); });
+        function borrow(q) {      // 집이 두 필지에 걸쳐 있어 건물 모양이 옆 필지에 붙은 경우: 두 번 세지 않도록 맞닿은 건물을 가져온다
+          var hit = null; D.parcels.forEach(function (o) { if (o === q || o.home || boxGap(o.b, q.b) > 1) return; o.bl.forEach(function (b) { if (b.used || b.use === "other") return; if (boxGap(box(b.m), q.b) <= 1 && dist(b.m, q.m) <= 1 && (!hit || b.a > hit.a)) hit = b; }); });
+          if (hit) hit.used = true; return hit;
+        }
+        D.parcels.sort(function (a, b) { return (b.home ? 1 : 0) - (a.home ? 1 : 0); }).forEach(function (q) {
+          var res = (q.reg || []).filter(function (x) { return !x.sub && (x.use === "single" || x.use === "multi"); });
+          var coded = q.bl.filter(function (b) { return !b.used && (b.use === "single" || b.use === "multi"); }), blank = q.bl.filter(function (b) { return !b.used && !b.use; });
+          var big = function (a, b) { return b.a - a.a; };
+          if (res.length) {      // 대장에 주택이 있으면 그 동수만큼만 센다(창고 등 부속건물이 섞이지 않게 큰 건물부터 짝짓는다)
+            var pool = coded.sort(big).concat(blank.sort(big));
+            res.forEach(function (x, i) { var b = pool[i] || borrow(q); if (b) D.houses.push(item(b, q, b.use || x.use, x)); else if (q.d <= MAXR) D.houses.push(item({ ll: q.ll, m: q.m, d: q.d, name: x.name, lot: true }, q, x.use, x)); });
+          } else {
+            coded.forEach(function (b) { D.houses.push(item(b, q, b.use)); });
+            if (!(q.reg && q.reg.length)) blank.forEach(function (b) { D.unknown.push(item(b, q, "")); });
+          }
+        });
+        var by = function (a, b) { return a.d - b.d; }; D.houses.sort(by); D.unknown.sort(by);
+        D.houses.forEach(function (h, i) { h.no = i + 1; });
+        if (!D.cut && !D.limit) s.data = D;
+        return D;
+      });
+    });
+  }
+  function item(b, q, kind, reg) { return { ll: b.ll, c: center(b.m), d: b.d, a: b.a, lot: !!b.lot, name: b.name, kind: kind, farm: !!(reg && reg.farm), own: !!(q && q.own), addr: q ? (q.addr || q.jibun) : "지번 확인 안 됨" }; }
+
+  /* ---- 지도: 브이월드 배경 위에 지적선·부지·범위·주택을 그린다 ---- */
+  function drawMap(s, D, R) {
+    var wrap = E("div", "hs-map"), sb = box(s.m), wM = Math.max(sb[2] - sb[0], sb[3] - sb[1]) + 2 * R + 40;
+    var lat = s.ll[0][0][0][1], z = 19, mpp; do { z--; mpp = 156543.034 * Math.cos(lat * Math.PI / 180) / Math.pow(2, z); } while (z > 13 && wM / mpp > 1400);
+    var N = 256 * Math.pow(2, z);
+    function w(c) { var q = c[1] * Math.PI / 180; return [(c[0] + 180) / 360 * N, (1 - Math.log(Math.tan(q) + 1 / Math.cos(q)) / Math.PI) / 2 * N]; }
+    var W = [1e12, 1e12, -1e12, -1e12]; s.ll.forEach(function (pg) { pg[0].forEach(function (c) { var p = w(c); W = [Math.min(W[0], p[0]), Math.min(W[1], p[1]), Math.max(W[2], p[0]), Math.max(W[3], p[1])]; }); });
+    var rp = R / mpp, cx = (W[0] + W[2]) / 2, cy = (W[1] + W[3]) / 2, O = [Math.floor(cx), Math.floor(cy)];
+    var half = [(W[2] - W[0]) / 2 + rp + 14, (W[3] - W[1]) / 2 + rp + 14], v = { x: cx - O[0], y: cy - O[1], w: half[0] * 2, h: half[1] * 2 }, home = JSON.stringify(v);
+    function path(ll) { return ll.map(function (pg) { return pg.map(function (r) { return "M" + r.map(function (c) { var p = w(c); return (p[0] - O[0]).toFixed(1) + " " + (p[1] - O[1]).toFixed(1); }).join("L") + "Z"; }).join(""); }).join(""); }
+    var svg = S("svg", { role: "img", "aria-label": s.name + " 주변 " + R + "m 지도", preserveAspectRatio: "xMidYMid meet" });
+    var tiles = S("g", {}), key = encodeURIComponent(api.key), loaded = {};
+    function putTiles() {      // 보이는 범위의 배경 조각만 받는다
+      if (api.demo) return;
+      var ar = (wrap.clientWidth || 600) / (wrap.clientHeight || 400), vw = Math.max(v.w, v.h * ar), vh = Math.max(v.h, v.w / ar), n = 0;
+      for (var tx = Math.floor((O[0] + v.x - vw / 2) / 256); tx <= (O[0] + v.x + vw / 2) / 256; tx++) for (var ty = Math.floor((O[1] + v.y - vh / 2) / 256); ty <= (O[1] + v.y + vh / 2) / 256; ty++) {
+        var id = (sat ? "s" : "b") + tx + "_" + ty; if (loaded[id] || n++ > 80) continue; loaded[id] = 1;
+        tiles.appendChild(S("image", { href: "https://api.vworld.kr/req/wmts/1.0.0/" + key + "/" + (sat ? "Satellite" : "Base") + "/" + z + "/" + ty + "/" + tx + (sat ? ".jpeg" : ".png"), x: tx * 256 - O[0], y: ty * 256 - O[1], width: 256.3, height: 256.3 }));
+      }
+    }
+    svg.appendChild(tiles);
+    var sp = path(s.ll), mid = "hsm" + (++token), big = { x: -1e4, y: -1e4, width: 2e4, height: 2e4 };
+    function rm(id2, inner) { var m = S("mask", { id: id2, maskUnits: "userSpaceOnUse", x: -1e4, y: -1e4, width: 2e4, height: 2e4 }); m.appendChild(S("path", { d: sp, fill: "#fff", stroke: "#fff", "stroke-width": 2 * rp, "stroke-linejoin": "round" })); if (inner) m.appendChild(S("path", { d: sp, fill: "#000", stroke: "#000", "stroke-width": 2 * rp - 2 * inner, "stroke-linejoin": "round" })); return m; }
+    var defs = S("defs", {}); defs.appendChild(rm(mid + "a", 0)); defs.appendChild(rm(mid + "b", 3)); svg.appendChild(defs);
+    function full(a) { var o = {}; for (var k in big) o[k] = big[k]; for (k in a) o[k] = a[k]; return S("rect", o); }
+    svg.appendChild(full({ fill: "#0e9f7a", "fill-opacity": .16, mask: "url(#" + mid + "a)" }));
+    var pg = S("path", { d: D.parcels.map(function (q) { return path(q.ll); }).join(""), fill: "none", stroke: sat ? "#fff8c4" : "#7a8783", "stroke-width": .8, "stroke-opacity": .8 }); svg.appendChild(pg);
+    svg.appendChild(full({ fill: "#00c896", mask: "url(#" + mid + "b)" }));
+    svg.appendChild(S("path", { d: sp, fill: "#19b38a", "fill-opacity": .45, stroke: "#fff", "stroke-width": 2.4 }));
+    var far = {}, marks = S("g", {});
+    D.unknown.filter(function (h) { return h.d <= R; }).forEach(function (h) { svg.appendChild(S("path", { d: path(h.ll), fill: "#aab4b1", "fill-opacity": .6, stroke: "#fff", "stroke-width": 1 })); });
+    D.houses.filter(function (h) { return h.d <= R; }).forEach(function (h) { svg.appendChild(S("path", { d: path(h.ll), fill: "#f76707", "fill-opacity": h.lot ? .3 : .7, stroke: "#fff", "stroke-width": 1.2 })); });
+    svg.appendChild(marks);
+    var inv = s.f([1, 1]), zero = s.f([0, 0]), kx = inv[0] - zero[0], ky = inv[1] - zero[1], ll0 = [-zero[0] / kx, -zero[1] / ky];
+    function un(c) { return [ll0[0] + c[0] / kx, ll0[1] + c[1] / ky]; }
+    function show() {
+      svg.setAttribute("viewBox", [v.x - v.w / 2, v.y - v.h / 2, v.w, v.h].join(" "));
+      var k = Math.max(v.w / (wrap.clientWidth || 600), v.h / (wrap.clientHeight || 400));      // 화면 1픽셀이 지도에서 몇 칸인지(글자 크기를 일정하게)
+      marks.textContent = "";
+      if (k * mpp < 1.6) D.parcels.forEach(function (q) { if (!q.near || areaM(q.m) / (mpp * k * mpp * k) < 1000) return; var p = w(un(center(q.m))); marks.appendChild(S("text", { x: p[0] - O[0], y: p[1] - O[1] + 4 * k, "text-anchor": "middle", "font-size": 11 * k, "font-weight": 600, fill: sat ? "#fff" : "#33403c", stroke: sat ? "#000" : "#fff", "stroke-width": 2.4 * k, "stroke-opacity": .7, "paint-order": "stroke" }, q.jibun)); });
+      D.houses.forEach(function (h) { if (h.d > R) return; var p = w(un(h.c)), x = p[0] - O[0], y = p[1] - O[1]; marks.appendChild(S("circle", { cx: x, cy: y, r: 10 * k, fill: "#d9480f", stroke: "#fff", "stroke-width": 1.6 * k })); marks.appendChild(S("text", { x: x, y: y + 4 * k, "text-anchor": "middle", "font-size": 11 * k, "font-weight": 700, fill: "#fff" }, h.no)); });
+      putTiles();
+    }
+    function zoom(f) { v.w *= f; v.h *= f; if (v.w < 60) { v.h *= 60 / v.w; v.w = 60; } if (v.w > half[0] * 6) { var g = half[0] * 6 / v.w; v.w *= g; v.h *= g; } show(); }
+    var drag = null;
+    svg.addEventListener("pointerdown", function (e) { drag = [e.clientX, e.clientY]; try { svg.setPointerCapture(e.pointerId); } catch (x) {} });
+    svg.addEventListener("pointermove", function (e) { if (!drag) return; var k = Math.max(v.w / wrap.clientWidth, v.h / wrap.clientHeight); v.x -= (e.clientX - drag[0]) * k; v.y -= (e.clientY - drag[1]) * k; drag = [e.clientX, e.clientY]; svg.setAttribute("viewBox", [v.x - v.w / 2, v.y - v.h / 2, v.w, v.h].join(" ")); });
+    ["pointerup", "pointercancel"].forEach(function (n) { svg.addEventListener(n, function () { if (drag) { drag = null; putTiles(); } }); });
+    wrap.appendChild(svg);
+    var zb = E("div", "hs-z");
+    [["+", "확대", function () { zoom(.7); }], ["−", "축소", function () { zoom(1.4); }], ["처음", "처음 위치로", function () { v = JSON.parse(home); show(); }], [sat ? "일반지도" : "위성", "배경 바꾸기", function () { sat = !sat; render(); }]].forEach(function (b) { var x = E("button", "", b[0]); x.type = "button"; x.title = b[1]; x.setAttribute("aria-label", b[1]); x.addEventListener("click", b[2]); zb.appendChild(x); });
+    wrap.appendChild(zb); wrap.appendChild(E("div", "hs-cr", "지도·지적: 브이월드(국토교통부)"));
+    wrap.start = show;
+    return wrap;
+  }
+
+  /* ---- 화면 ---- */
+  var $body, $msg;
+  function row(h, unk) {
+    var li = E("li"), a = E("div", "ad", h.addr + (h.name ? " · " + h.name : ""));
+    li.appendChild(E("span", "no" + (unk ? " u" : ""), unk ? "?" : h.no));
+    a.appendChild(E("small", "", (unk ? "용도 자료 없음" + (h.a ? " · 약 " + Math.round(h.a) + "㎡" : "") : h.kind === "multi" ? "공동주택" : h.farm ? "단독주택(농가주택)" : "단독주택") + (h.own ? " · 부지 안" : "") + (h.lot ? " · 건물 모양이 없어 필지 경계로 잰 거리" : "")));
+    li.appendChild(a); li.appendChild(E("span", "m", h.d < 1 ? (h.own ? "부지 안" : "맞닿음") : Math.floor(h.d) + "m"));
+    return li;
+  }
+  function render() {
+    var s = sites[cur], my = ++token; $body.textContent = "";
+    Array.prototype.forEach.call(root.querySelectorAll(".hs-r"), function (b) { b.setAttribute("aria-pressed", +b.dataset.r === radius ? "true" : "false"); });
+    if (!radius || !s) { $msg.textContent = ""; return; }
+    $msg.textContent = "주변 필지와 건물을 불러오는 중…";
+    load(s, function (t) { if (my === token) $msg.textContent = t; }).then(function (D) {
+      if (my !== token) return;
+      $msg.textContent = ""; var R = radius, hs = D.houses.filter(function (h) { return h.d <= R; }), un = D.unknown.filter(function (h) { return h.d <= R; });
+      var multi = hs.filter(function (h) { return h.kind === "multi"; }).length, farm = hs.filter(function (h) { return h.farm && h.kind !== "multi"; }).length, single = hs.length - multi;
+      var g = E("div", "hs-g"), m = drawMap(s, D, R), side2 = E("div"); g.appendChild(m); g.appendChild(side2); $body.appendChild(g); m.start();
+      var n = E("p", "hs-n", "부지 경계에서 " + R + "m 안 주택"); n.appendChild(E("b", "", hs.length)); n.appendChild(document.createTextNode("호")); side2.appendChild(n);
+      side2.appendChild(E("p", "hs-k", "단독주택 " + single + (farm ? "(농가주택 " + farm + " 포함)" : "") + " · 공동주택 " + multi + (un.length ? " · 용도 확인 필요 " + un.length + "동" : "")));
+      side2.appendChild(E("p", "hs-w", hs.length >= 5 ? "5호 이상입니다. 해당 지자체 조례의 기준 호수와 거리를 확인해 주세요." : un.length && hs.length + un.length >= 5 ? "확인된 주택은 5호 미만이지만, 용도를 모르는 건물까지 더하면 5호 이상일 수 있습니다." : "확인된 주택은 5호 미만입니다. 현장과 건축물대장으로 한 번 더 확인해 주세요."));
+      side2.appendChild(E("p", "hs-k", "용도 확인: " + D.src + (D.why ? " (건축물대장 연결 안 됨: " + D.why + ")" : "") + " · 확인한 필지 " + D.checked + "곳"));
+      if (D.limit) side2.appendChild(E("p", "hs-w", "오늘 조회 한도를 넘어 일부 필지를 확인하지 못했습니다. 실제보다 적게 나올 수 있습니다."));
+      else if (D.miss) side2.appendChild(E("p", "hs-w", "필지 " + D.miss + "곳은 대장 용도를 확인하지 못해 건물 지도의 용도로만 셌습니다."));
+      if (D.cut) side2.appendChild(E("p", "hs-w", "주변 필지나 건물이 너무 많아 일부만 확인했습니다. 실제보다 적게 나올 수 있습니다."));
+      if (hs.length || un.length) { var ul = E("ul", "hs-l"); hs.forEach(function (h) { ul.appendChild(row(h)); }); un.slice(0, 40).forEach(function (h) { ul.appendChild(row(h, true)); }); side2.appendChild(ul); }
+      $body.appendChild(E("p", "hs-f", "거리는 부지 경계에서 주택 외벽까지의 최단 직선거리이며 건축물 1동을 1호로 셉니다. 최근 1년간 전입 세대가 없는 주택은 규정상 제외되지만 공개 자료로는 알 수 없어 포함되어 있습니다. 대장에 없는 집은 빠질 수 있고, 농가주택은 단독주택 수에 포함되며, 대장에 농가주택이라고 적힌 경우만 따로 표시합니다. 1차 검토용이니 현장과 지자체에 확인해 주세요."));
+    }).catch(function (e) { if (my === token) $msg.textContent = "주변 주택을 불러오지 못했습니다: " + ((e && e.message) || "오류") + " — 거리 단추를 다시 눌러 주세요."; });
+  }
+  window.houseCheck = {
+    show: function (results, a) {
+      api = a; token++; if (root && root.parentNode) root.parentNode.removeChild(root); root = null; radius = 0; cur = 0;
+      sites = group(results || []); if (!sites.length) return;
+      root = E("div", "hs"); root.appendChild(E("h3", "", "주변 주택 수 확인"));
+      root.appendChild(E("p", "hs-d", "거리를 누르면 부지 경계에서 그 거리 안에 있는 단독주택·공동주택을 찾아 지도에 보여 줍니다." + (results.length > 1 ? " 서로 " + JOIN + "m 이내인 필지는 한 부지로 묶습니다." : "")));
+      var bar = E("div", "hs-bar");
+      if (sites.length > 1) { var sl = E("select"); sl.setAttribute("aria-label", "부지 선택"); sites.forEach(function (s, i) { var o = E("option", "", "부지 " + (i + 1) + " · " + s.name); o.value = i; sl.appendChild(o); }); sl.addEventListener("change", function () { cur = +sl.value; render(); }); bar.appendChild(sl); }
+      RADII.forEach(function (r) { var b = E("button", "chip hs-r", r + "m"); b.type = "button"; b.dataset.r = r; b.setAttribute("aria-pressed", "false"); b.addEventListener("click", function () { radius = r; render(); }); bar.appendChild(b); });
+      $msg = E("span", "p4-prog"); $msg.setAttribute("role", "status"); bar.appendChild($msg); root.appendChild(bar);
+      $body = E("div"); root.appendChild($body); a.host.parentNode.insertBefore(root, a.host.nextSibling);
+    },
+    _t: { dist: dist, proj: proj, group: group, use: use }
+  };
+})();

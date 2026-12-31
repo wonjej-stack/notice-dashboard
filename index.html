@@ -475,6 +475,7 @@ ul.list a, ul.list button.item { padding:12px 4px; }
 
 <script src="vworld-config.js"></script>
 <script src="eco-config.js"></script>
+<script src="house.js?v=1231a"></script>
 <script>
 (function () {
   var NEW_DAYS = 3;                       // 처음 발견한 지 며칠까지 NEW로 표시할지
@@ -2446,7 +2447,7 @@ ul.list a, ul.list button.item { padding:12px 4px; }
         .then(function (d) {
           var f = feats(check(d))[0];
           if (!f) { out.err = "지적도에서 이 필지를 찾지 못했습니다"; return out; }
-          var pr = f.properties || {}, polys = rings(f.geometry), flt = filterOf(polys);
+          var pr = f.properties || {}, polys = rings(f.geometry), flt = filterOf(polys); out.polys = polys; out.pnu = c.pnu || pr.pnu || "";
           var jb = String(pr.jibun || ""), mk = /([가-힣])$/.exec(jb);
           out.jimok = mk ? (JIMOK[mk[1]] || mk[1]) : "-"; out.area = polys.length ? areaOf(polys) : null;
           out.jiga = pr.jiga ? Number(pr.jiga) : null; out.jigaYear = pr.gosi_year || "";
@@ -2504,7 +2505,7 @@ ul.list a, ul.list button.item { padding:12px 4px; }
       var t = (e.clipboardData || window.clipboardData).getData("text");
       if (/\n/.test(t.trim())) { e.preventDefault(); addLines(t); }
     });
-    document.getElementById("p4-clear").addEventListener("click", function () { items = []; results = []; saveList(); renderList(); renderTable(); $prog.textContent = ""; });
+    document.getElementById("p4-clear").addEventListener("click", function () { items = []; results = []; saveList(); renderList(); renderTable(); houses([]); $prog.textContent = ""; });
 
     /* ---- 표 ---- */
     var GROUPS = [["dist", "zone", "용도지역·지구"], ["farm", "농림·산지"], ["env", "환경·보호"], ["heri", "국가유산"], ["risk", "재해·기타"]];
@@ -2625,11 +2626,14 @@ ul.list a, ul.list button.item { padding:12px 4px; }
       }
     }
 
+    /* ---- 주변 주택 수 확인(house.js): 검토가 끝난 필지의 경계를 넘긴다 ---- */
+    function houses(list) { if (window.houseCheck) window.houseCheck.show(list, { call: call, check: check, feats: feats, rings: rings, pool: pool, key: KEY, ekey: demo ? "" : (hasEco ? EKEY : ""), demo: demo, host: $res }); }
+
     /* ---- 검토시작 ---- */
     function fail(e) { var m = (e && e.message) || "오류"; if (e && /INCORRECT_KEY/.test(e.code || "")) m += " — 인증키를 발급받을 때 입력한 주소와 vworld-config.js의 domain 값이 같은지 확인해 주세요."; return m; }
     function runAll() {
       if (running || !items.length) return;
-      running = true; results = []; renderTable(); renderList(); var done = 0, stop = false;
+      running = true; results = []; renderTable(); renderList(); houses([]); var done = 0, stop = false;
       $prog.textContent = "0 / " + items.length + " 조회 중…";
       var chain = Promise.resolve();
       items.forEach(function (it) {
@@ -2647,7 +2651,7 @@ ul.list a, ul.list button.item { padding:12px 4px; }
           }).then(function () { done++; if (!stop) $prog.textContent = done + " / " + items.length + " 조회 중…"; renderTable(); });
         });
       });
-      chain.then(function () { running = false; renderList(); if (!stop) $prog.textContent = "완료 · " + results.length + "건 · 화면을 닫으면 결과는 지워집니다"; });
+      chain.then(function () { running = false; renderList(); houses(results); if (!stop) $prog.textContent = "완료 · " + results.length + "건 · 화면을 닫으면 결과는 지워집니다"; });
     }
     $run.addEventListener("click", runAll);
 
@@ -2789,7 +2793,7 @@ ul.list a, ul.list button.item { padding:12px 4px; }
         var f = read().filter(function (x) { return x.name === $sel.value; })[0];
         if (!f) { say("불러올 목록이 없습니다."); return; }
         items = f.addrs.slice(0, 100).map(function (q) { return { q: String(q), cands: null, sel: 0, note: "" }; });
-        results = []; saveList(); renderList(); renderTable(); $prog.textContent = ""; $name.value = f.name;
+        results = []; saveList(); renderList(); renderTable(); houses([]); $prog.textContent = ""; $name.value = f.name;
         say("불러왔습니다. 검토시작을 누르면 최신 정보로 다시 조회합니다.");
       });
       var $del = document.getElementById("p4-del");
