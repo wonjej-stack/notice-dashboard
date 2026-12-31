@@ -363,7 +363,7 @@
     var W = A.width(), k = K(), o = objs[what], names = Object.keys(objs).filter(function (i) { return PLAY[i] || TOY[i]; });
     var up;
     if (!what) {
-      var ready = names.filter(function (i) { return i !== lastAct && now - (usedAt[i] || 0) > 35000; });
+      var ready = names.filter(function (i) { return i !== lastAct && now - (usedAt[i] || 0) > 35000 && !(snowy && i === "pool"); });
       if (ready.length && !TOY[lastAct] && !PLAY[lastAct] && Math.random() < .55) what = ready[Math.floor(R(0, ready.length))];
       else { var slow = window.pupApi.hunger() >= 2, idle = ["walk", "walk", "sniff", "rest", "zoom", "spin"].filter(function (i) { return i !== lastAct && !(slow && (i === "zoom" || i === "spin")); }); what = idle[Math.floor(R(0, idle.length))]; }
     }
@@ -388,12 +388,14 @@
   function setFood(v) { food = v; var f = objs.bowl && objs.bowl.e.querySelector(".food"); if (f) { f.style.transform = "scale(" + (.3 + .7 * v) + "," + v + ")"; f.style.display = v > .02 ? "" : "none"; } }
   function eating() { return q.some(function (m) { return m.eat != null && !m.drink; }); }
   function drinking() { return q.some(function (m) { return m.drink; }); }
+  function stepOut() { if (inside) { inside = false; x = houseX; dep = houseD(); } }
   function drink(id, byClick) {              // 웅덩이(왼쪽을 보고)나 급수기(오른쪽을 보고)로 가서 마신다
     var o = objs[id]; if (plain() || arranging || !o || !window.pupApi) return;
     if (byClick) {
-      if (inside) { speak(wet ? "그치면 나갈래요" : BR.line(awake ? "loafBusy" : "sleep"), houseX); return; }
+      if (inside && !wet) { speak(BR.line(awake ? "loafBusy" : "sleep"), houseX); return; }
       if (drinking()) return;
-      if (window.pupApi.water() > .9) { speak("지금은 목 안 말라요", x); return; }
+      if (window.pupApi.water() > .9) { speak("지금은 목 안 말라요", inside ? houseX : x); return; }
+      stepOut();
     }
     release(); q = [];
     var face = id === "puddle" ? -1 : 1, off = (window.pupApi.mouth() * 1.225 - 6) * dk(), at = o.x - face * off;
@@ -403,7 +405,7 @@
   function serve() {                         // 밥을 담으면 밥그릇으로 가서 먹는다
     if (plain() || arranging || !objs.bowl || !window.pupApi) return;
     setFood(1); release(); q = [];
-    if (inside) { inside = false; x = houseX; dep = houseD(); }
+    stepOut();
     var o = objs.bowl, face = 1, off = (window.pupApi.mouth() * 1.225 - 6) * dk(), at = o.x - off;
     if (at !== inField(at)) { face = -1; at = o.x + off; }
     speak("밥이다!", x); go(at - face * 30, { d: o.d }); go(at, { slow: .5 }); q.push({ eat: 5, left: 5, face: face }); q.push({ wait: .8, say: BR.line("full") });
@@ -531,7 +533,6 @@
   }
   function feedGuest(id) {
     var g = guests.filter(function (x) { return x.f.i === id; })[0]; if (!g || arranging || !objs["gbowl_" + id] || dining(g)) return;
-    if (wet) { g.text = "비 그치면 먹을게!"; return; }
     if (gFull(g.f) >= .7) { g.text = "아직 배불러요."; return; }      // 내 강아지와 같이 게이지가 70% 아래면 먹는다
     g.f.fed = Date.now(); store(FKEY, JSON.stringify(friends));
     if (g.rest) { var c = objs["crate_" + id]; if (c && g.rest.state === "in" && !g.rest.awake) { g.x = inField(c.x); g.dep = c.d; } g.rest = null; }
@@ -679,7 +680,7 @@
       if (arranging) { g.path = g.play = g.to = null; g.y = 0; }
       else {
         if (!g.rest) g.energy = Math.min(100, g.energy + dt * .8);
-        if (rain && !(g.rest && g.rest.rain)) { g.rest = { state: "go", rain: true }; g.path = g.play = g.to = null; g.text = "비 온다! 내 집으로!"; }
+        if (rain && !(g.rest && g.rest.rain) && !dining(g)) { g.rest = { state: "go", rain: true }; g.path = g.play = g.to = null; g.text = "비 온다! 내 집으로!"; }
         if (!g.rest && !g.path && !g.play) {
           g.nap -= dt;                                // 지치지 않아도 가끔은 이동장에서 한숨 잔다
           if (g.energy < 30 || g.nap <= 0) { g.rest = { state: "go" }; g.to = null; g.text = g.energy < 30 ? "헥헥… 좀 쉴게." : "하암~ 한숨 자고 올게."; g.nap = R(70, 140); }
@@ -750,26 +751,27 @@
     });
   }
 
-  var lastPlain = 0, begAt = 0, drinkAt = 0, autoAt = 0, shelter = false, greeted = false, snoreAt = 0, chatAt = 0, awake = false, restTurn = 0;
+  var lastPlain = 0, begAt = 0, drinkAt = 0, autoAt = 0, shelter = false, greeted = false, snoreAt = 0, chatAt = 0, awake = false, restTurn = 0, snowy = false;
   window.sceneHook = function (ms, dt, type, tw) {
     now = ms; var api = window.pupApi;
     if (ms - statAt > 1000) { statAt = ms; paintStat(); }
     sc.style.setProperty("--dim", (.45 + .55 * tw).toFixed(2));
     var h = objs.house; if (h) h.e.classList.toggle("lit", tw < .5);
     Object.keys(TOY).forEach(function (i) { if (objs[i] && objs[i].free && dt) physics(objs[i], dt); });
-    if (api && guests.length) guestStep(dt, ms, type === "rain" || type === "snow" || type === "sleet" || type === "thunder", tw);
+    if (api && guests.length) guestStep(dt, ms, type === "rain" || type === "sleet" || type === "thunder", tw);
     paintGuests();
     if (!api || !api.name()) { dogBtn.hidden = true; if (face) face.hidden = true; return; }
     var k = api.key(); if (k !== key) { key = k; dogBtn.innerHTML = api.side(); dogBtn.title = api.name() + " 쓰다듬기"; faceKey = ""; }
-    wet = type === "rain" || type === "snow" || type === "sleet" || type === "thunder";
+    wet = type === "rain" || type === "sleet" || type === "thunder";      // 눈은 맞으며 논다. 비는 집에서 피하되 밥과 물은 나와서 먹는다
     var tired = BR.energy().resting, want = wet || (tired && (shelter || !q.length));   // 하던 놀이는 마치고 쉰다
     if (want !== shelter) {
       shelter = want; release(); q = []; y = 0;
-      if (want) { speak(BR.line(wet ? (type === "snow" ? "snow" : "rain") : "tired"), x); go(houseX, { d: houseD() }); }
+      if (want) { speak(BR.line(wet ? "rain" : "tired"), x); go(houseX, { d: houseD() }); }
       else if (inside) { inside = false; x = houseX - 40 < 60 ? houseX + 40 : houseX - 40; dep = houseD(); speak(BR.line(tired ? "dry" : "wake"), x); }
       greeted = true;
     }
     if (!greeted && !plain() && ms > 1500) { greeted = true; speak(BR.line("greet", ctx()), x); chatAt = ms + 25000; }
+    if ((type === "snow") !== snowy) { snowy = type === "snow"; if (snowy && !shelter && !plain() && !eating() && !drinking()) { speak(BR.line("snow"), x); chatAt = ms + 25000; } }
     if (!(inside && tired && !wet)) { restTurn = 0; awake = false; }
     else if (ms > restTurn) { awake = restTurn ? !awake : Math.random() < .5; restTurn = ms + R(20000, 40000); snoreAt = ms + 2500; }      // 쉴 때는 자기도 하고, 눈 뜨고 엎드려 있기도 한다
     if (inside && tired && !wet && ms > snoreAt) { snoreAt = ms + (awake ? 12000 : 9000); speak(BR.line(awake ? "loaf" : "sleep"), houseX); }
@@ -778,7 +780,14 @@
     if (dt && !arranging && !wet && !plain() && ms > 2500) social(ms);
     runScene(ms);
     if (arranging) { q = []; y = 0; }      // 배치를 바꾸는 동안은 가만히 기다린다
-    else if (shelter) { if (!inside) { if (q.length) moving = step(dt, wet ? 300 : 210); else if ((Math.abs(x - inField(houseX)) < 5 && Math.abs(dep - houseD()) < 2) || !dt) inside = true; else go(houseX, { d: houseD() }); } }
+    else if (shelter) {
+      if (dt && wet && inside && !plain() && ms > 2500) {      // 비가 와도 배고프거나 목마르면 잠깐 나온다
+        if (S.own.feeder && ms > autoAt && api.full() < .3) { autoAt = ms + 60000; api.autoFeed(); }
+        else if (ms > drinkAt && api.water() < (S.own.fountain ? .6 : .3)) { drinkAt = ms + 45000; stepOut(); drink(S.own.fountain ? "fountain" : "puddle"); }
+        else if (!S.own.feeder && api.full() < .25 && ms > begAt) { begAt = ms + 40000; speak("밥 주시면 비 와도 나갈게요!", houseX); }
+      }
+      if (!inside) { if (q.length) moving = step(dt, wet ? 300 : 210); else if ((Math.abs(x - inField(houseX)) < 5 && Math.abs(dep - houseD()) < 2) || !dt) inside = true; else go(houseX, { d: houseD() }); }
+    }
     else {
       if (dt && S.own.feeder && !plain() && ms > 2500 && ms > autoAt && api.full() < .3 && !eating() && !drinking()) { autoAt = ms + 60000; api.autoFeed(); }
       if (!q.length) {
@@ -797,7 +806,7 @@
     if (objs.pool) objs.pool.e.style.zIndex = Z(objs.pool.d, (lastAct === "pool" && q.length && !drinking() && !eating()) || (lastAct === "pool" && guests.some(function (g) { return g.path; })) ? 2 : -2);      // 물에 들어갈 때만 풀장이 앞
     dogBtn.classList.toggle("jump", !!(q[0] && q[0].jump));
     dogBtn.hidden = inside;
-    var asleep = inside && tired && !awake, lying = inside && tired && !wet;        // 비·눈일 때는 집 안에서 얼굴만 (자면 눈 감은 얼굴)
+    var asleep = inside && tired && !awake, lying = inside && tired && !wet;        // 비가 올 때는 집 안에서 얼굴만 (자면 눈 감은 얼굴)
     face.hidden = !inside || lying;
     if (!face.hidden && faceKey !== key + asleep) { faceKey = key + asleep; face.innerHTML = api.face(asleep); }
     nap.hidden = !lying;
