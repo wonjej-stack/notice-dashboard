@@ -184,7 +184,7 @@
         });
         var by = function (a, b) { return a.d - b.d; }; D.houses.sort(by); D.paper.sort(by); D.unknown.sort(by);
         D.houses.forEach(function (h, i) { h.no = i + 1; });
-        if (!D.cut && !D.limit && !D.miss && !D.weak) s.data = D;      // 빠진 곳이 있으면 다음에 누를 때 다시 조회한다
+        if (!D.cut && !D.limit && !D.miss && !D.weak && !D.why) s.data = D;      // 빠진 곳이 있으면 다음에 누를 때 다시 조회한다
         return D;
       });
     });
@@ -257,7 +257,7 @@
     s.rq.then(function () {
       if (sites[cur] !== s || !s.rule) return; var o = s.rule; $rule.textContent = "";
       if (!o.rule) { $rule.appendChild(E("b", "", o.org)); $rule.appendChild(document.createTextNode("시행중 조례 요약에 주택 이격거리가 없습니다.")); return; }
-      $rule.appendChild(E("b", "", ruleText(o))); if (o.rule.m > 200) $rule.appendChild(document.createTextNode("법에서 정한 상한은 200m입니다."));
+      var dt = /^(\d{4})-(\d{2})-(\d{2})/.exec(o.date || ""); $rule.appendChild(E("b", "", ruleText(o) + (dt ? " (" + dt[1] + "년 " + +dt[2] + "월 " + +dt[3] + "일 시행)" : ""))); if (o.rule.m > 200) $rule.appendChild(document.createTextNode("법에서 정한 상한은 200m입니다."));
       var d = E("details"); d.appendChild(E("summary", "", "조례 문장 보기")); o.rule.lines.forEach(function (t) { d.appendChild(E("p", "", t)); }); $rule.appendChild(d);
       if (radius) render();
     });
@@ -299,8 +299,9 @@
       var n = E("p", "hs-n", "부지 경계에서 " + R + "m 안 주택"); n.appendChild(E("b", "", hs.length)); n.appendChild(document.createTextNode("호" + (pp.length ? " + 대장만 있는 곳 " + pp.length + "호" : ""))); side2.appendChild(n);
       side2.appendChild(E("p", "hs-k", "단독주택 " + single + (farm ? "(농가주택 " + farm + " 포함)" : "") + " · 공동주택 " + multi + (un.length ? " · 용도 확인 필요 " + un.length + "동" : "")));
       side2.appendChild(E("p", "hs-w", verdict(s, R, hs.length, pp.length + un.length)));
-      side2.appendChild(E("p", "hs-k", "용도 확인: " + D.src + (D.why ? " (건축물대장 연결 안 됨: " + D.why + ")" : "") + " · 확인한 필지 " + D.checked + "곳"));
+      side2.appendChild(E("p", "hs-k", "용도 확인: " + D.src + " · 확인한 필지 " + D.checked + "곳"));
       side2.appendChild(asked(D, R));
+      if (D.why) side2.appendChild(E("p", "hs-w", "국토교통부 건축물대장에 연결되지 않아 브이월드 자료로 대신했습니다(" + D.why + "). 대장만 있는 집은 빠질 수 있습니다."));
       if (D.weak) side2.appendChild(E("p", "hs-w", "필지 " + D.weak + "곳은 건축물대장이 응답하지 않았습니다. 거리 단추를 다시 누르면 재조회합니다."));
       if (D.limit) side2.appendChild(E("p", "hs-w", "오늘 조회 한도를 넘어 일부 필지를 확인하지 못했습니다. 실제보다 적게 나올 수 있습니다."));
       else if (D.miss) side2.appendChild(E("p", "hs-w", "필지 " + D.miss + "곳은 대장 용도를 확인하지 못해 건물 지도의 용도로만 셌습니다."));

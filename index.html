@@ -475,7 +475,7 @@ ul.list a, ul.list button.item { padding:12px 4px; }
 
 <script src="vworld-config.js"></script>
 <script src="eco-config.js"></script>
-<script src="house.js?v=1231c"></script>
+<script src="house.js?v=1231d"></script>
 <script>
 (function () {
   var NEW_DAYS = 3;                       // 처음 발견한 지 며칠까지 NEW로 표시할지
@@ -1651,7 +1651,7 @@ ul.list a, ul.list button.item { padding:12px 4px; }
         if (!c.length) c = its.filter(function (i) { return last(i).length === 1 && sidoKey(i.org) === sidoKey(sido) && /(?:시|제주특별자치도)$/.test(i.org); });
         if (!c.length) return null;
         c.sort(function (a, b) { return (b.solar === 1 ? 1 : 0) - (a.solar === 1 ? 1 : 0); });
-        var it = c[0], o = last(it), out = { org: o[o.length - 1], rule: null };
+        var it = c[0], o = last(it), out = { org: o[o.length - 1], date: it.enforce || "", rule: null };
         if (it.solar !== 1) return out;
         return loadJson(DIR + "solar/" + it.alrNo + ".json").then(function (x) { out.rule = houseRule(summarize(x)); return out; });
       });
