@@ -57,6 +57,8 @@
   .placeholder b { display: block; color: var(--text); margin-bottom: 4px; }
   .demo { background: var(--new-soft); color: var(--new); font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 4px; }
 
+  .stale { margin-top: 8px; padding: 7px 10px; border-left: 3px solid #d97a1c; background: var(--accent-soft); font-size: 13px; line-height: 1.5; word-break: keep-all; }
+  .stale[hidden] { display: none; }
   /* 정보창 2: 표 */
   .tbl-wrap { overflow: auto; flex: 1; }
   table.tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
@@ -418,6 +420,7 @@ ul.list a, ul.list button.item { padding:12px 4px; }
     <div class="panel-head">
       <h2 id="p2-title">소규모환경영향평가 · 태양광</h2>
       <div class="meta" id="p2-meta">불러오는 중…</div>
+      <div class="stale" id="p2-stale" role="status" hidden></div>
     </div>
     <div class="tbl-wrap">
       <table class="tbl">
@@ -1861,6 +1864,11 @@ ul.list a, ul.list button.item { padding:12px 4px; }
         var newCount = items.filter(isNew).length;
         $meta.textContent = "마지막 확인 " + (d.updated || "-") + " · 최근 " + (d.lookbackDays || 30) + "일 접수 " +
           items.length + "건 · 최근 " + NEW_DAYS + "일 신규 " + newCount + "건";
+        var up = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})/.exec(d.updated || "");      // 하루 넘게 새로 못 받으면 알린다. 다시 수집되면 저절로 사라진다
+        if (!demo && up && Date.now() - Date.parse(up[1] + "-" + up[2] + "-" + up[3] + "T" + up[4] + ":" + up[5] + ":00+09:00") > 24 * 36e5) {
+          var sb = document.getElementById("p2-stale"); sb.hidden = false;
+          sb.textContent = +up[2] + "월 " + +up[3] + "일 " + up[4] + "시 이후 자료가 갱신되지 않고 있습니다." + (up[1] + up[2] + up[3] === "20261229" ? " 환경영향평가 사이트가 새 시스템으로 바뀌는 중인 것으로 보입니다." : "") + " 이후 접수·변경 건은 빠져 있을 수 있으니 환경영향평가 사이트에서 직접 확인해 주세요.";
+        }
         if (!items.length) { showState("아직 수집된 사업이 없습니다. 첫 자동 실행 후 표시됩니다."); return; }
         render(items);
       })
