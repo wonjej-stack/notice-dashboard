@@ -4,7 +4,7 @@
 (function () {
   "use strict";
   var MAXR = 200, RADII = [100, 150, 200], JOIN = 20, NS = "http://www.w3.org/2000/svg";
-  var root = null, api = null, sites = [], cur = 0, radius = 0, token = 0, sat = true;
+  var root = null, api = null, sites = [], cur = 0, radius = 0, token = 0, satOn = true;
   function E(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
   function S(t, a, x) { var e = document.createElementNS(NS, t); for (var k in a) e.setAttribute(k, a[k]); if (x != null) e.textContent = x; return e; }
 
@@ -15,6 +15,7 @@
     ".hs-g{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:16px}@media(max-width:800px){.hs-g{grid-template-columns:minmax(0,1fr)}}" +
     ".hs-map{position:relative;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#dfe5e1;height:460px}@media(max-width:800px){.hs-map{height:340px}}.hs-map svg{display:block;width:100%;height:100%;cursor:grab;touch-action:pan-y}" +
     ".hs-z{position:absolute;right:8px;top:8px;display:flex;gap:4px}.hs-z button{font:inherit;font-size:13px;font-weight:600;min-width:34px;height:34px;padding:0 9px;border:1px solid #c9d1ce;border-radius:6px;background:#fff;color:#1a2321;cursor:pointer}" +
+    ".hs-nt{font-size:13px;line-height:1.5;margin:8px 0 0;color:var(--text)}.hs-nt[hidden]{display:none}" +
     ".hs-cr{position:absolute;left:6px;bottom:4px;font-size:11px;color:#fff;text-shadow:0 0 3px #000,0 0 3px #000;pointer-events:none}" +
     ".hs-n{font-size:15px;margin:0 0 2px}.hs-n b{font-size:28px;color:var(--accent);margin:0 3px}.hs-k{color:var(--text);font-size:13px;margin:0 0 8px}" +
     ".hs-w{font-size:13px;border-left:3px solid #d97a1c;padding:2px 0 2px 10px;margin:8px 0}.hs-l{list-style:none;margin:8px 0;padding:0;max-height:250px;overflow:auto;border-top:1px solid var(--line)}" +
@@ -226,6 +227,7 @@
 
   /* ---- 지도: 브이월드 배경 위에 지적선·부지·범위·주택을 그린다 ---- */
   function drawMap(s, D, R) {
+    var sat = satOn && !s.nosat, pend = 0, good = 0, bad = 0;
     var wrap = E("div", "hs-map"), sb = box(s.m), wM = Math.max(sb[2] - sb[0], sb[3] - sb[1]) + 2 * R + 40;
     var lat = s.ll[0][0][0][1], z = 19, mpp; do { z--; mpp = 156543.034 * Math.cos(lat * Math.PI / 180) / Math.pow(2, z); } while (z > 13 && wM / mpp > 1400);
     var N = 256 * Math.pow(2, z);
@@ -236,12 +238,21 @@
     function path(ll) { return ll.map(function (pg) { return pg.map(function (r) { return "M" + r.map(function (c) { var p = w(c); return (p[0] - O[0]).toFixed(1) + " " + (p[1] - O[1]).toFixed(1); }).join("L") + "Z"; }).join(""); }).join(""); }
     var svg = S("svg", { role: "img", "aria-label": s.name + " 주변 " + R + "m 지도", preserveAspectRatio: "xMidYMid meet" });
     var tiles = S("g", {}), key = encodeURIComponent(api.key), loaded = {};
+    function settle() {      // 위성 이미지를 절반 넘게 못 받으면(보안 등으로 제공되지 않는 지역) 일반지도로 바꾸고 알린다
+      if (--pend > 0 || !bad || !wrap.isConnected) return;
+      if (sat && bad > good) { s.nosat = true; render(); return; }
+      if (!sat && bad > good) note.textContent = s.nosat ? "이 지역은 지도 이미지가 제공되지 않습니다." : "지도 이미지를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.";
+      else if (sat) note.textContent = "일부 구역은 위성지도 이미지가 제공되지 않습니다.";
+      note.hidden = !note.textContent;
+    }
     function putTiles() {      // 보이는 범위의 배경 조각만 받는다
       if (api.demo) return;
       var ar = (wrap.clientWidth || 600) / (wrap.clientHeight || 400), vw = Math.max(v.w, v.h * ar), vh = Math.max(v.h, v.w / ar), n = 0;
       for (var tx = Math.floor((O[0] + v.x - vw / 2) / 256); tx <= (O[0] + v.x + vw / 2) / 256; tx++) for (var ty = Math.floor((O[1] + v.y - vh / 2) / 256); ty <= (O[1] + v.y + vh / 2) / 256; ty++) {
         var id = (sat ? "s" : "b") + tx + "_" + ty; if (loaded[id] || n++ > 80) continue; loaded[id] = 1;
-        tiles.appendChild(S("image", { href: "https://api.vworld.kr/req/wmts/1.0.0/" + key + "/" + (sat ? "Satellite" : "Base") + "/" + z + "/" + ty + "/" + tx + (sat ? ".jpeg" : ".png"), x: tx * 256 - O[0], y: ty * 256 - O[1], width: 256.3, height: 256.3 }));
+        var im = S("image", { href: "https://api.vworld.kr/req/wmts/1.0.0/" + key + "/" + (sat ? "Satellite" : "Base") + "/" + z + "/" + ty + "/" + tx + (sat ? ".jpeg" : ".png"), x: tx * 256 - O[0], y: ty * 256 - O[1], width: 256.3, height: 256.3 });
+        pend++; im.addEventListener("load", function () { good++; settle(); }); im.addEventListener("error", function () { if (this.parentNode) this.parentNode.removeChild(this); bad++; settle(); });      // 못 받은 조각은 깨진 그림으로 남기지 않는다
+        tiles.appendChild(im);
       }
     }
     svg.appendChild(tiles);
@@ -274,8 +285,9 @@
     svg.addEventListener("pointermove", function (e) { if (!drag) return; var k = Math.max(v.w / wrap.clientWidth, v.h / wrap.clientHeight); v.x -= (e.clientX - drag[0]) * k; v.y -= (e.clientY - drag[1]) * k; drag = [e.clientX, e.clientY]; svg.setAttribute("viewBox", [v.x - v.w / 2, v.y - v.h / 2, v.w, v.h].join(" ")); });
     ["pointerup", "pointercancel"].forEach(function (n) { svg.addEventListener(n, function () { if (drag) { drag = null; putTiles(); } }); });
     wrap.appendChild(svg);
+    var note = E("div", "hs-nt", s.nosat ? "이 지역은 위성지도 이미지가 제공되지 않아 일반지도로 표시합니다. (군사시설 등 보안 사유일 수 있습니다)" : ""); note.hidden = !s.nosat; note.setAttribute("role", "status"); wrap.note = note;
     var zb = E("div", "hs-z");
-    [["+", "확대", function () { zoom(.7); }], ["−", "축소", function () { zoom(1.4); }], ["처음", "처음 위치로", function () { v = JSON.parse(home); show(); }], [sat ? "일반지도" : "위성", "배경 바꾸기", function () { sat = !sat; render(); }]].forEach(function (b) { var x = E("button", "", b[0]); x.type = "button"; x.title = b[1]; x.setAttribute("aria-label", b[1]); x.addEventListener("click", b[2]); zb.appendChild(x); });
+    [["+", "확대", function () { zoom(.7); }], ["−", "축소", function () { zoom(1.4); }], ["처음", "처음 위치로", function () { v = JSON.parse(home); show(); }], [sat ? "일반지도" : "위성", "배경 바꾸기", function () { satOn = !satOn; render(); }]].forEach(function (b, bi) { if (bi === 3 && s.nosat) return; var x = E("button", "", b[0]); x.type = "button"; x.title = b[1]; x.setAttribute("aria-label", b[1]); x.addEventListener("click", b[2]); zb.appendChild(x); });
     wrap.appendChild(zb); wrap.appendChild(E("div", "hs-cr", "지도·지적: 브이월드(국토교통부)"));
     wrap.start = show;
     return wrap;
@@ -329,7 +341,7 @@
       $msg.textContent = ""; var R = radius, hs = D.houses.filter(function (h) { return h.d <= R; }), un = D.unknown.filter(function (h) { return h.d <= R; }), pp = D.paper.filter(function (h) { return h.d <= R; });
       hs.concat(pp).forEach(function (h, i) { h.no = i + 1; });      // 고른 거리 안에서 1번부터, 대장만 있는 곳은 그 뒤로 이어서
       var multi = hs.filter(function (h) { return h.kind === "multi"; }).length, farm = hs.filter(function (h) { return h.farm && h.kind !== "multi"; }).length, single = hs.length - multi;
-      var g = E("div", "hs-g"), m = drawMap(s, D, R), side2 = E("div"); g.appendChild(m); g.appendChild(side2); $body.appendChild(g); m.start();
+      var g = E("div", "hs-g"), m = drawMap(s, D, R), side2 = E("div"); var lf = E("div"); lf.appendChild(m); lf.appendChild(m.note); g.appendChild(lf); g.appendChild(side2); $body.appendChild(g); m.start();
       var n = E("p", "hs-n", "부지 경계에서 " + R + "m 안 주택"); n.appendChild(E("b", "", hs.length)); n.appendChild(document.createTextNode("호" + (pp.length ? " + 대장만 있는 곳 " + pp.length + "호" : ""))); side2.appendChild(n);
       side2.appendChild(E("p", "hs-k", "단독주택 " + single + (farm ? "(농가주택 " + farm + " 포함)" : "") + " · 공동주택 " + multi + (un.length ? " · 용도 확인 필요 " + un.length + "동" : "")));
       side2.appendChild(E("p", "hs-w", verdict(s, R, hs.length, pp.length + un.length)));
