@@ -1309,6 +1309,9 @@ ul.list a, ul.list button.item { padding:12px 4px; }
       rows.forEach(function (r) {      // ‘부지 경계선으로부터 반경 200미터 이내의 범위에 … 주택이 5호 이상 소재하지 않아야 한다’ 는 주택 기준이다(이천시)
         if (!r.def && r.cat === "발전시설 설치기준" && /\d\s*(?:미터|m)\s*(?:이내|안)(?:의\s*(?:범위|지역))?에\s[^.]{0,60}주택이\s*\d+\s*호\s*이상[^.]{0,12}(?:소재|입지|위치)하지/.test(r.text || "")) { var lh3 = lbOf("주택"); r.cat = lh3.name; r.ci = lh3.ci; }
       });
+      rows.forEach(function (r) {      // ‘(고시한) 주택과 태양광발전설비 간 이격거리는 … 부지 경계선으로부터 200미터’ 는 설치기준이 아니라 주택 기준이다(담양군)
+        if (!r.def && r.cat === "발전시설 설치기준" && /주택\s*(?:\([^)]*\)\s*)?(?:과|와)\s*태양[^.]{0,20}(?:설비|시설)\s*(?:간|사이)(?:의)?\s*(?:이격\s*)?거리/.test(r.text || "")) { var lh4 = lbOf("주택"); r.cat = lh4.name; r.ci = lh4.ci; }
+      });
       rows.forEach(function (r) {      // 거리를 무엇에서 재는지(기준점) 꼬리표 — 문장에 분명히 나온 것만 붙인다
         var t = r.text || "", b = [];
         if (r.def) { r.basis = []; return; }
@@ -1580,7 +1583,7 @@ ul.list a, ul.list button.item { padding:12px 4px; }
     }
     function renderSolar(box, d) {
       box.textContent = "";
-      var head = el("div", "st", "☀ 태양광 설치기준"); head.appendChild(el("small", "", "거리·경사 기준 자동 정리 · 전체 원문은 아래 버튼 · 요약규칙 12/30-a"));
+      var head = el("div", "st", "☀ 태양광 설치기준"); head.appendChild(el("small", "", "거리·경사 기준 자동 정리 · 전체 원문은 아래 버튼 · 요약규칙 1/2-a"));
       box.appendChild(head);
       var law = d.law || [], byl = (d.byl || []).filter(function (b) { return b.groups && b.groups.length; });
       if (!law.length && !byl.length) {
